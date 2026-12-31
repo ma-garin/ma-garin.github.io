@@ -259,7 +259,7 @@ FP.draw = function() {
   if (mo) { mo.x = h.x; mo.z = h.z - 0.04; mo.y = -0.24 + Math.sin(t * 2.4) * 0.03; mo.yaw = h.yaw; mo.st.move = h.st.move; mo.st.phase = h.st.phase; mo.pose(t); A.push(mo); }
   if (this.pal && !h.hide && !mo && this.pal.fade > 0.02) { this.pal.pose(t); A.push(this.pal); }
   for (const a of this.actors.values()) { a.pose(t); A.push(a); }
-  sc.skins = A; sc.insts = [...this.plants, ...this.dynI]; sc.hero = [h.x, h.y, h.z]; sc.focus = [tx + fw[0] * 2, tz + fw[1] * 2]; sc.range = g.state.opt.gfx === 0 ? 13 : 30; sc.low = g.state.opt.gfx === 0;
+  sc.skins = A; sc.insts = [...this.plants, ...this.dynI]; sc.hero = [h.x, h.y, h.z]; sc.focus = [tx + fw[0] * 2, tz + fw[1] * 2]; sc.range = g.state.opt.gfx === 0 ? 13 : v.low ? 18 : 30; sc.low = g.state.opt.gfx === 0 || !!v.low;
   sc.outer = null; sc.clip = null; sc.hole = this.hole || null; const k = this.open;
   if (this.liftI) { this.liftI.noShadow = true; this.liftI.lift = 0.02 + 4.6 * (o ? 1 - k : k); sc.insts.push(this.liftI); }
   if (o) {

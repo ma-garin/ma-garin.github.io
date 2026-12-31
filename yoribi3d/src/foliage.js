@@ -63,7 +63,7 @@ var FOL = (() => {
     return m.out(H * 1.1, .9 * o.k);
   }
   function conifer(lod, o) {
-    const m = new B(), R = rnd(o.seed), H = o.h, L = [13, 8, 5][lod], per = [9, 6, 4][lod], seg = [7, 5, 3][lod];
+    const m = new B(), R = rnd(o.seed), H = o.h, L = [12, 8, 5][lod], per = [11, 7, 5][lod], seg = [7, 5, 3][lod];
     m.tube([[0, -.15, 0], [0, H * .4, 0], [0, H * .96, 0]], .075, .012, o.bark, seg);
     for (let k = 0; k < L; k++) { const t = k / (L - 1), y = H * (.17 + .8 * t), r = (.62 * (1 - t) + .07) * o.k, dr = -.42 + t * .55; for (let i = 0; i < per; i++) {
       const a = i / per * 6.283 + k * 2.4 + R() * .3, ca = Math.cos(a), sa = Math.sin(a), w = r * [.36, .5, .75][lod] + .05, c = Math.cos(dr), s = Math.sin(dr), p = [ca * r * .52, y + s * r * .5, sa * r * .52], sn = o.snow ? clamp(R() * .5 + .55, 0, 1) : 0;
@@ -106,8 +106,8 @@ var FOL = (() => {
     tree2: (l) => broad(l, { seed: 29, h: 3.9, k: 1.42, bark: [.36, .3, .25], lo: [.1, .19, .09], hi: [.27, .39, .2], cell: 0 }),
     aki: (l) => broad(l, { seed: 11, h: 3.3, k: 1.5, bark: [.3, .22, .16], lo: [.3, .09, .03], hi: [.88, .42, .08], cell: 0 }),
     aki2: (l) => broad(l, { seed: 29, h: 3.8, k: 1.42, bark: [.3, .22, .16], lo: [.42, .22, .04], hi: [.92, .64, .13], cell: 0 }),
-    pine: (l) => conifer(l, { seed: 5, h: 4.4, k: 1.5, bark: [.27, .19, .14], lo: [.09, .15, .1], hi: [.22, .32, .19] }),
-    snowpine: (l) => conifer(l, { seed: 5, h: 4.2, k: 1.5, bark: [.27, .21, .17], lo: [.07, .13, .1], hi: [.2, .32, .22], snow: 1 }),
+    pine: (l) => conifer(l, { seed: 5, h: 3.5, k: 1.75, bark: [.27, .19, .14], lo: [.05, .13, .06], hi: [.17, .36, .13] }),
+    snowpine: (l) => conifer(l, { seed: 5, h: 3.5, k: 1.7, bark: [.27, .21, .17], lo: [.07, .13, .1], hi: [.2, .32, .22], snow: 1 }),
     bush: (l) => shrub(l, { seed: 3, lo: [.13, .19, .09], hi: [.34, .43, .2] }),
     grass: (l) => tuft(l, { seed: 9, n: 64, r: .5, h: .34, w: .012, lo: G0, hi: G1, dry: DRY }),
     lawn: (l) => tuft(l, { seed: 19, n: 42, r: .46, h: .31, w: .0125, lo: G0, hi: G1, dry: DRY }),
