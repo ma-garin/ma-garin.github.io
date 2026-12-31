@@ -4,7 +4,7 @@ import fs from 'fs'; import crypto from 'crypto';
 const HERE = new URL('./', import.meta.url).pathname, OUT = HERE + '../', rd = (f) => fs.readFileSync(HERE + f, 'utf8');
 const put = (s, a, b) => { const c = s.split(a).length - 1; if (c !== 1) throw new Error(`差しこみ口 ${c}件: ${a}`); return s.replace(a, () => b); };
 let js = rd('game.js').replace(/\/\*@include (\S+)\*\/\n/g, (_, f) => rd(f)); const wk = rd('worker.js');
-if (process.argv[2] === 'dev') js = put(js, 'window.__game = {', 'window.__maps = MAPS; window.__moves = MOVES;\n  window.__game = {');
+if (process.argv[2] === 'dev') js = put(js, 'window.__game = {', 'window.__maps = MAPS; window.__moves = MOVES; window.__model = getModel;\n  window.__game = {');
 if (js.includes('</script')) throw new Error('script tag');
 const v = crypto.createHash('sha1').update(js + wk).digest('hex').slice(0, 12), t = new Date(Date.now() + 9 * 36e5), T = `${t.getUTCMonth() + 1}/${t.getUTCDate()} ${String(t.getUTCHours()).padStart(2, 0)}:${String(t.getUTCMinutes()).padStart(2, 0)}`;
 const h = put(put(put(put(rd('shell.html'), "V='@V'", `V='${v}'`), "T='@T'", `T='${T}'`), '/*@worker*/', Buffer.from(wk).toString('base64')), '/*@game*/', js);

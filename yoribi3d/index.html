@@ -17742,17 +17742,37 @@ Renderer.prototype._geom = function(sc, sk, ins, ter, vp, shadow) {
 
 // ---- 3D版：歩く場面 ----
 var FP = FieldScene.prototype, LANDOBJ = null;
+var FAR3 = new Set();
 // 関所：番人の横や海ぞいを通りぬけられたので、柵を道の端まで延ばし、波打ちぎわは岩でふさぐ
 {
   const L = MAPS.land, T = L.tiles, blk = L.objects.filter((o) => o.t === "block"), at = (o) => o.x + "," + o.y, has = new Set(blk.map(at)), man = new Set(L.objects.filter((o) => o.t === "npc").map(at)), hs = L.objects.filter((o) => o.t === "house");
   const open = (x, y) => WALK.has(T[y]?.[x]) && !hs.some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
+  // 直す前に番人の向こうへ行っていた人が閉じこめられないように、向こうがわで読みこんだときは柵をひらく
+  const NEAR = { y161: [0, 1], x91: [-1, 0], y107: [0, -1], x246: [-1, 0], y180: [0, -1], x241: [-1, 0], y202: [0, 1] };
+  for (const o of blk) { const q = "y" + o.y in NEAR ? "y" + o.y : "x" + o.x in NEAR ? "x" + o.x : null, old = o.if; if (!q) continue; o.line = q; o.if = (a, s) => old(a, s) && !FAR3.has(q); }
+  const load0 = Field.prototype.load; Field.prototype.load = function(id, x, y, dir) {
+    load0.call(this, id, x, y, dir); if (id !== "land") return; const n0 = [...FAR3].join(); FAR3.clear(); if (n0) this.refresh(true);
+    const shut = this.objs.filter((r) => r.on && r.o.line); if (shut.length) {
+      const W = this.W, seen = new Uint8Array(W * this.H), Q = [y * W + x]; seen[Q[0]] = 1;
+      for (let i = 0; i < Q.length; i++) { const c = Q[i], a = c % W, b = c / W | 0; for (const k in DIRS) { let u = a + DIRS[k][0], v = b + DIRS[k][1]; if (this.tile(u, v) === "v") { if (k !== "s") continue; v++; } const n = v * W + u; if (u < 0 || v < 0 || u >= W || v >= this.H || seen[n] || !this.free(u, v)) continue; seen[n] = 1; Q.push(n); } }
+      const near = new Set(), far = new Set(); for (const r of shut) { const [u, v] = NEAR[r.o.line]; if (seen[(r.y + v) * W + r.x + u]) near.add(r.o.line); if (seen[(r.y - v) * W + r.x - u]) far.add(r.o.line); }
+      for (const q of far) if (!near.has(q)) FAR3.add(q);
+    }
+    if (FAR3.size) this.refresh(true);
+  };
   for (const o of blk) { const v = blk.some((q) => q.x === o.x && q !== o && Math.abs(q.y - o.y) <= 2), [dx, dy] = v ? [0, 1] : [1, 0]; o.fence = v ? "fence_v" : "fence";
     for (const s of [-1, 1]) for (let n = 1; n < 16; n++) { const x = o.x + dx * s * n, y = o.y + dy * s * n, k = x + "," + y; if (man.has(k)) continue; if (has.has(k)) break; if (!open(x, y)) break; has.add(k); L.objects.push({ t: "block", x, y, if: o.if, fence: o.fence }); } }
   for (const [x, y] of [[98, 148], [97, 149], [176, 113], [197, 188], [344, 189], [356, 151], [6, 167], [101, 221], [79, 170], [80, 170], [81, 171], [82, 172], [83, 173], [84, 174], [334, 83]]) L.objects.push({ t: "block", x, y, reef: 1 });
 }
 FP.smooth = FP.fine = true;
 // 「八つの門」のまわりは、灯紋が8つそろうまで海からも回りこめない
-{ const calm0 = Field.prototype.calm; Field.prototype.calm = function(x, y) { return calm0.call(this, x, y) && !(this.id === "land" && !this.f.b8 && (this.area(x, y)?.name === "頂への道" || x < 14 && y > 155 && y < 172)); }; }
+{ const calm0 = Field.prototype.calm; Field.prototype.calm = function(x, y) { return calm0.call(this, x, y) && !(this.id === "land" && (this.g.state?.badges.length || 0) < 8 && (this.area(x, y)?.name === "頂への道" || x < 14 && y > 155 && y < 172)); }; }
+// 大岩で出口をふさいで閉じこめられないように、出口の上と、そのただ一つの入り口へは押せない
+{ const mv0 = Field.prototype.tryMove; Field.prototype.tryMove = function(d) {
+  const [dx, dy] = DIRS[d], x = this.hero.x + dx, y = this.hero.y + dy, b = this.at(x, y);
+  if (b?.t === "boulder") { const X = x + dx, Y = y + dy, ex = (a, c) => this.steps.get(a + "," + c)?.some((s) => s.step), way = (a, c) => Object.values(DIRS).filter(([u, v]) => this.walkable(a + u, c + v)).length;
+    if (ex(X, Y) || Object.values(DIRS).some(([u, v]) => ex(X + u, Y + v) && way(X + u, Y + v) < 2)) { this.hero.dir = d; return "blocked"; } }
+  return mv0.call(this, d); }; }
 var landObjs = () => LANDOBJ ||= MAPS.land.objects.map((o, i) => { const s = SIZE[o.p] || [1, 1]; return { o, land: 1, key: o.id || o.t + i, t: o.t, x: o.x, y: o.y, w: o.w || (o.t === "prop" ? s[0] : 1), h: o.h || (o.t === "prop" ? s[1] : 1), on: true }; });
 var roomRect = (m) => { let x0 = 99, x1 = 0, y0 = 99, y1 = 0; m.tiles.forEach((r, y) => { const f = [...r].map((c, x) => c !== "#" && c !== " " ? x : -1).filter((x) => x >= 0); if (f.length < 3) return; x0 = Math.min(x0, f[0]); x1 = Math.max(x1, f[f.length - 1] + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }); return [x0, y0, x1, y1]; };
 // この部屋は、島のどの家の中か
@@ -24021,11 +24041,15 @@ ${T6}は、うちですっかり人気者だよ。`);
         await g.say(who, "ありがとう！ 大事にするね。");
       },
       goal: (t) => {
+        // 八つ目の堂を先に終えても、灯紋が足りないうちは「西の門へ」と案内しない
+        const s8 = S8(), DO = { kinu: "マユズミ灯籠堂の堂主、イトハ", shio: "シオサイ灯籠堂の堂主、ナギ", kaminari: "カンナリ灯籠堂の堂主、ゴウ", wakaba: "ツユクサ灯籠堂の堂主、ヨモギ", yoi: "フルカガミ灯籠堂の堂主、ヨイ", hagane: "ハガネ灯籠堂の堂主、クロガネ", yuki: "ユキシロ灯籠堂の堂主、ミユキ", ryu: "ヒノモト灯籠堂の堂主、ホムラ" };
+        if (s8.flags.b8 && !s8.flags.clear && (s8.badges.length < 8 ? /灯籠堂|西の門|明星社|北の海|南の海/ : /^(?!.*頂)/).test(t)) { const r = BADGES.filter((b) => !s8.badges.includes(b.id)); t = r.length ? `${DO[r[0].id]}に挑む（灯紋は、あと${r.length}つ）` : "ハナミズ町の西の門をぬけて、灯籠の頂へ"; }
         S8().goal = t;
         ui().toast("つぎの行き先", t);
       },
       badge: (id) => {
         if (!S8().badges.includes(id)) S8().badges.push(id);
+        if (S8().flags.b8 && !S8().flags.clear) g.goal("灯籠堂");
       },
       BADGES,
       battle: async (T6, o = {}) => {
@@ -27652,7 +27676,7 @@ export {
 };
 </script>
 <script>(()=>{ // 更新のボタン：題の画面にはいつも、遊んでいる間は新しい版があるときだけ手帳に出す。版は ver.json（公開のたびに変わる）
-const K={"title": "#ui .title", "menu": "#ui .menu", "pos": "right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top))", "get": ["./"], "keep": [["./", "yoribi3d-"]]},V='2d29f4cb1b9b',T='1/1 03:27';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
+const K={"title": "#ui .title", "menu": "#ui .menu", "pos": "right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top))", "get": ["./"], "keep": [["./", "yoribi3d-"]]},V='b7b601539534',T='1/1 04:10';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
 const st=document.createElement('style');st.textContent='#upd{position:fixed;'+K.pos+';z-index:60;padding:7px 14px;min-height:36px;white-space:nowrap;max-width:94vw;border:1px solid rgba(255,255,255,.4);border-radius:99px;background:rgba(12,20,30,.82);color:#f4efe4;font:600 13px/1.4 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;touch-action:manipulation;cursor:pointer}#upd[hidden]{display:none}#upd.nw{background:#ffd27a;color:#2a1c04;border-color:#ffd27a}';document.head.append(st);
 const say=(t)=>{b.textContent=t},rest=()=>{b.classList.toggle('nw',!!nw);say(nw?'新しい版に更新':'更新を確認')};
 const get=async()=>{const r=await fetch('ver.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r.json()};

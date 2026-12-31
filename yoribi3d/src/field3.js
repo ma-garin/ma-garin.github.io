@@ -94,17 +94,37 @@ Renderer.prototype._geom = function(sc, sk, ins, ter, vp, shadow) {
 
 // ---- 3D版：歩く場面 ----
 var FP = FieldScene.prototype, LANDOBJ = null;
+var FAR3 = new Set();
 // 関所：番人の横や海ぞいを通りぬけられたので、柵を道の端まで延ばし、波打ちぎわは岩でふさぐ
 {
   const L = MAPS.land, T = L.tiles, blk = L.objects.filter((o) => o.t === "block"), at = (o) => o.x + "," + o.y, has = new Set(blk.map(at)), man = new Set(L.objects.filter((o) => o.t === "npc").map(at)), hs = L.objects.filter((o) => o.t === "house");
   const open = (x, y) => WALK.has(T[y]?.[x]) && !hs.some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
+  // 直す前に番人の向こうへ行っていた人が閉じこめられないように、向こうがわで読みこんだときは柵をひらく
+  const NEAR = { y161: [0, 1], x91: [-1, 0], y107: [0, -1], x246: [-1, 0], y180: [0, -1], x241: [-1, 0], y202: [0, 1] };
+  for (const o of blk) { const q = "y" + o.y in NEAR ? "y" + o.y : "x" + o.x in NEAR ? "x" + o.x : null, old = o.if; if (!q) continue; o.line = q; o.if = (a, s) => old(a, s) && !FAR3.has(q); }
+  const load0 = Field.prototype.load; Field.prototype.load = function(id, x, y, dir) {
+    load0.call(this, id, x, y, dir); if (id !== "land") return; const n0 = [...FAR3].join(); FAR3.clear(); if (n0) this.refresh(true);
+    const shut = this.objs.filter((r) => r.on && r.o.line); if (shut.length) {
+      const W = this.W, seen = new Uint8Array(W * this.H), Q = [y * W + x]; seen[Q[0]] = 1;
+      for (let i = 0; i < Q.length; i++) { const c = Q[i], a = c % W, b = c / W | 0; for (const k in DIRS) { let u = a + DIRS[k][0], v = b + DIRS[k][1]; if (this.tile(u, v) === "v") { if (k !== "s") continue; v++; } const n = v * W + u; if (u < 0 || v < 0 || u >= W || v >= this.H || seen[n] || !this.free(u, v)) continue; seen[n] = 1; Q.push(n); } }
+      const near = new Set(), far = new Set(); for (const r of shut) { const [u, v] = NEAR[r.o.line]; if (seen[(r.y + v) * W + r.x + u]) near.add(r.o.line); if (seen[(r.y - v) * W + r.x - u]) far.add(r.o.line); }
+      for (const q of far) if (!near.has(q)) FAR3.add(q);
+    }
+    if (FAR3.size) this.refresh(true);
+  };
   for (const o of blk) { const v = blk.some((q) => q.x === o.x && q !== o && Math.abs(q.y - o.y) <= 2), [dx, dy] = v ? [0, 1] : [1, 0]; o.fence = v ? "fence_v" : "fence";
     for (const s of [-1, 1]) for (let n = 1; n < 16; n++) { const x = o.x + dx * s * n, y = o.y + dy * s * n, k = x + "," + y; if (man.has(k)) continue; if (has.has(k)) break; if (!open(x, y)) break; has.add(k); L.objects.push({ t: "block", x, y, if: o.if, fence: o.fence }); } }
   for (const [x, y] of [[98, 148], [97, 149], [176, 113], [197, 188], [344, 189], [356, 151], [6, 167], [101, 221], [79, 170], [80, 170], [81, 171], [82, 172], [83, 173], [84, 174], [334, 83]]) L.objects.push({ t: "block", x, y, reef: 1 });
 }
 FP.smooth = FP.fine = true;
 // 「八つの門」のまわりは、灯紋が8つそろうまで海からも回りこめない
-{ const calm0 = Field.prototype.calm; Field.prototype.calm = function(x, y) { return calm0.call(this, x, y) && !(this.id === "land" && !this.f.b8 && (this.area(x, y)?.name === "頂への道" || x < 14 && y > 155 && y < 172)); }; }
+{ const calm0 = Field.prototype.calm; Field.prototype.calm = function(x, y) { return calm0.call(this, x, y) && !(this.id === "land" && (this.g.state?.badges.length || 0) < 8 && (this.area(x, y)?.name === "頂への道" || x < 14 && y > 155 && y < 172)); }; }
+// 大岩で出口をふさいで閉じこめられないように、出口の上と、そのただ一つの入り口へは押せない
+{ const mv0 = Field.prototype.tryMove; Field.prototype.tryMove = function(d) {
+  const [dx, dy] = DIRS[d], x = this.hero.x + dx, y = this.hero.y + dy, b = this.at(x, y);
+  if (b?.t === "boulder") { const X = x + dx, Y = y + dy, ex = (a, c) => this.steps.get(a + "," + c)?.some((s) => s.step), way = (a, c) => Object.values(DIRS).filter(([u, v]) => this.walkable(a + u, c + v)).length;
+    if (ex(X, Y) || Object.values(DIRS).some(([u, v]) => ex(X + u, Y + v) && way(X + u, Y + v) < 2)) { this.hero.dir = d; return "blocked"; } }
+  return mv0.call(this, d); }; }
 var landObjs = () => LANDOBJ ||= MAPS.land.objects.map((o, i) => { const s = SIZE[o.p] || [1, 1]; return { o, land: 1, key: o.id || o.t + i, t: o.t, x: o.x, y: o.y, w: o.w || (o.t === "prop" ? s[0] : 1), h: o.h || (o.t === "prop" ? s[1] : 1), on: true }; });
 var roomRect = (m) => { let x0 = 99, x1 = 0, y0 = 99, y1 = 0; m.tiles.forEach((r, y) => { const f = [...r].map((c, x) => c !== "#" && c !== " " ? x : -1).filter((x) => x >= 0); if (f.length < 3) return; x0 = Math.min(x0, f[0]); x1 = Math.max(x1, f[f.length - 1] + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }); return [x0, y0, x1, y1]; };
 // この部屋は、島のどの家の中か
