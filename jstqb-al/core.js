@@ -1,7 +1,7 @@
 // 記録・音・読み上げ
 (() => {
 const KEY = 'jstqb-al.save';
-const base = () => ({ v: 1, set: { se: 1, bgm: 1, voice: 1, speed: 1.25, hint: 0 }, q: {}, node: {}, boss: {}, lab: {}, exam: { ta: [], tm: [] }, cur: {}, last: 'ta', xp: 0, days: [] });
+const base = () => ({ v: 1, set: { se: 1, bgm: 1, voice: 1, speed: 1.25, hint: 0 }, q: {}, node: {}, boss: {}, lab: {}, exam: { ta: [], tm: [] }, cur: {}, last: 'ta', days: [], log: {}, date: {}, hunt: {}, conf: [[0, 0], [0, 0]], why: {} });
 let S = base();
 try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.v === 1) { const b = base(); S = { ...b, ...r, set: { ...b.set, ...r.set }, exam: { ...b.exam, ...r.exam } }; } } catch {}
 const Store = {
@@ -23,7 +23,7 @@ const SE = {
   miss: t => { tone(220, t, .28, { type: 'sawtooth', v: .14, to: 110 }); tone(165, t + .12, .34, { type: 'sawtooth', v: .12, to: 82 }); },
   win: t => [523, 523, 523, 698, 880, 784, 1047].forEach((f, i) => tone(f, t + [0, .1, .2, .3, .45, .6, .75][i], i > 5 ? .7 : .18, { type: 'square', v: .13 })),
   lose: t => [392, 349, 311, 262].forEach((f, i) => tone(f, t + i * .2, .34, { v: .22 })),
-  star: t => { tone(1319, t, .12, { v: .2 }); tone(1760, t + .08, .3, { v: .2 }); }, page: t => noise(t, .09, .22, 2600), step: t => tone(1047, t, .07, { v: .14 }),
+  star: t => { tone(1319, t, .12, { v: .2 }); tone(1760, t + .08, .3, { v: .2 }); }, page: t => noise(t, .09, .22, 2600), step: t => tone(1047, t, .07, { v: .14 }), pop: t => tone(1320, t, .05, { v: .05, type: 'sine' }),
 };
 // 曲は和音の進行と音の並びだけを持つ
 const SONG = {
@@ -37,13 +37,13 @@ const Snd = {
   bgm(n) { if (mode === n) return; mode = n; step = 0; nextT = 0; if (!timer) timer = setInterval(tick, 90); }, hold(v) { hold = v; },
 };
 // 読み上げは端末に入っている日本語の声だけを使う（通信しない）
-let vo = null; const syn = window.speechSynthesis;
+let vo = null, fail = 0; const syn = window.speechSynthesis;
 const pick = () => { if (!syn) return; const L = syn.getVoices().filter(v => /^ja/i.test(v.lang) && v.localService); vo = L.find(v => /Kyoko|O-ren|Nanami|Google/i.test(v.name)) || L[0] || null; };
 if (syn) { pick(); syn.addEventListener?.('voiceschanged', pick); }
 const YOMI = [[/ALTA/g, 'エーエルティーエー'], [/ALTM/g, 'エーエルティーエム'], [/K(\d)/g, 'ケー$1'], [/CRUD/g, 'クラッド'], [/ODC/g, 'オーディーシー'], [/DDP/g, 'ディーディーピー'], [/DRE/g, 'ディーアールイー'], [/PCE/g, 'ピーシーイー'], [/TMMi/g, 'ティーエムエムアイ'], [/ROI/g, 'アールオーアイ'], [/FMEA/g, 'エフエムイーエー'], [/SMART/g, 'スマート'], [/IDEAL/g, 'アイディール'], [/SDLC/g, '開発ライフサイクル'], [/÷/g, 'わる'], [/×/g, 'かける']];
 const Voice = {
-  get ok() { if (!vo) pick(); return !!vo; }, get on() { return !!S.set.voice && this.ok; },
-  say(t, done) { if (!this.on) return false; syn.cancel(); for (const [a, b] of YOMI) t = t.replace(a, b); const u = new SpeechSynthesisUtterance(t); u.voice = vo; u.lang = 'ja-JP'; u.rate = Math.min(2, S.set.speed); u.onend = u.onerror = () => done && done(); syn.speak(u); return true; },
+  get ok() { if (!vo && fail < 3) pick(); return !!vo; }, get on() { return !!S.set.voice && this.ok; },
+  say(t, done) { if (!this.on) return false; syn.cancel(); for (const [a, b] of YOMI) t = t.replace(a, b); const u = new SpeechSynthesisUtterance(t); u.voice = vo; u.lang = 'ja-JP'; u.rate = Math.min(2, S.set.speed); let st = false, end = false; const fin = () => { if (!end) { end = true; clearTimeout(w); done && done(); } }; u.onstart = () => { st = true; fail = 0; }; u.onend = u.onerror = fin; const w = setTimeout(() => { if (!st) { if (++fail > 2) vo = null; fin(); } }, 2500); setTimeout(() => syn.speak(u), 30); return true; },
   stop() { syn && syn.cancel(); }, pause() { syn && syn.pause(); }, resume() { syn && syn.resume(); },
 };
 Object.assign(window, { Store, Snd, Voice });
