@@ -5,6 +5,7 @@ html,body{height:100%;overscroll-behavior:none}
 body{background:var(--deep);color:var(--ink);font:16px/1.65 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;overflow:hidden;font-variant-numeric:tabular-nums}
 #app{height:100dvh;position:relative}
 .scr{position:absolute;inset:0;display:flex;flex-direction:column;background-color:var(--bg);background-image:linear-gradient(rgba(190,220,255,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(190,220,255,.09) 1px,transparent 1px);background-size:24px 24px;padding-top:env(safe-area-inset-top)}
+*{touch-action:manipulation}
 .col{width:100%;max-width:600px;margin-inline:auto}
 .scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
