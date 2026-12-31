@@ -40,11 +40,6 @@ Renderer.prototype._geom = function(sc, sk, ins, ter, vp, shadow) {
   const gl = this.gl, st = this.stats, c = this.cam, fx = sc.focus || [c.tx, c.tz], range = sc.range || 17, eye = c.eye;
   const layer = (L) => {
     const off = L.off || NO3, m = L.off ? mul(this.tmpM ||= mat4(), vp, trs(this.tmpO ||= mat4(), off[0], off[1], off[2], 0, 0, 0, 1, 1, 1)) : vp, hole = L.hole || NO4, clip = L.clip || NO4;
-    if (L.terr?.length) {
-      ter.use().set("uVP", vp).set("uOff", off).set("uHole", hole).set("uClip", clip);
-      if (!shadow) ter.set("uTile", L.tileTex || this.white).set("uTS", L.tw || 1, L.th || 1).set("uPal", L.pal).set("uT", sc.t).set("uStage", L.stage ?? -1);
-      for (const q of L.terr) { if (!this.visible(q.min, q.max, m)) continue; gl.bindVertexArray(q.vao); gl.drawElements(gl.TRIANGLES, q.count, q.type, 0); st.draws++; st.tris += q.count / 3; }
-    }
     const I = L.insts || [];
     ins.use().set("uVP", vp).set("uT", sc.t).set("uWind", sc.wind ?? 1).set("uOff", off).set("uHole", hole);
     if (!shadow) ins.set("uFr", this.frN || 0).set("uFade", 1).set("uFlash", 0, 0, 0, 0).set("uGlow", 1).set("uCut", sc.cut || NO4).set("uClip", clip);
@@ -59,7 +54,7 @@ Renderer.prototype._geom = function(sc, sk, ins, ter, vp, shadow) {
       }
       if (bound && i.lift !== void 0) ins.set("uHole", hole);
     }
-    const F = I.filter((i) => i.fol); if (!F.length) return;
+    const F = I.filter((i) => i.fol); if (F.length) {
     const P = shadow ? this.P.dfol : this.P.fol;
     P.use().set("uVP", vp).set("uT", sc.t).set("uWind", sc.wind ?? 1).set("uOff", off).set("uHole", hole).set("uLeaf", this.leafT).set("uRange", range).set("uEyeP", fx[0], 0, fx[1]).set("uHero", sc.hero || [0, -99, 0]).set("uPal", L.pal || sc.pal);
     if (!shadow) P.set("uCut", sc.cut || NO4).set("uCamP", c.eye).set("uFr", this.frN || 0);
@@ -78,6 +73,13 @@ Renderer.prototype._geom = function(sc, sk, ins, ter, vp, shadow) {
       }
     }
     gl.enable(gl.CULL_FACE);
+    }
+    // 地面は最後。草や木に隠れるところを計算しない
+    if (L.terr?.length) {
+      ter.use().set("uVP", vp).set("uOff", off).set("uHole", hole).set("uClip", clip);
+      if (!shadow) ter.set("uTile", L.tileTex || this.white).set("uTS", L.tw || 1, L.th || 1).set("uPal", L.pal).set("uT", sc.t).set("uStage", L.stage ?? -1);
+      for (const q of L.terr) { if (!this.visible(q.min, q.max, m)) continue; gl.bindVertexArray(q.vao); gl.drawElements(gl.TRIANGLES, q.count, q.type, 0); st.draws++; st.tris += q.count / 3; }
+    }
   };
   layer(sc); if (sc.outer) layer(sc.outer);
   sk.use().set("uVP", vp);
@@ -250,7 +252,7 @@ FP.draw = function() {
   const open = this.land || !!o; let L = th;
   if (o) { const a = MAPS.land.areaAt?.(o.r.x, o.r.y + o.r.h), id = a?.theme || (a?.forest ? "mori" : "asa"); L = dayTheme(id, "land", 0); }
   const sunC = L.sun.c, dim = open ? 1 : 0.9;
-  Object.assign(sc, { t, wind: L.wind ?? 1, pal: th.pal, sun: open ? { d: SUN3, c: [sunC[0] * 1.02, sunC[1] * 1.09, sunC[2] * 1.32] } : { d: SUN3, c: th.sun.c.map((x) => x * 1.5) }, ambU: L.ambU.map((x) => x * dim), ambD: L.ambD.map((x) => x * dim), rim: L.rim, fog: L.fog, water: open ? L.water : this.T.water ? th.water : null, void: th.void, sky: open ? { a: [0.27, 0.5, 0.86], b: [0.78, 0.87, 0.95] } : th.sky, star: open ? [0, 0, 2.7, 3] : NO4, mist: open ? [0.7, 0.8, 0.88, 30] : [0.02, 0.02, 0.03, 300] });
+  Object.assign(sc, { t, wind: L.wind ?? 1, pal: th.pal, sun: open ? { d: SUN3, c: [sunC[0] * 1.02, sunC[1] * 1.09, sunC[2] * 1.32] } : { d: SUN3, c: th.sun.c.map((x) => x * 1.5) }, ambU: L.ambU.map((x) => x * dim), ambD: L.ambD.map((x) => x * dim), rim: L.rim, fog: L.fog, water: open ? L.water : this.T.water ? th.water : null, void: th.void, sky: open ? { a: [0.2, 0.47, 0.9], b: [0.68, 0.85, 0.98] } : th.sky, star: open ? [0, 0, 2.7, 3] : NO4, mist: open ? [0.7, 0.8, 0.88, 30] : [0.02, 0.02, 0.03, 300] });
   const y0 = h.y, mo = this.F.surf ? this.mount : null;
   if (this.F.surf && !mo && !this.mw) { this.mw = true; const m = g.can("surf"); this.mountUp(m ? sp(m).model : "t_kujira").finally(() => { this.mw = false; }); }
   h.y += (h.hop || 0) + (mo ? 0.3 + Math.sin(t * 2.4) * 0.03 : 0); h.pose(t); h.y = y0; const A = [h];
@@ -270,5 +272,5 @@ FP.draw = function() {
   sc.lights = this.lights.map((l) => { const n = l.k * (open ? 0.75 : 1) * (0.95 + 0.05 * Math.sin(t * 8 + l.ph)); l.c = [1.25 * n, 0.8 * n, 0.42 * n]; return l; });
   { const S = clamp(9 + 17 * (1 - q.pitch / 1.1) + q.D * 0.4, 11, 27); sc.shR = S; sc.shC = [tx + fw[0] * S * 0.62, tz + fw[1] * S * 0.62]; } sc.spec = 0.4; sc.ao = 0.55;
   if (this.mark) { const m = this.mark, my = this.T.ground(m.x + 0.5, m.y + 0.5) + 0.12, n = m.t / 0.5, r = 0.2 + n * 0.35, c = m.no ? [1, 0.4, 0.3] : [1, 1, 0.8]; for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283, b = (i + 1) / 20 * 6.283; v.beams.line(m.x + 0.5 + Math.cos(a) * r, my, m.y + 0.5 + Math.sin(a) * r, m.x + 0.5 + Math.cos(b) * r, my, m.y + 0.5 + Math.sin(b) * r, 0.05, c, (1 - n) * 0.9); } }
-  R.render(sc, { ...v.post, bloom: 0.26, bloomTh: 2.1, vig: 0.2, sat: 1.06, dof: 0, expo: open ? 0.92 : 1.05 });
+  R.render(sc, { ...v.post, bloom: 0.26, bloomTh: 2.1, vig: 0.1, sat: 1.05, dof: 0, expo: open ? 1.02 : 1.05 });
 };
