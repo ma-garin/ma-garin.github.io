@@ -2,7 +2,8 @@
 (function (root) {
   'use strict';
   const E = root.Engine || require('./engine.js'), W = E.W, H = E.H;
-  const LV = [{ move: 13, rest: 46, deep: false, low: 18 }, { move: 7, rest: 16, deep: false, low: 21 }, { move: 3, rest: 5, deep: true, low: 24 }];
+  // 強さ0〜11。数が大きいほど、カーソルが速く、迷う時間が短い。8以上は2手先まで読む
+  const level = n => ({ move: Math.max(2, Math.round(14 - n * 1.1)), rest: Math.round(52 * Math.pow(.72, n)), deep: n >= 8, low: Math.round(17 + n * .65) });
   const create = lv => ({ lv, to: [], mt: 0, wait: 40, up: 0, miss: 0, d: null, hot: false });
   function matrix(g) {
     const m = new Int8Array(W * H).fill(-1);
@@ -70,7 +71,7 @@
     return best && best.mv;
   }
   function decide(g, a) {
-    const L = LV[a.lv], m = matrix(g), h = [], one = [];
+    const L = level(a.lv), m = matrix(g), h = [], one = [];
     for (let x = 0; x < W; x++) { let t = 0; for (let r = 0; r < H; r++) if (m[r * W + x] >= 0) t = r + 1; h.push(t); }
     const top = Math.max(...h), own = m.filter(c => c >= 0 && c !== 9).length;
     let best = null; a.hot = top >= 8;
@@ -80,7 +81,7 @@
     }
     if (own < L.low && top < 7 && !g.inc.length && !m.includes(9)) { a.up = 17; return; }
     if (L.deep && top < 9 && (!best || best.v < 40)) { a.d = { list: one, i: 0, best: best ? { v: best.v + 8, mv: [best.mv] } : null }; return; }
-    if (a.hot && a.lv && m.includes(9) && best && best.v < 60) { const f = gather(g, m, h, true); if (f) { a.to = [f]; return; } }
+    if (a.hot && a.lv > 2 && m.includes(9) && best && best.v < 60) { const f = gather(g, m, h, true); if (f) { a.to = [f]; return; } }
     pickPlan(g, a, m, h, top, best && [best.mv]);
   }
   function pickPlan(g, a, m, h, top, mv) {
@@ -108,14 +109,14 @@
     if (a.up > 0) { a.up--; return true; }
     if (a.d) { deep(g, a); return false; }
     if (!a.to.length) { if (a.wait > 0) { a.wait--; return false; } decide(g, a); a.miss = 0; return false; }
-    const L = LV[a.lv], [r, x] = a.to[0];
+    const L = level(a.lv), [r, x] = a.to[0];
     if (g.cy !== r || g.cx !== x) {
       if (++a.mt < L.move) return false;
       a.mt = 0; if (g.cy !== r) g.cy += Math.sign(r - g.cy); else g.cx += Math.sign(x - g.cx);
       return false;
     }
     if (++a.mt < L.move) return false;
-    if (E.swap(g, r, x)) { a.to.shift(); a.mt = 0; a.wait = a.hot && a.lv ? Math.min(4, L.rest) : L.rest; } else if (++a.miss > 20) { a.to = []; a.wait = 5; }
+    if (E.swap(g, r, x)) { a.to.shift(); a.mt = 0; a.wait = a.hot && a.lv > 2 ? Math.min(4, L.rest) : L.rest; } else if (++a.miss > 20) { a.to = []; a.wait = 5; }
     return false;
   }
   function rowUp(a) { for (const t of a.to) t[0]++; if (a.d) { a.d = null; a.wait = 2; } if (a.to.some(t => t[0] >= H)) a.to = []; }

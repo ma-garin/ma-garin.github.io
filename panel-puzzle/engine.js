@@ -13,9 +13,9 @@
   const CHAIN = [0, 50, 80, 150, 300, 400, 500, 700, 900, 1100, 1300, 1500, 1800];
   const SHAKE = [18, 18, 18, 18, 24, 42, 42, 42, 42, 42, 42, 66, 66, 66, 66, 66, 66, 66, 66, 66, 66, 66, 66, 76];
   const SOLO = [
-    { colors: 5, adj: 1, hover: 12, flash: 44, face: 17, pop: 9, combo: 120, chain: 300, danger: 600 },
-    { colors: 6, adj: 0, hover: 9, flash: 36, face: 13, pop: 8, combo: 120, chain: 180, danger: 420 },
-    { colors: 6, adj: 0, hover: 6, flash: 22, face: 15, pop: 7, combo: 120, chain: 120, danger: 240 }];
+    { colors: 5, adj: 1, hover: 12, flash: 44, face: 17, pop: 9, combo: 120, chain: 300, danger: 600, health: 81 },
+    { colors: 6, adj: 0, hover: 9, flash: 36, face: 13, pop: 8, combo: 120, chain: 180, danger: 420, health: 51 },
+    { colors: 6, adj: 0, hover: 6, flash: 22, face: 15, pop: 7, combo: 120, chain: 120, danger: 240, health: 31 }];
   const VS = [
     { colors: 5, adj: .7, hover: 11, ghover: 31, flash: 42, face: 17, pop: 8, combo: -12, chain: 74, danger: 144, k: 16, health: 81, speed: 5, metal: 16, cap: 18 },
     { colors: 5, adj: .4, hover: 9, ghover: 21, flash: 38, face: 15, pop: 8, combo: -3, chain: 68, danger: 128, k: 12, health: 51, speed: 13, metal: 23, cap: 15 },
@@ -29,7 +29,7 @@
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
-  const conf = g => (g.mode === 'vs' ? VS : SOLO)[g.diff];
+  const conf = g => (g.mode === 'vs' || g.gar ? VS : SOLO)[g.diff];
   const cell = (g, c) => ({ id: g.nid++, c, s: IDLE, t: 0, ch: false, land: 0 });
   function colors(g, below) {
     const C = conf(g), row = [];
@@ -51,11 +51,15 @@
       v: 2, mode: o.mode || 'endless', diff: o.diff || 0, seed: (o.seed || 1) | 0, nid: 1, grid: [], next: null, last: [-1, -1, -1, -1, -1, -1],
       off: 0, tick: 0, count: o.count === undefined ? COUNT_T : o.count, stop: 0, shake: 0, health: 0, raising: false, hold: false,
       chain: 1, maxChain: 1, maxCombo: 0, cleared: 0, score: 0, speed: 1, toNext: 0, metalQ: 0, over: false, result: '',
-      cx: 2, cy: 5, inc: [], dropI: { 3: 0, 4: 0, 5: 0, 6: 0 }, ev: []
+      cx: 2, cy: 5, line: o.line === undefined ? null : -o.line, hp: o.hp || 0, hpMax: o.hp || 0, moves: o.moves || 0, inc: [], dropI: { 3: 0, 4: 0, 5: 0, 6: 0 }, ev: []
     };
-    g.speed = g.mode === 'vs' ? conf(g).speed : Math.max(1, Math.min(99, o.speed || 1));
+    g.speed = g.mode === 'vs' && !o.speed ? conf(g).speed : Math.max(1, Math.min(99, o.speed || 1));
     g.toNext = NEXT[g.speed - 1] || 45; g.health = conf(g).health || 1;
     for (let r = 0; r < ROWS; r++) g.grid.push(new Array(W).fill(null));
+    if (o.rows) { // 置いてある盤面から始める（パズル・お手本）
+      o.rows.slice().reverse().forEach((t, r) => [...t].forEach((c, x) => { if (c !== '.') g.grid[r][x] = cell(g, +c); }));
+      g.next = new Array(W).fill(null); return g;
+    }
     const h = new Array(W).fill(7); // 7段ぶんから、上を12枚ぬいた30枚で始まる
     for (let n = 0; n < 12;) { const x = Math.floor(rnd(g) * W); if (h[x] > 2) { h[x]--; n++; } }
     for (let r = 0; r < 7; r++) { const row = colors(g, g.last); g.last = row; for (let x = 0; x < W; x++) if (r < h[x]) g.grid[r][x] = cell(g, row[x]); }
@@ -67,7 +71,7 @@
   function each(g, f, max) { for (let r = 0; r < (max || ROWS); r++) for (let x = 0; x < W; x++) if (g.grid[r][x]) f(g.grid[r][x], r, x); }
 
   function canSwap(g, r, x) {
-    if (g.over || g.count > 0 || r < 0 || r >= H || x < 0 || x >= W - 1) return false;
+    if (g.over || g.count > 0 || (g.mode === 'puzzle' && g.moves <= 0) || r < 0 || r >= H || x < 0 || x >= W - 1) return false;
     const a = g.grid[r][x], b = g.grid[r][x + 1];
     if (!a && !b) return false;
     for (let i = 0; i < 2; i++) {
@@ -83,6 +87,7 @@
     g.grid[r][x] = b; g.grid[r][x + 1] = a;
     if (a) { a.s = SWAP; a.t = SWAP_T; a.d = -1; a.ch = false; }
     if (b) { b.s = SWAP; b.t = SWAP_T; b.d = 1; b.ch = false; }
+    if (g.mode === 'puzzle') g.moves--;
     g.ev.push({ e: 'swap' });
     return true;
   }
@@ -122,7 +127,7 @@
     else if (g.stop === 0) g.off += 1 / riseFrames(g.speed);
     if (g.off >= 1 - 1e-9) {
       for (let r = ROWS - 1; r > 0; r--) g.grid[r] = g.grid[r - 1];
-      g.grid[0] = g.next; g.next = newRow(g); g.off = 0; g.cy = Math.min(H - 1, g.cy + 1);
+      g.grid[0] = g.next; g.next = newRow(g); g.off = 0; if (g.line !== null) g.line++; g.cy = Math.min(H - 1, g.cy + 1);
       if (g.raising) { add(g, 1); g.raising = false; }
       g.ev.push({ e: 'row' });
     }
@@ -245,7 +250,8 @@
       if (g.mode === 'vs') {
         for (let i = 2; i < metal; i++) g.ev.push({ e: 'attack', w: 6, h: 1, m: true });
         for (const w of WIDTHS(n)) g.ev.push({ e: 'attack', w, h: 1, m: false });
-      } else for (g.toNext -= n; g.toNext <= 0 && g.speed < 99;) { g.speed++; g.toNext += NEXT[g.speed - 1] || 45; g.ev.push({ e: 'level' }); }
+      } else if (g.mode === 'boss') hurt(g, n > 3 ? n - 1 : 0, isChain ? 6 : 0);
+      else if (g.mode === 'endless' || g.mode === 'score') for (g.toNext -= n; g.toNext <= 0 && g.speed < 99;) { g.speed++; g.toNext += NEXT[g.speed - 1] || 45; g.ev.push({ e: 'level' }); }
       g.ev.push({ e: 'match', n, chain: g.chain, link: isChain, metal, r: list[0][0], x: list[0][1] });
     }
     let alive = false;
@@ -260,21 +266,32 @@
       g.chain = 1;
     }
   }
+  function hurt(g, a, b) { if (a + b > 0) { g.hp = Math.max(0, g.hp - a - b); g.ev.push({ e: 'hit', n: a + b }); } }
+  function end(g, result) { g.over = true; g.result = result; g.ev.push({ e: 'over' }); }
+  function goals(g) { // 面のクリア判定。動いているパネルがなくなってから見る
+    let left = 0, moving = false;
+    each(g, (p, r) => { if (p.s !== IDLE) moving = true; if (g.mode === 'puzzle' || r >= g.line) left++; });
+    if (moving) return;
+    if (g.mode === 'puzzle') { if (!left) end(g, 'clear'); else if (g.moves <= 0) end(g, 'fail'); }
+    else if (g.mode === 'stage') { if (g.line >= 0 && !left) end(g, 'clear'); }
+    else if (g.mode === 'boss' && g.hp <= 0) end(g, 'clear');
+  }
   function step(g, held) {
     if (g.over) return;
     if (g.count > 0) { if (g.count % 60 === 0) g.ev.push({ e: 'count', n: g.count / 60 }); if (--g.count === 0) g.ev.push({ e: 'go' }); return; }
     g.tick++;
     if (g.mode === 'vs' && g.tick % 900 === 0 && g.speed < 99) { g.speed++; g.ev.push({ e: 'level' }); }
     if (g.inc.length) drop(g);
-    rise(g, held);
+    if (g.mode !== 'puzzle' && g.mode !== 'demo') rise(g, held);
     if (g.over) return;
     timers(g); gravity(g); matches(g);
+    if (g.mode === 'puzzle' || g.mode === 'stage' || g.mode === 'boss') goals(g);
     if (g.mode === 'score' && g.tick >= LIMIT_T) { g.over = true; g.result = 'time'; g.ev.push({ e: 'over' }); }
   }
   function find(g, id) {
     for (let r = 0; r < H; r++) for (let x = 0; x < W; x++) if (g.grid[r][x] && g.grid[r][x].id === id) return [r, x];
     return null;
   }
-  root.Engine = { W, H, ROWS, METAL, IDLE, SWAP, HOVER, FALL, MATCH, SWAP_T, LAND_T, LIMIT_T, create, step, swap, canSwap, find, topped, riseFrames, conf, send, rnd, WIDTHS };
+  root.Engine = { W, H, ROWS, METAL, IDLE, SWAP, HOVER, FALL, MATCH, SWAP_T, LAND_T, LIMIT_T, create, step, swap, canSwap, find, piece, topped, riseFrames, conf, send, rnd, WIDTHS };
   if (typeof module !== 'undefined') module.exports = root.Engine;
 })(typeof window !== 'undefined' ? window : globalThis);
