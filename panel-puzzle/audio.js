@@ -61,7 +61,7 @@
   };
   setInterval(() => {
     if (!ac || vol < 2 || !cur || ac.state !== 'running') return;
-    const G = SONG[cur];
+    const G = SONG[cur]; try {
     if (next < ac.currentTime) next = ac.currentTime + .05;
     while (next < ac.currentTime + .25) {
       const i = pos % 64, s = i % 8, [root, tri] = G.ch[i >> 3], T = G.t * (fast ? .78 : 1), d = G.dr * (fast ? 1.3 : 1);
@@ -72,11 +72,12 @@
       if (s === 2 || s === 6) hiss(next, .09, .22 * d, 1800, bgm);
       hiss(next, .03, (s % 2 ? .12 : .06) * d, 8000, bgm);
       next += T; pos++;
-    }
+    } } catch (e) { cur = null; }
   }, 60);
   window.Sound = {
     unlock: init,
-    play(name, n, k) { if (vol && ac && ac.state === 'running') S[name](ac.currentTime, n || 0, k || 1); },
+    play(name, n, k) { try { if (vol && ac && ac.state === 'running') S[name](ac.currentTime, n || 0, k || 1); } catch (e) { /* 音が出せなくても、ゲームは続ける */ } },
+    sleep(v) { if (ac) (v ? ac.suspend() : ac.resume()).catch(() => {}); },
     song(n) { if (cur !== n) { cur = n; pos = 0; } }, danger(v) { fast = v; }, set(v) { vol = v; }, names: Object.keys(SONG), lens: Object.values(SONG).map(s => s.mel.length)
   };
 })();

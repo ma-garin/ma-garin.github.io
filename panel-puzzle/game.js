@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const E = window.Engine, AI = window.AI, S = window.Sound, A = window.Art, K = window.Content, PZ = window.Puzzles, $ = id => document.getElementById(id);
+  const E = window.Engine, AI = window.AI, S = window.Sound, A = window.Art, K = window.Content, PZ = window.Puzzles, VER = window.VER || { v: '-', t: '-' }, $ = id => document.getElementById(id);
   const cv = $('cv'), cv2 = $('cv2'), fxc = $('fx'), KEY = 'panel-puzzle.', TOP = .55;
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, touch = matchMedia('(pointer:coarse)').matches;
   const DIFF = ['やさしい', 'ふつう', 'むずかしい'], CPU = ['よわい', 'ふつう', 'つよい'], FONT = '"Hiragino Sans","Noto Sans JP",sans-serif';
@@ -8,10 +8,12 @@
   const save = (k, v) => { try { v === null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { /* 保存できない環境でも遊べる */ } };
 
   let g = E.create({ seed: Date.now(), count: 0 }), o = null, ai = null, ses = { kind: 'solo' }, mode = 'title', fx = [], view = [], dpr = 1;
-  let rec = load('rec', {}), opt = Object.assign({ snd: 2, pad: touch, hand: 0, big: 1, q: 3, diff: 0, cpu: 0, speed: 1, lad: 0, round: 0 }, load('opt', {}));
-  if (opt.sound === false) opt.snd = 0; delete opt.sound;
-  let prog = Object.assign({ stage: 0, puzzle: {}, ladder: {}, won: {} }, load('prog', {}));
-  let drag = null, last = 0, acc = 0, danger = false, trapped = false, undo = [], demo = null, dead = 0, orbs = [], sparks = [], banner = null, back = null;
+  let rec = load('rec', {}), opt = Object.assign({ snd: 2, pad: touch, hand: 0, big: 1, diff: 0, cpu: 0, speed: 1, lad: 0, round: 0 }, load('opt', {}));
+  if (opt.sound === false) opt.snd = 0; delete opt.sound; delete opt.q;
+  for (const [k, lo, hi, d] of [['snd', 0, 2, 2], ['hand', 0, 1, 0], ['big', 0, 2, 1], ['diff', 0, 2, 0], ['cpu', 0, 2, 0], ['speed', 1, 99, 1], ['lad', 0, 3, 0], ['round', 0, 5, 0]]) if (!(Number.isInteger(opt[k]) && opt[k] >= lo && opt[k] <= hi)) opt[k] = d; // 壊れた値で動かなくならないように
+  let prog = Object.assign({ stage: 0, puzzle: {}, ladder: {}, won: {} }, load('prog', {})), sharp = 3;
+  if (!Number.isInteger(prog.stage)) prog.stage = 0; for (const k of ['puzzle', 'ladder', 'won']) if (!prog[k] || typeof prog[k] !== 'object') prog[k] = {}; if (!rec || typeof rec !== 'object') rec = {};
+  let drag = null, last = 0, acc = 0, danger = false, trapped = false, undo = [], demo = null, dead = 0, orbs = [], sparks = [], banner = null, back = null, fresh = false;
   const player = () => ({ q: [], keys: {}, sw: [], held: false, up: false }), pl = [player(), player()];
   S.set(opt.snd);
   const setOpt = p => { Object.assign(opt, p); save('opt', opt); }, keep = () => save('prog', prog);
@@ -19,14 +21,15 @@
 
   /* ---- 大きさ ---- */
   function size(c, u) {
-    c.width = u * E.W * dpr; c.height = Math.round(u * (E.H + TOP) * dpr); c.style.width = u * E.W + 'px'; c.style.height = c.height / dpr + 'px';
+    const cw = Math.round(u * E.W * dpr), ch = Math.round(u * (E.H + TOP) * dpr); if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; } // 同じ大きさなら作り直さない（iPhone の描画メモリを使い切らないため）
+    c.style.width = u * E.W + 'px'; c.style.height = c.height / dpr + 'px';
     return { c, x: c.getContext('2d'), u, art: A.build(Math.max(4, Math.round(u * dpr))) };
   }
   function resize() {
     const cl = $('app').classList; cl.toggle('nopad', !opt.pad); cl.toggle('left', opt.hand === 1); cl.toggle('small', opt.big === 0); cl.toggle('large', opt.big === 2); cl.toggle('demo', !!demo); cl.toggle('undo', g.mode === 'puzzle');
     $('raise').textContent = g.mode === 'puzzle' ? '1手戻す' : 'せり上げ'; cv2.hidden = !o;
     const b = $('stage').getBoundingClientRect(), h = E.H + TOP, bw = b.width - 6, bh = b.height - 6; let u, v = 0;
-    dpr = Math.max(1, Math.min(opt.q, devicePixelRatio || 1));
+    dpr = Math.max(1, Math.min(sharp, devicePixelRatio || 1));
     const tall = Math.min(64, bh / h);
     if (!o) u = Math.min(tall, bw / E.W);
     else { // 幅があれば同じ大きさで並べ、なければ相手を小さく出す
@@ -35,7 +38,7 @@
     }
     u = Math.max(12, Math.floor(u)); v = Math.max(6, Math.floor(v));
     view = [size(cv, u)]; if (o) { view.push(size(cv2, v)); cv2.style.marginTop = Math.max(3, (b.height - cv.height / dpr) / 2) + 'px'; }
-    fxc.width = innerWidth * Math.min(2, dpr); fxc.height = innerHeight * Math.min(2, dpr);
+    const fw = Math.round(innerWidth * Math.min(2, dpr)), fh = Math.round(innerHeight * Math.min(2, dpr)); if (fxc.width !== fw || fxc.height !== fh) { fxc.width = fw; fxc.height = fh; } else fxc.dirty = true;
     draw();
   }
   const yOf = (q, r, u) => u * E.H - (r + 1 + q.off) * u;
@@ -156,10 +159,11 @@
   function control(q, P) {
     const k = P.keys, x = q.cx, y = q.cy, go = n => { if (n === 'L') q.cx = Math.max(0, q.cx - 1); else if (n === 'R') q.cx = Math.min(E.W - 2, q.cx + 1); else if (n === 'U') q.cy = Math.min(E.H - 1, q.cy + 1); else if (n === 'D') q.cy = Math.max(0, q.cy - 1); };
     // 押した順に処理する。入れ替えは、押したときの枠の位置で行う
-    while (P.q.length) { const n = P.q.shift(); if (n === 'S') P.sw.push({ r: q.cy, x: q.cx, t: 6 }); else { go(n); break; } }
+    while (P.q.length) { const n = P.q.shift(); if (n === 'S') { if (P.sw.length < 2) P.sw.push({ r: q.cy, x: q.cx, t: 10 }); } else { go(n); break; } }
     for (const n in k) { const t = ++k[n]; if (t > DAS && t % (touch ? 4 : 2) === 0) go(n); }
     if (x !== q.cx || y !== q.cy) S.play('move');
-    const w = P.sw[0]; if (w && (doSwap(q, w.r, w.x) || --w.t <= 0)) P.sw.shift();
+    if (P.sw.length && doSwap(q, P.sw[0].r, P.sw[0].x)) P.sw.shift(); // すぐ入れ替えられないときは少しだけ待つ。溜めすぎると遅れて動くので、2回ぶん・10コマで捨てる
+    P.sw = P.sw.filter(w => --w.t > 0);
   }
   function dragging() {
     if (!drag) return;
@@ -203,25 +207,39 @@
     else if (ses.kind === 'ladder') c = ['相手', `${ses.n + 1}/${K.LADDER[ses.diff].n}`];
     [a, b, c].forEach((v, i) => { const l = $('l' + (i + 1)), t = $('v' + (i + 1)); l.parentNode.hidden = !v[0]; if (l.textContent !== v[0]) l.textContent = v[0]; if (t.textContent !== String(v[1])) t.textContent = v[1]; });
   }
-  let slow = 0, seen = 0;
-  function pace(dt) { // 描画が追いつかない端末では、絵の細かさを下げて速さを守る
-    seen++; if (dt > 24) slow++; if (seen < 90) return;
-    if (slow > 40 && dpr > 1) { setOpt({ q: Math.max(1, dpr - .5) }); resize(); } seen = slow = 0;
+  let slow = 0, seen = 0, late = 0, work = 0;
+  function pace(dt, ms) { // 描画が追いつかない端末でだけ、絵の細かさを下げる。低電力モードの毎秒30回は「遅い」と数えない。終了すると元に戻る
+    seen++; work += ms; if (dt > 24) slow++; if (dt > 42) late++; if (seen < 90) return;
+    if (dpr > 1 && ((slow > 40 && work / seen > 9) || late > 20)) { sharp = Math.max(1, dpr - .5); resize(); } seen = slow = late = work = 0;
   }
-  function frame(t) {
-    requestAnimationFrame(frame);
+  function crash(e) { // 異常が起きても固まらせず、戻れる画面を出す。保存は直前（5秒以内）のものが残る
+    if (mode === 'crash') return; mode = 'crash'; try { console.warn(e); S.song(null); } catch (_) { /* 続行 */ }
+    document.body.classList.add('menu'); show(`<h2>問題が起きました</h2><p>途中の盤面は、少し前の状態で残っています。</p>${btn('rl', '続きから開き直す', 'main')}${btn('cl', '途中の盤面を消してタイトルへ')}`, { rl: () => location.reload(), cl: () => { save('game', null); location.reload(); } });
+  }
+  function frame(t) { requestAnimationFrame(frame); try { paint(t); } catch (e) { crash(e); } }
+  function paint(t) {
     const dt = Math.min(100, t - last); last = t;
     drawFx();
-    if (mode === 'title' || mode === 'pause') { seen = slow = 0; return; }
-    if (mode === 'play') pace(dt);
+    if (mode !== 'play' && mode !== 'over') { seen = slow = late = work = 0; return; }
     acc += dt * .06; if (acc < 1) return; // 120Hz の画面でも、盤面が進んだときだけ描く
+    const t0 = performance.now();
     while (acc >= 1) { acc--; if (mode === 'play') tick(); else if (mode === 'over') { dead++; moveFx(); } }
-    hud(); draw(true);
+    hud(); draw(true); if (mode === 'play') pace(dt, performance.now() - t0);
   }
 
   /* ---- 画面 ---- */
+  let deaf = 0, hush = false, touched = 0;
+  const trap = () => { if (!trapped) { trapped = true; history.pushState({ pp: 1 }, ''); } };
+  function showLate(html, acts, cb) { // 遊んでいる最中に出る画面。連打の指がボタンを押してしまわないよう、少しの間（連打が続く間は最長2.5秒）受け付けない
+    hush = true; show(html, acts, cb); hush = false; const t0 = performance.now(); deaf = t0 + 700; $('box').classList.add('wait');
+    const w = () => { const n = performance.now(); if (!deaf) return; if (touched > deaf - 400 && touched < deaf) deaf = Math.min(t0 + 2500, touched + 400); if (n < deaf) setTimeout(w, 60); else $('box').classList.remove('wait'); }; w();
+  }
+  const isDeaf = () => performance.now() < deaf || (touched && touched < deaf && touched > deaf - 2600);
+  document.addEventListener('click', e => { if (deaf && isDeaf()) { e.stopPropagation(); e.preventDefault(); } }, true);
+  function ask(text, yes, no) { show(`<h2>確認</h2><p>${text}</p>${btn('yes', '新しく始める', 'main')}${btn('no', '戻る')}`, { yes, no }, no); }
+  const over1 = (f, no) => { const s = saved(); if (!s || s.ses.kind === 'puzzle') return f(); ask(`続きの盤面（${label1(s)}）があります。新しく始めると消えます。`, f, no); };
   function show(html, acts, cb) {
-    $('box').innerHTML = html; $('ov').hidden = false; $('ov').scrollTop = 0; back = cb || null;
+    $('box').innerHTML = html; $('ov').hidden = false; $('ov').scrollTop = 0; back = cb || null; if (cb) trap(); if (!hush) { deaf = 0; $('box').classList.remove('wait'); }
     for (const [id, f] of Object.entries(acts)) $(id).onclick = () => { S.unlock(); S.play('ui'); f(); };
     const m = $('box').querySelector('.main'); if (m && !touch) m.focus({ preventScroll: true });
   }
@@ -234,8 +252,7 @@
     ses = s; g = q; o = r || null; ai = a || null; g.ev = []; if (o) o.ev = [];
     reset(); fx = newFx(); acc = 0; danger = false; dead = 0; orbs = []; sparks = []; banner = null; S.danger(false); A.setTheme(s.theme || 0);
     mode = 'play'; document.body.classList.remove('menu'); $('ov').hidden = true; if (document.activeElement) document.activeElement.blur();
-    if (!trapped) { trapped = true; history.pushState({ pp: 1 }, ''); }
-    S.unlock(); S.song(s.song || 'play'); resize(); store(); hud();
+    back = null; deaf = 0; trap(); S.unlock(); S.song(s.song || 'play'); resize(); store(); hud();
   }
   const seed = () => (Date.now() ^ (Math.random() * 1e9)) | 0;
   const start = {
@@ -249,38 +266,41 @@
   const pname = n => `${Math.floor(n / 10) + 1}-${n % 10 + 1}`;
   const again = () => ses.kind === 'solo' ? start.solo(ses.m) : ses.kind === 'stage' ? start.stage(ses.n) : ses.kind === 'puzzle' ? start.puzzle(ses.n) : ses.kind === 'ladder' ? start.ladder(ses.diff, ses.n, ses.cont) : start[ses.kind]();
   const NAME = { stage: 'ステージクリア', puzzle: 'パズル', ladder: '勝ち抜き対戦', free: '1回対戦' };
+  const label1 = s => (NAME[s.ses.kind] || s.ses.name) + (s.ses.kind === 'ladder' ? ` ${s.ses.n + 1}人目` : s.ses.kind === 'stage' || s.ses.kind === 'puzzle' ? ' ' + s.ses.name : '');
+  const sound1 = q => !!q && Array.isArray(q.grid) && q.grid.length === E.ROWS && q.grid.every(r => Array.isArray(r) && r.length === E.W) && Array.isArray(q.next) && q.next.length === E.W && Array.isArray(q.inc) && ['off', 'score', 'stop', 'tick', 'chain', 'speed', 'seed', 'nid', 'count'].every(k => Number.isFinite(q[k])) && q.cx >= 0 && q.cx < E.W - 1 && q.cy >= 0 && q.cy < E.H && [0, 1, 2].includes(q.diff);
+  const intact = s => { try { const k = s.ses.kind, vs = k === 'ladder' || k === 'free'; return sound1(s.g) && (vs ? sound1(s.o) && Array.isArray(s.ai.to) : !s.o) && (vs || k === 'solo' || (k === 'stage' && !!K.STAGES[s.ses.n]) || (k === 'puzzle' && !!PZ[s.ses.n])); } catch (e) { return false; } };
   function saved() {
     let s = load('game', null);
     if (s && s.v === 2 && s.g) s = { v: 3, g: s.g, o: s.o, ai: s.ai, ses: s.g.mode === 'vs' ? { kind: 'free', cpu: s.g.diff, theme: 6, song: 'battle' } : { kind: 'solo', m: s.g.mode, name: s.g.mode === 'score' ? 'スコアアタック' : 'エンドレス' } };
-    if (s && !(s.v === 3 && s.g && s.ses && !s.g.over)) { save('game', null); s = null; }
+    if (s && !(s.v === 3 && s.g && s.ses && !s.g.over && intact(s))) { save('game', null); s = null; }
     return s;
   }
   function title() {
     mode = 'title'; demo = null; document.body.classList.add('menu'); S.song('title'); S.danger(false); reset(); orbs = []; sparks = []; A.setTheme(0);
-    if (trapped) { trapped = false; history.back(); }
-    const s = saved(), nm = s && (NAME[s.ses.kind] || s.ses.name) + (s.ses.kind === 'ladder' ? ` ${s.ses.n + 1}人目` : s.ses.kind === 'stage' || s.ses.kind === 'puzzle' ? ' ' + s.ses.name : '');
+    if (fresh && navigator.onLine !== false) { location.reload(); return; }
+    const s = saved(), nm = s && label1(s);
     show(`<h1><img src="card.webp" width="960" height="540" alt="パネルパズル（仮）"></h1>${s ? btn('cont', `続きから（${nm}）`, 'main') : ''}<div class="two">${btn('m3', '勝ち抜き対戦')}${btn('m1', 'ステージクリア')}${btn('m2', 'パズル')}${btn('m4', '1回対戦')}${btn('m5', 'エンドレス')}${btn('m6', 'スコアアタック')}</div>${touch ? '' : btn('m7', '2人で対戦（キーボード）')}<div class="four">${btn('dem', 'お手本')}${btn('how', '遊び方')}${btn('rec', '記録')}${btn('set', '設定')}</div><a class="link" href="../himori/">ゲーム一覧へ戻る</a>`,
       Object.assign({ m1: stages, m2: () => puzzles(opt.round), m3: ladder, m4: () => setup('vs'), m5: () => setup('endless'), m6: () => setup('score'), dem: () => lesson(0), how: () => help(title), rec: records, set: () => settings(title) }, touch ? {} : { m7: two }, s ? { cont: () => { demo = null; undo = s.undo || []; begin(s.ses, s.g, s.o, s.ai); } } : {}));
   }
   function setup(m) {
     const vs = m === 'vs', names = vs ? CPU : DIFF, v = vs ? opt.cpu : opt.diff, r = rec[m + v], sp = n => { setOpt({ speed: Math.max(1, Math.min(99, opt.speed + n)) }); setup(m); };
     show(`<h2>${vs ? '1回対戦' : m === 'score' ? 'スコアアタック（2分）' : 'エンドレス'}</h2><h3>${vs ? '相手の強さ' : '難しさ'}</h3>${seg('d', names, v)}${m === 'endless' ? `<h3>始めのスピード</h3><div class="step"><button id="s0">−10</button><button id="s1">−1</button><b>${opt.speed}</b><button id="s2">＋1</button><button id="s3">＋10</button></div>` : ''}<p>${vs ? (r ? `${r.win || 0}勝 ${r.lose || 0}敗` : 'まだ対戦していません') : r ? `ベスト ${r.score} 点／最大 ${r.chain} 連鎖` : 'まだ記録がありません'}</p>${btn('go', '始める', 'main')}${btn('bk', '戻る')}`,
-      Object.assign(pick('d', names, i => { setOpt(vs ? { cpu: i } : { diff: i }); setup(m); }), { go: () => vs ? start.free() : start.solo(m), bk: title }, m === 'endless' ? { s0: () => sp(-10), s1: () => sp(-1), s2: () => sp(1), s3: () => sp(10) } : {}), title);
+      Object.assign(pick('d', names, i => { setOpt(vs ? { cpu: i } : { diff: i }); setup(m); }), { go: () => over1(() => vs ? start.free() : start.solo(m), () => setup(m)), bk: title }, m === 'endless' ? { s0: () => sp(-10), s1: () => sp(-1), s2: () => sp(1), s3: () => sp(10) } : {}), title);
   }
   function stages() {
     const N = K.STAGES.length, u = Math.min(prog.stage, N - 1);
     show(`<h2>ステージクリア</h2><p>クリアラインより上のパネルを全部消すと、次の面へ進みます。特別面と最終面は、同時消しと連鎖だけが効きます。</p>${btn('go', prog.stage >= N ? '最初から遊ぶ' : `${K.STAGES[u].name} から始める`, 'main')}<div class="grid">${K.STAGES.map((s, i) => `<button id="q${i}" class="${s.mode === 'boss' ? 'wide ' : ''}${i < prog.stage ? 'done' : i === prog.stage ? 'now' : ''}" ${i > prog.stage ? 'disabled' : ''}>${s.name}</button>`).join('')}</div>${btn('bk', '戻る')}`,
-      Object.assign(pick('q', K.STAGES, i => start.stage(i)), { go: () => start.stage(prog.stage >= N ? 0 : u), bk: title }), title);
+      Object.assign(pick('q', K.STAGES, i => over1(() => start.stage(i), stages)), { go: () => over1(() => start.stage(prog.stage >= N ? 0 : u), stages), bk: title }), title);
   }
   function puzzles(r) {
     setOpt({ round: r }); const done = i => prog.puzzle[i], cnt = Object.keys(prog.puzzle).length;
     show(`<h2>パズル</h2><p>決められた回数の入れ替えで、パネルを全部消します。${PZ.length}問中 ${cnt}問クリア</p><h3>ラウンド</h3>${seg('r', [1, 2, 3, 4, 5, 6], r)}<div class="grid">${PZ.slice(r * 10, r * 10 + 10).map((_, i) => `<button id="q${i}" class="${done(r * 10 + i) ? 'done' : ''}">${r + 1}-${i + 1}</button>`).join('')}</div>${btn('bk', '戻る')}`,
-      Object.assign(pick('r', [0, 1, 2, 3, 4, 5], puzzles), pick('q', new Array(10).fill(0), i => start.puzzle(r * 10 + i)), { bk: title }), title);
+      Object.assign(pick('r', [0, 1, 2, 3, 4, 5], puzzles), pick('q', new Array(10).fill(0), i => over1(() => start.puzzle(r * 10 + i), () => puzzles(r))), { bk: title }), title);
   }
   function ladder() {
     const d = opt.lad, L = K.LADDER[d], at = (prog.ladder[d] || {}).n || 0, w = prog.won[d];
     show(`<h2>勝ち抜き対戦</h2><p>${L.n}人の相手と、1人ずつ順に戦います。先へ進むほど相手が強くなります。</p><h3>難しさ</h3>${seg('d', K.LADDER.map((l, i) => i === 3 && !prog.won[2] ? '？' : l.name), d, i => i === 3 && !prog.won[2])}<p>${w ? (w === 1 ? 'コンティニューなしで勝ち抜き済み' : '勝ち抜き済み') : at ? `${at}人に勝利` : 'まだ挑戦していません'}${prog.won[2] ? '' : '。むずかしいを勝ち抜くと、4つ目が選べます'}</p>${at ? btn('go', `${at + 1}人目から続ける`, 'main') + btn('ne', '1人目から始める') : btn('go', '始める', 'main')}${btn('bk', '戻る')}`,
-      Object.assign(pick('d', K.LADDER, i => { setOpt({ lad: i }); ladder(); }), { go: () => start.ladder(d, at, (prog.ladder[d] || {}).cont), bk: title }, at ? { ne: () => start.ladder(d, 0, 0) } : {}), title);
+      Object.assign(pick('d', K.LADDER, i => { setOpt({ lad: i }); ladder(); }), { go: () => over1(() => start.ladder(d, at, (prog.ladder[d] || {}).cont), ladder), bk: title }, at ? { ne: () => over1(() => start.ladder(d, 0, 0), ladder) } : {}), title);
   }
   function two() { show(`<h2>2人で対戦</h2><table>${row('左の人：移動', 'W A S D')}${row('左の人：入れ替え', 'F')}${row('左の人：せり上げ', 'G')}${row('右の人：移動', '矢印')}${row('右の人：入れ替え', 'Enter')}${row('右の人：せり上げ', '右 Shift')}</table>${btn('go', '始める', 'main')}${btn('bk', '戻る')}`, { go: start.p2, bk: title }, title); }
   function records() {
@@ -288,8 +308,8 @@
     show(`<h2>記録</h2><table>${DIFF.map((d, i) => row('エンドレス ' + d, f('endless' + i))).join('')}${DIFF.map((d, i) => row('スコアアタック ' + d, f('score' + i))).join('')}${row('ステージクリア', `${Math.min(prog.stage, K.STAGES.length)}/${K.STAGES.length} 面`)}${row('パズル', `${e}/${PZ.length} 問`)}${K.LADDER.slice(0, prog.won[2] ? 4 : 3).map((l, i) => row('勝ち抜き ' + l.name, prog.won[i] ? '達成' : `${(prog.ladder[i] || {}).n || 0}/${l.n} 人`)).join('')}${CPU.map((d, i) => row('1回対戦 ' + d, rec['vs' + i] ? `${rec['vs' + i].win || 0}勝 ${rec['vs' + i].lose || 0}敗` : '－')).join('')}</table>${btn('bk', '戻る', 'main')}`, { bk: title }, title);
   }
   function settings(b) {
-    show(`<h2>設定</h2><h3>音</h3>${seg('a', ['なし', '効果音だけ', '曲と効果音'], opt.snd)}<h3>十字キーとボタン</h3>${seg('p', ['出す', '隠す'], opt.pad ? 0 : 1)}<p>隠すと盤面が大きくなり、パネルをなぞって動かします。</p>${opt.pad ? `<h3>ボタンの大きさ</h3>${seg('b', ['小', '標準', '大'], opt.big)}<h3>「入れ替え」の位置</h3>${seg('h', ['右', '左'], opt.hand)}` : ''}${btn('bk', '戻る', 'main')}`,
-      Object.assign(pick('a', [0, 1, 2], i => { setOpt({ snd: i }); S.set(i); settings(b); }), pick('p', [0, 1], i => { setOpt({ pad: !i }); resize(); settings(b); }), opt.pad ? Object.assign(pick('b', [0, 1, 2], i => { setOpt({ big: i }); resize(); settings(b); }), pick('h', [0, 1], i => { setOpt({ hand: i }); resize(); settings(b); })) : {}, { bk: b }), b);
+    show(`<h2>設定</h2><h3>音</h3>${seg('a', ['なし', '効果音だけ', '曲と効果音'], opt.snd)}<h3>十字キーとボタン</h3>${seg('p', ['出す', '隠す'], opt.pad ? 0 : 1)}<p>隠すと盤面が大きくなり、パネルをなぞって動かします。</p>${opt.pad ? `<h3>ボタンの大きさ</h3>${seg('b', ['小', '標準', '大'], opt.big)}<h3>「入れ替え」の位置</h3>${seg('h', ['右', '左'], opt.hand)}` : ''}${btn('bk', '戻る', 'main')}${mode === 'title' ? btn('upd', '更新を確認') : ''}<p class="ver">版 ${VER.t}（${VER.v}）</p>`,
+      Object.assign(pick('a', [0, 1, 2], i => { setOpt({ snd: i }); S.set(i); settings(b); }), pick('p', [0, 1], i => { setOpt({ pad: !i }); resize(); settings(b); }), opt.pad ? Object.assign(pick('b', [0, 1, 2], i => { setOpt({ big: i }); resize(); settings(b); }), pick('h', [0, 1], i => { setOpt({ hand: i }); resize(); settings(b); })) : {}, mode === 'title' ? { upd: update } : {}, { bk: b }), b);
   }
   function help(b) {
     show(`<h2>遊び方</h2><ul><li>白い枠の中の2枚を、左右に入れ替えます</li><li>同じ絵柄が縦か横に3枚以上並ぶと消えます</li><li>消えたあとに落ちたパネルがまたそろうと連鎖です。消えている間も、ほかのパネルを動かせます</li><li>4枚以上の同時消しと連鎖のあとは、せり上がりがしばらく止まります</li><li>一番上に届いたまま少したつと終了です</li><li>対戦では、同時消しと連鎖でおじゃまパネルを送ります。「！」を3枚消すと鉄のおじゃまです</li></ul><p>画面：十字キーで枠を動かし、「入れ替え」を押します。盤面のパネルを横になぞっても動きます</p><p>キーボード：矢印、スペースかZで入れ替え、Shift でせり上げ、P で一時停止</p>${btn('bk', '戻る', 'main')}`, { bk: b }, b);
@@ -314,7 +334,7 @@
   function paused() {
     const pz = ses.kind === 'puzzle';
     show(`<h2>一時停止</h2>${btn('res', '再開する', 'main')}${pz ? btn('ans', 'お手本を見る') : ''}${ses.kind === 'p2' ? '' : btn('re', '最初からやり直す')}<div class="two">${btn('how', '遊び方')}${btn('set', '設定')}</div>${btn('ttl', ses.kind === 'p2' ? 'タイトルへ' : 'タイトルへ（続きは残ります）')}`,
-      Object.assign({ res: resume, how: () => help(paused), set: () => settings(paused), ttl: title }, pz ? { ans: () => answer(ses.n) } : {}, ses.kind === 'p2' ? {} : { re: again }), resume);
+      Object.assign({ res: resume, how: () => help(paused), set: () => settings(paused), ttl: title }, pz ? { ans: () => answer(ses.n) } : {}, ses.kind === 'p2' ? {} : { re: pz ? again : () => ask('いまの盤面は消えます。最初からやり直しますか。', again, paused) }), resume);
   }
   function finish() {
     const win = o ? o.over && !g.over : g.result === 'clear' || g.result === 'time', kind = ses.kind; let h, rows = [], acts = [], delay = 1100;
@@ -344,15 +364,31 @@
       h = win ? 'あなたの勝ち' : 'あなたの負け'; rows = [[`通算（${CPU[ses.cpu]}）`, `${rec[k].win}勝 ${rec[k].lose}敗`], ...stats]; acts = [['もう一度', again], ['タイトルへ', title]]; if (win) party(5);
     } else { h = g.over && o.over ? '引き分け' : win ? '左の人の勝ち' : '右の人の勝ち'; party(5); acts = [['もう一度', again], ['タイトルへ', title]]; rows = [['時間', clock(g.tick)]]; }
     banner = win ? { s: kind === 'stage' || kind === 'puzzle' ? 'クリア' : g.result === 'time' ? '終了' : '勝ち', c: '#ffd978', l: 70, L: 70 } : null; draw();
-    setTimeout(() => { if (mode !== 'over') return; show(`<h2>${h}</h2>${rows.length ? `<table>${rows.map(r => row(...r)).join('')}</table>` : ''}${acts.map((a, i) => btn('z' + i, a[0], i ? '' : 'main')).join('')}`, Object.fromEntries(acts.map((a, i) => ['z' + i, a[1]])), title); }, delay);
+    setTimeout(() => { if (mode !== 'over') return; showLate(`<h2>${h}</h2>${rows.length ? `<table>${rows.map(r => row(...r)).join('')}</table>` : ''}${acts.map((a, i) => btn('z' + i, a[0], i ? '' : 'main')).join('')}`, Object.fromEntries(acts.map((a, i) => ['z' + i, a[1]])), title); }, delay);
+  }
+
+  /* ---- 更新 ---- 新しい版は裏で全部そろえてから、題名画面に戻ったときに切り替える（遊んでいる途中では切り替えない） */
+  let reg = null, asked = 0;
+  function check() { if (reg && Date.now() - asked > 6e5) { asked = Date.now(); reg.update().catch(() => {}); } }
+  async function update() {
+    if (!reg) return toast('この環境では、開き直すと最新の版になります');
+    try { await reg.update(); if (reg.installing || reg.waiting) toast('新しい版を読み込んでいます'); else toast('最新の版です'); } catch (e) { toast('通信できませんでした。いまの版で遊べます'); }
+  }
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    const had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(v => { reg = v; asked = Date.now(); }).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had && !fresh) return; fresh = true; if (mode === 'title' && !back && performance.now() - touched > 1500) location.reload(); }); // メニューを触っている間は割り込まない。次に題名画面へ戻ったときに切り替わる
   }
 
   /* ---- 入力 ---- */
   let tt = 0; const toast = s => { $('toast').textContent = s; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 2200); };
-  addEventListener('popstate', () => { // 遊んでいる間に「戻る」が起きても、ゲームを抜けない
-    if (!trapped) return;
-    if (mode === 'play' && !demo) { history.pushState({ pp: 1 }, ''); toast('やめるときは、右上の一時停止を押してください'); }
-    else { trapped = false; title(); }
+  addEventListener('popstate', () => { // 「戻る」は、遊んでいる間は無効、メニューでは1つ前の画面、題名画面ではゲームの外へ
+    if (!trapped) return; trapped = false;
+    if (mode === 'play' && !demo) { trap(); toast('やめるときは、右上の一時停止を押してください'); }
+    else if (demo) { trap(); $('cend').onclick(); }
+    else if (back) { const f = back; trap(); f(); }
+    else if (mode === 'title') history.back();
+    else trap();
   });
   const local = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
   const press = (P, k) => { P.keys[k] = 0; if (P.q.length < 12) P.q.push(k); }, release = (P, k) => { delete P.keys[k]; };
@@ -370,7 +406,7 @@
     if (mode !== 'play' || demo) return; S.unlock();
     if (fingers.has(id)) up(id);
     const only = z => { for (const [i, f] of fingers) if (f.z === z) up(i); };
-    const b = el.closest && el.closest('#sw,#raise,#pause');
+    const b = el && el.closest && el.closest('#sw,#raise,#pause');
     if (b) {
       if (b.id === 'pause') return; only(b.id); fingers.set(id, { z: b.id }); b.classList.add('on');
       if (b.id === 'sw') { if (pl[0].q.length < 12) pl[0].q.push('S'); } else if (g.mode === 'puzzle') back1(); else pl[0].held = pl[0].up = true;
@@ -399,18 +435,21 @@
   const DUO = { KeyA: [0, 'L'], KeyD: [0, 'R'], KeyW: [0, 'U'], KeyS: [0, 'D'], KeyF: [0, 'S'], KeyG: [0, 'H'], ArrowLeft: [1, 'L'], ArrowRight: [1, 'R'], ArrowUp: [1, 'U'], ArrowDown: [1, 'D'], Enter: [1, 'S'], ShiftRight: [1, 'H'] };
   const map = c => ses.kind === 'p2' ? DUO[c] : SOLO[c] && [0, SOLO[c]];
   addEventListener('keydown', e => {
+    touched = performance.now();
     if (e.code === 'KeyP' || e.key === 'Escape') { if (e.repeat) return; if (mode === 'play') pause(); else if (back) { S.play('ui'); back(); } return; }
     if (mode !== 'play' || demo) return; const m = map(e.code); if (!m) return; e.preventDefault(); if (e.repeat) return;
     S.unlock(); const P = pl[m[0]]; if (m[1] === 'S') P.q.push('S'); else if (m[1] === 'H') P.held = P.up = true; else if (m[1] === 'B') back1(); else press(P, m[1]);
   });
   addEventListener('keyup', e => { const m = map(e.code); if (!m) return; const P = pl[m[0]]; if (m[1] === 'H') P.held = false; else if ('LRUD'.includes(m[1])) release(P, m[1]); });
-  addEventListener('blur', reset);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!demo) pause(); S.set(0); } else S.set(opt.snd); });
+  document.addEventListener('mousedown', () => { touched = performance.now(); });
+  addEventListener('blur', reset); addEventListener('pagehide', () => { if (!demo) pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!demo) pause(); S.sleep(true); } else { S.sleep(false); check(); } });
   document.addEventListener('contextmenu', e => e.preventDefault());
   /* iPhone の拡大・虫めがね・文字選択を止める。iPhone は touch-action だけでは止まらないため、指の操作そのものを引き取る。
      ボタンの反応は、下の touchend で代わりに呼び出す */
   const CLICK = '#pause,#cap button', free = e => e.target.closest && e.target.closest('.ov'), big = () => window.visualViewport && visualViewport.scale > 1.01;
   document.addEventListener('touchstart', e => {
+    touched = performance.now();
     if (e.cancelable && !free(e) && !(big() && e.touches.length > 1)) e.preventDefault();
     sync(e); if (!free(e)) for (const t of e.changedTouches) down('t' + t.identifier, t, t.target);
   }, { passive: false });
@@ -427,7 +466,8 @@
   for (const n of ['gesturestart', 'gesturechange', 'dblclick', 'selectstart', 'dragstart']) document.addEventListener(n, e => { if (!(n[0] === 'g' && big())) e.preventDefault(); }, { passive: false });
   addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250));
 
+  addEventListener('error', e => { if (e.error) crash(e.error); });
   fx = newFx(); A.setTheme(0); resize(); hud(); title(); requestAnimationFrame(frame);
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
-  window.__pp = { fingers, pl, get g() { return g; }, get o() { return o; }, get mode() { return mode; }, get ses() { return ses; }, get demo() { return demo; }, get prog() { return prog; }, get u() { return view[0].u; }, yOf: r => yOf(g, r, view[0].u), tile: A.tile };
+  if (!trapped && history.state && history.state.pp) trapped = true; // 読み込み直しても、戻る操作の扱いを引き継ぐ
+  window.__pp = { fingers, pl, get trapped() { return trapped; }, get deaf() { return deaf; }, pace, get sharp() { return sharp; }, get g() { return g; }, get o() { return o; }, get mode() { return mode; }, get ses() { return ses; }, get demo() { return demo; }, get prog() { return prog; }, get u() { return view[0].u; }, yOf: r => yOf(g, r, view[0].u), tile: A.tile };
 })();
