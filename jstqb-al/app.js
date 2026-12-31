@@ -85,7 +85,7 @@ const weak = (x, n) => LOX(x).filter(l => LQ[l].some(q => S().q[q.id])).sort((a,
 function tasks(x) {
   const all = D.q.filter(q => q.x === x), rv = all.filter(due), nx = nextOf(x), left = S().date?.[x] ? Math.ceil((new Date(S().date[x] + 'T00:00') - new Date(dkey() + 'T00:00')) / DAY) : null, T = [];
   if (rv.length || did(x, 'rev')) T.push({ k: 'rev', t: '復習', d: rv.length ? `今日が復習日の問題は${rv.length}問${rv.length > 10 ? '。1回に10問ずつ' : ''}` : '今日の分は終わりました', m: Math.max(2, Math.round(Math.min(10, rv.length) * .8)), go: () => review(x), none: !rv.length });
-  if (nx) T.push({ k: 'new', t: `新しい項目：${nx.title}`, d: '解説動画を見て、そのまま防衛戦へ', m: Math.max(4, Math.round(mvSec(nx) / 60 + 4)), go: () => go(() => S().node[nx.id]?.mv ? defenseNode(nx) : movie(nx)) }); else { const l = weak(x, 1)[0]; if (l) T.push({ k: 'new', t: `苦手をつぶす：${LO[l]}`, d: 'いちばん得点を伸ばせる項目です', m: 5, go: () => startLo(l) }); }
+  if (nx) T.push({ k: 'new', t: `新しい項目：${nx.title}`, d: '解説動画と教本で覚えて、防衛戦で思い出す', m: Math.max(4, Math.round(mvSec(nx) / 60 + 4)), go: () => go(() => S().node[nx.id]?.mv ? defenseNode(nx) : movie(nx)) }); else { const l = weak(x, 1)[0]; if (l) T.push({ k: 'new', t: `苦手をつぶす：${LO[l]}`, d: 'いちばん得点を伸ばせる項目です', m: 5, go: () => startLo(l) }); }
   const H = Object.entries(HUNTS).filter(([, u]) => u.n.startsWith(x)).sort((a, b) => (S().hunt?.[a[0]] || 0) - (S().hunt?.[b[0]] || 0))[0]; if (H) T.push({ k: 'hunt', t: `技法で戦う：${H[1].t}`, d: H[1].d, m: 4, go: () => go(() => hunt(H[0])) });
   if (!nx || left != null && left <= 14) T.push({ k: 'exam', t: '模擬試験', d: '本番の時間配分に慣れます', m: 40, go: () => go(exams, true) });
   return { T, rv, nx, left };
