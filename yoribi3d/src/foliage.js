@@ -51,7 +51,7 @@ var FOL = (() => {
   const basis = (R, up) => { let a = dir(R), b = dir(R); const l = Math.hypot(...a); a = a.map((x) => x / l); let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; b = b.map((x, i) => x - a[i] * d); const m = Math.hypot(...b) || 1; b = b.map((x) => x / m); if (up && b[1] < 0) b = b.map((x) => -x); return [a, b]; };
   const mixc = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
   function broad(lod, o) {
-    const m = new B(), R = rnd(o.seed), H = o.h, bark = o.bark, n = [300, 96, 34][lod], sz = [.2, .33, .52][lod] * o.k, seg = [8, 5, 3][lod];
+    const m = new B(), R = rnd(o.seed), H = o.h, bark = o.bark, n = [560, 190, 60][lod], sz = [.155, .25, .42][lod] * o.k, seg = [8, 5, 3][lod];
     const lean = (R() - .5) * .2, top = [lean, H * .62, (R() - .5) * .16];
     m.tube([[0, -.15, 0], [lean * .1, H * .16, 0], [lean * .5, H * .36, 0], top], .085 * o.k, .04 * o.k, bark, seg);
     const blobs = []; for (let i = 0; i < 9; i++) { const a = i / 8 * 6.283 + R() * .6, r = i === 8 ? 0 : .42 * o.k * (.75 + R() * .4), y = H * (i === 8 ? .86 : .52 + R() * .25); blobs.push([Math.cos(a) * r + top[0], y, Math.sin(a) * r + top[2], (.33 + R() * .1) * o.k]); if (lod < 2 && i < 6) m.tube([[lean * .4, H * (.3 + i * .035), 0], [Math.cos(a) * r * .5, H * .5, Math.sin(a) * r * .5], [Math.cos(a) * r, y, Math.sin(a) * r]], .032 * o.k, .009, bark, lod ? 3 : 5); }
@@ -73,7 +73,7 @@ var FOL = (() => {
     return m.out(H * 1.05, .65 * o.k);
   }
   function shrub(lod, o) {
-    const m = new B(), R = rnd(o.seed), n = [70, 30, 14][lod], sz = [.13, .19, .28][lod];
+    const m = new B(), R = rnd(o.seed), n = [190, 80, 26][lod], sz = [.095, .14, .24][lod];
     for (let i = 0; i < n; i++) { const d = dir(R); d[1] = Math.abs(d[1]); const q = .7 + R() * .3, p = [d[0] * .33 * q, .07 + d[1] * .36 * q, d[2] * .33 * q], [ax, ay] = basis(R), s = sz * (.8 + R() * .4); m.card(p, ax.map((x) => x * s), ay.map((x) => x * s), [d[0], d[1] + .4, d[2]], .25 + .75 * d[1] * q, mixc(o.lo, o.hi, clamp(d[1] * .7 + R() * .4, 0, 1)), .25 * d[1], 2); }
     return m.out(.55, .45);
   }
@@ -87,20 +87,33 @@ var FOL = (() => {
     }
     return m.out(o.h, o.r + .15);
   }
+  // 花：茎と、一枚ずつ反った花びら
+  function bloom(lod, o) {
+    const m = new B(), R = rnd(o.seed), n = [11, 8, 5][lod], big = [1, 1.25, 1.8][lod];
+    const tri = (a, b, c, nn, ao, col, fx, u) => { const i = m.vert(a, nn, ao, col, fx, u, 1); m.vert(b, nn, ao, col, fx, u, 1); m.vert(c, nn, ao, col, fx, u, 1); m.i.push(i, i + 1, i + 2); };
+    for (let k = 0; k < n; k++) {
+      const a = R() * 6.283, r = Math.sqrt(R()) * .42, x = Math.cos(a) * r, z = Math.sin(a) * r, h = .22 + R() * .2, lx = (R() - .5) * .1, lz = (R() - .5) * .1, X = x + lx, Z = z + lz, s = (.034 + R() * .018) * big, tx = (R() - .5) * .7, tz = (R() - .5) * .7 + .25;
+      tri([x - .005, 0, z], [x + .005, 0, z], [X, h, Z], [0, 1, .3], .7, [.2, .34, .1], .7, -5); if (!lod) for (const q of [-1, 1]) tri([x, h * .2, z], [x + q * .05, h * .45, z + .02], [x + q * .012, h * .42, z], [q * .3, 1, 0], .7, [.19, .33, .1], .4, -5);
+      const P = lod ? 5 : 7; for (let p = 0; p < P; p++) { const b = p / P * 6.283 + k, c = Math.cos(b), d = Math.sin(b), y = (u, v) => h + u * tx + v * tz, w = .5, pt = (rr, e, up) => { const px = Math.cos(b + e) * rr * s, pz = Math.sin(b + e) * rr * s; return [X + px, y(px, pz) + up * s, Z + pz]; }, sh = .86 + R() * .14; tri([X, h, Z], pt(.85, -w * .8, .16), pt(1.2, 0, .3), [c * .3 - tx, 1, d * .3 - tz], 1, [sh, sh, sh], .75, -4); tri([X, h, Z], pt(1.2, 0, .3), pt(.85, w * .8, .16), [c * .3 - tx, 1, d * .3 - tz], 1, [sh * .94, sh * .94, sh * .94], .75, -4); }
+      for (let p = 0; p < 4; p++) { const b = p * 1.571, e = b + 1.571; tri([X, h + .3 * s, Z], [X + Math.cos(b) * s * .32, h + .1 * s, Z + Math.sin(b) * s * .32], [X + Math.cos(e) * s * .32, h + .1 * s, Z + Math.sin(e) * s * .32], [0, 1, 0], 1, [.93, .68, .16], .75, -5); }
+    }
+    return m.out(.5, .5);
+  }
   function cross(lod, o) { const m = new B(), R = rnd(o.seed), n = lod ? 2 : 3; for (let i = 0; i < n; i++) { const a = i / n * 3.1416 + R() * .3; m.card([(R() - .5) * .1, o.h * .5, (R() - .5) * .1], [Math.cos(a) * o.r, 0, Math.sin(a) * o.r], [0, o.h * .5, 0], [0, 1, .2], .9, o.hi, .45, o.cell); } return m.out(o.h, o.r); }
   const G0 = [.085, .15, .035], G1 = [.36, .5, .13], DRY = [.62, .55, .27];
   const DEF = {
-    tree: (l) => broad(l, { seed: 11, h: 2.35, k: 1.12, bark: [.3, .23, .17], lo: [.13, .18, .085], hi: [.36, .44, .2], cell: 0 }),
-    tree2: (l) => broad(l, { seed: 29, h: 2.75, k: 1.06, bark: [.36, .3, .25], lo: [.12, .18, .1], hi: [.31, .4, .2], cell: 0 }),
-    aki: (l) => broad(l, { seed: 11, h: 2.35, k: 1.12, bark: [.3, .22, .16], lo: [.3, .09, .03], hi: [.88, .42, .08], cell: 0 }),
-    aki2: (l) => broad(l, { seed: 29, h: 2.7, k: 1.06, bark: [.3, .22, .16], lo: [.42, .22, .04], hi: [.92, .64, .13], cell: 0 }),
-    pine: (l) => conifer(l, { seed: 5, h: 3, k: 1.15, bark: [.27, .19, .14], lo: [.09, .15, .1], hi: [.22, .32, .19] }),
-    snowpine: (l) => conifer(l, { seed: 5, h: 2.9, k: 1.15, bark: [.27, .21, .17], lo: [.07, .13, .1], hi: [.2, .32, .22], snow: 1 }),
+    tree: (l) => broad(l, { seed: 11, h: 3.3, k: 1.5, bark: [.3, .23, .17], lo: [.1, .19, .07], hi: [.31, .43, .19], cell: 0 }),
+    tree2: (l) => broad(l, { seed: 29, h: 3.9, k: 1.42, bark: [.36, .3, .25], lo: [.1, .19, .09], hi: [.27, .39, .2], cell: 0 }),
+    aki: (l) => broad(l, { seed: 11, h: 3.3, k: 1.5, bark: [.3, .22, .16], lo: [.3, .09, .03], hi: [.88, .42, .08], cell: 0 }),
+    aki2: (l) => broad(l, { seed: 29, h: 3.8, k: 1.42, bark: [.3, .22, .16], lo: [.42, .22, .04], hi: [.92, .64, .13], cell: 0 }),
+    pine: (l) => conifer(l, { seed: 5, h: 4.4, k: 1.5, bark: [.27, .19, .14], lo: [.09, .15, .1], hi: [.22, .32, .19] }),
+    snowpine: (l) => conifer(l, { seed: 5, h: 4.2, k: 1.5, bark: [.27, .21, .17], lo: [.07, .13, .1], hi: [.2, .32, .22], snow: 1 }),
     bush: (l) => shrub(l, { seed: 3, lo: [.13, .19, .09], hi: [.34, .43, .2] }),
-    grass: (l) => tuft(l, { seed: 9, n: 26, r: .3, h: .34, w: .013, lo: G0, hi: G1, dry: DRY }),
-    lawn: (l) => tuft(l, { seed: 19, n: 40, r: .44, h: .2, w: .0135, lo: G0, hi: G1, dry: DRY }),
-    kusa: (l) => tuft(l, { seed: 13, n: 46, r: .34, h: .62, w: .015, lo: [.05, .11, .025], hi: [.31, .47, .11], dry: DRY }),
-    flower: (l) => cross(l, { seed: 7, h: .3, r: .17, hi: [.92, .92, .92], cell: 4 }),
+    grass: (l) => tuft(l, { seed: 9, n: 64, r: .5, h: .34, w: .012, lo: G0, hi: G1, dry: DRY }),
+    lawn: (l) => tuft(l, { seed: 19, n: 42, r: .46, h: .31, w: .0125, lo: G0, hi: G1, dry: DRY }),
+    lawnN: (l) => tuft(l, { seed: 23, n: 46, r: .48, h: .29, w: .0105, lo: G0, hi: G1, dry: DRY }),
+    kusa: (l) => tuft(l, { seed: 13, n: 60, r: .36, h: .78, w: .015, lo: [.05, .11, .025], hi: [.31, .47, .11], dry: DRY }),
+    flower: (l) => bloom(l, { seed: 7 }),
     reed: (l) => cross(l, { seed: 8, h: .85, r: .28, hi: [.55, .6, .28], cell: 5 })
   };
   return { DEF, atlas, has: (id) => !!DEF[id] };
