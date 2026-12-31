@@ -23232,11 +23232,15 @@ ${T6}は、うちですっかり人気者だよ。`);
         await g.say(who, "ありがとう！ 大事にするね。");
       },
       goal: (t) => {
+        // 八つ目の堂を先に終えても、灯紋が足りないうちは「西の門へ」と案内しない
+        const s8 = S8(), DO = { kinu: "マユズミ灯籠堂の堂主、イトハ", shio: "シオサイ灯籠堂の堂主、ナギ", kaminari: "カンナリ灯籠堂の堂主、ゴウ", wakaba: "ツユクサ灯籠堂の堂主、ヨモギ", yoi: "フルカガミ灯籠堂の堂主、ヨイ", hagane: "ハガネ灯籠堂の堂主、クロガネ", yuki: "ユキシロ灯籠堂の堂主、ミユキ", ryu: "ヒノモト灯籠堂の堂主、ホムラ" };
+        if (s8.flags.b8 && !s8.flags.clear && (s8.badges.length < 8 ? /灯籠堂|西の門|明星社|北の海|南の海/ : /^(?!.*頂)/).test(t)) { const r = BADGES.filter((b) => !s8.badges.includes(b.id)); t = r.length ? `${DO[r[0].id]}に挑む（灯紋は、あと${r.length}つ）` : "ハナミズ町の西の門をぬけて、灯籠の頂へ"; }
         S8().goal = t;
         ui().toast("つぎの行き先", t);
       },
       badge: (id) => {
         if (!S8().badges.includes(id)) S8().badges.push(id);
+        if (S8().flags.b8 && !S8().flags.clear) g.goal("灯籠堂");
       },
       BADGES,
       battle: async (T6, o = {}) => {
