@@ -12,7 +12,7 @@
   if (opt.sound === false) opt.snd = 0; delete opt.sound;
   let prog = Object.assign({ stage: 0, puzzle: {}, ladder: {}, won: {} }, load('prog', {}));
   let drag = null, last = 0, acc = 0, danger = false, trapped = false, undo = [], demo = null, dead = 0, orbs = [], sparks = [], banner = null, back = null;
-  const pl = [{ keys: {}, want: 0, held: false }, { keys: {}, want: 0, held: false }];
+  const player = () => ({ q: [], keys: {}, sw: [], held: false, up: false }), pl = [player(), player()];
   S.set(opt.snd);
   const setOpt = p => { Object.assign(opt, p); save('opt', opt); }, keep = () => save('prog', prog);
   const newFx = () => [{ parts: [], texts: [], rings: [] }, { parts: [], texts: [], rings: [] }];
@@ -121,7 +121,7 @@
     const F = fx[i], me = i === 0 || ses.kind === 'p2', to = i ? g : o; let landed = false;
     for (const e of q.ev) {
       if (e.e === 'attack') { if (to && !demo) { E.send(to, { w: e.w, h: e.h, m: e.m }); const s = F.at || [3, 6]; if (!calm) orbs.push({ a: screen(i, s[0], s[1]), b: screen(1 - i, 3, .4), t: 0, h: 60 + Math.random() * 50, s: Math.min(11, 4 + e.w * e.h * .3), c: e.m ? '#c9d2e4' : HEAT[Math.min(7, 2 + e.h)] }); if (me) S.play('send'); } }
-      else if (e.e === 'row') { if (i && ai) AI.rowUp(ai); }
+      else if (e.e === 'row') { if (i && ai) AI.rowUp(ai); for (const w of pl[i].sw) w.r++; if (!i || ses.kind === 'p2') continue; }
       else if (e.e === 'pop') {
         if (me) S.play('pop', e.n, e.chain);
         if (!calm && e.r < E.H) { const x = e.x + .5, y = E.H - e.r - q.off - .5, c = e.c < 0 ? '#aebcf5' : A.COL[e.c][0]; F.rings.push({ x, y, c, l: 14, L: 14 }); for (let k = 0; k < (F.parts.length > 70 ? 1 : view[i] && view[i].u > 18 ? 6 : 2); k++) { const a = Math.random() * 6.3, v = .035 + Math.random() * .055; F.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - .03, s: .1 + Math.random() * .12, c: k % 3 ? c : '#fff', l: 28, L: 28 }); } }
@@ -152,14 +152,14 @@
     q.ev.length = 0; const s = JSON.stringify(q); if (!E.swap(q, r, x)) return false; undo.push(s); return true;
   }
   function back1() { if (g.mode !== 'puzzle' || !undo.length) return; g = JSON.parse(undo.pop()); g.ev = []; S.play('undo'); }
-  const DAS = 15;
+  const DAS = 15, fingers = new Map(); // 指の番号 → いま受け持っている部品
   function control(q, P) {
-    const k = P.keys, rep = n => k[n] !== undefined && (k[n] === 0 || (k[n] > DAS && k[n] % (touch ? 4 : 2) === 0)), x = q.cx, y = q.cy;
-    if (rep('L')) q.cx = Math.max(0, q.cx - 1); if (rep('R')) q.cx = Math.min(E.W - 2, q.cx + 1);
-    if (rep('U')) q.cy = Math.min(E.H - 1, q.cy + 1); if (rep('D')) q.cy = Math.max(0, q.cy - 1);
+    const k = P.keys, x = q.cx, y = q.cy, go = n => { if (n === 'L') q.cx = Math.max(0, q.cx - 1); else if (n === 'R') q.cx = Math.min(E.W - 2, q.cx + 1); else if (n === 'U') q.cy = Math.min(E.H - 1, q.cy + 1); else if (n === 'D') q.cy = Math.max(0, q.cy - 1); };
+    // 押した順に処理する。入れ替えは、押したときの枠の位置で行う
+    while (P.q.length) { const n = P.q.shift(); if (n === 'S') P.sw.push({ r: q.cy, x: q.cx, t: 6 }); else { go(n); break; } }
+    for (const n in k) { const t = ++k[n]; if (t > DAS && t % (touch ? 4 : 2) === 0) go(n); }
     if (x !== q.cx || y !== q.cy) S.play('move');
-    for (const n in k) k[n]++;
-    if (P.want > 0 && (doSwap(q, q.cy, q.cx) || --P.want === 0)) P.want = 0;
+    const w = P.sw[0]; if (w && (doSwap(q, w.r, w.x) || --w.t <= 0)) P.sw.shift();
   }
   function dragging() {
     if (!drag) return;
@@ -180,10 +180,11 @@
     if (ok) { D.i++; D.t = 0; }
   }
   const store = () => { if (!demo && ses.kind !== 'p2') save('game', { v: 3, ses, g, o, ai, undo: undo.slice(-20) }); };
+  const raiseOn = P => { const v = P.held || P.up; P.up = false; return v; }; // 短く押しただけでも1コマは必ず伝える
   function tick() {
     if (demo) play1(); else { control(g, pl[0]); dragging(); if (ses.kind === 'p2') control(o, pl[1]); }
-    E.step(g, pl[0].held); events(g, 0);
-    if (o) { E.step(o, ses.kind === 'p2' ? pl[1].held : AI.tick(o, ai)); events(o, 1); }
+    E.step(g, raiseOn(pl[0])); events(g, 0);
+    if (o) { E.step(o, ses.kind === 'p2' ? raiseOn(pl[1]) : AI.tick(o, ai)); events(o, 1); }
     moveFx();
     const d = g.mode !== 'puzzle' && !demo && g.grid[E.H - 3].some(p => p);
     if (d !== danger) S.danger(danger = d);
@@ -228,7 +229,7 @@
   const seg = (id, names, v, lock) => `<div class="seg">${names.map((n, i) => `<button id="${id}${i}" aria-pressed="${i === v}" ${lock && lock(i) ? 'disabled' : ''}>${n}</button>`).join('')}</div>`;
   const pick = (id, names, f) => Object.fromEntries(names.map((_, i) => [id + i, () => f(i)]));
   const row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
-  function reset() { drag = null; for (const P of pl) { P.keys = {}; P.want = 0; P.held = false; } for (const e of $('app').querySelectorAll('.on')) e.classList.remove('on'); }
+  function reset() { drag = null; for (const P of pl) Object.assign(P, player()); fingers.clear(); for (const e of $('app').querySelectorAll('.on')) e.classList.remove('on'); }
   function begin(s, q, r, a) { // すべての遊びはここから始まる
     ses = s; g = q; o = r || null; ai = a || null; g.ev = []; if (o) o.ev = [];
     reset(); fx = newFx(); acc = 0; danger = false; dead = 0; orbs = []; sparks = []; banner = null; S.danger(false); A.setTheme(s.theme || 0);
@@ -354,34 +355,45 @@
     else { trapped = false; title(); }
   });
   const local = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-  cv.addEventListener('pointerdown', e => {
-    if (mode !== 'play' || drag || demo) return;
-    e.preventDefault(); S.unlock();
-    const [x, y] = local(e), u = view[0].u, r = Math.floor((u * E.H - y) / u - g.off), c = Math.floor(x / u);
-    if (r < 0 || r >= E.H || c < 0 || c >= E.W) return;
-    g.cy = r; g.cx = Math.max(0, Math.min(E.W - 2, x / u - c < .5 ? c - 1 : c));
-    const p = g.grid[r][c];
-    if (p && !p.gb && (p.s === E.IDLE || p.s === E.SWAP)) { drag = { id: p.id, x, pid: e.pointerId }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} }
-  });
-  cv.addEventListener('pointermove', e => { if (drag && drag.pid === e.pointerId) drag.x = local(e)[0]; });
-  const up = e => { if (drag && drag.pid === e.pointerId) { if (e.type === 'pointerup' && mode === 'play') { drag.x = local(e)[0]; dragging(); } drag = null; } };
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-
-  const press = (P, k) => { P.keys[k] = 0; }, release = (P, k) => { if (P.keys[k] === 0) setTimeout(() => { delete P.keys[k]; }, 34); else delete P.keys[k]; };
-  const pad = $('dpad'), arms = [...pad.querySelectorAll('[data-d]')], AR = { ArrowUp: 'U', ArrowDown: 'D', ArrowLeft: 'L', ArrowRight: 'R' }; let pid = null, dir = null;
-  const steer = d => { if (d === dir) return; if (dir) delete pl[0].keys[AR[dir]]; dir = d; if (d) press(pl[0], AR[d]); for (const a of arms) a.classList.toggle('on', a.dataset.d === d); };
-  const aim = e => {
-    const b = pad.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2; if (Math.hypot(x, y) < 12) return;
-    const side = dir === 'ArrowLeft' || dir === 'ArrowRight', k = !dir ? 1 : side ? 1.3 : 1 / 1.3; // いま押している向きを少し優先する
-    steer(Math.abs(x) * k > Math.abs(y) ? (x > 0 ? 'ArrowRight' : 'ArrowLeft') : y > 0 ? 'ArrowDown' : 'ArrowUp');
-  };
+  const press = (P, k) => { P.keys[k] = 0; if (P.q.length < 12) P.q.push(k); }, release = (P, k) => { delete P.keys[k]; };
+  const pad = $('dpad'), arms = [...pad.querySelectorAll('[data-d]')], AR = { ArrowUp: 'U', ArrowDown: 'D', ArrowLeft: 'L', ArrowRight: 'R' };
   const near = (e, m) => { const b = pad.getBoundingClientRect(); return b.width && e.clientX > b.left - m && e.clientX < b.right + m && e.clientY > b.top - m && e.clientY < b.bottom + m; };
-  $('app').addEventListener('pointerdown', e => { if (mode !== 'play' || demo || pid !== null || e.target.closest('button') || (e.target.closest('canvas') && local(e)[1] < view[0].u * E.H) || !near(e, 28)) return; // 盤面の下端より下は十字キーの範囲にする
-    e.preventDefault(); S.unlock(); pid = e.pointerId; dir = null; try { pad.setPointerCapture(pid); } catch (_) {} aim(e); });
-  pad.addEventListener('pointermove', e => { if (e.pointerId === pid) aim(e); });
-  for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, e => { if (e.pointerId !== pid) return; pid = null; if (dir) release(pl[0], AR[dir]); dir = null; for (const a of arms) a.classList.remove('on'); });
-  const hold = (id, down, off) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); if (mode !== 'play') return; S.unlock(); try { b.setPointerCapture(e.pointerId); } catch (_) {} b.classList.add('on'); down(); }); for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => { b.classList.remove('on'); off && off(); }); };
-  hold('sw', () => { pl[0].want = 5; }); hold('raise', () => { if (g.mode === 'puzzle') back1(); else pl[0].held = true; }, () => { setTimeout(() => { pl[0].held = false; }, 34); });
+  const steer = (f, d) => { if (d === f.dir) return; if (f.dir) release(pl[0], AR[f.dir]); f.dir = d; if (d) press(pl[0], AR[d]); for (const a of arms) a.classList.toggle('on', a.dataset.d === d); };
+  const aim = (f, e) => {
+    const b = pad.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2; if (Math.hypot(x, y) < 12) return;
+    const side = f.dir === 'ArrowLeft' || f.dir === 'ArrowRight', k = !f.dir ? 1 : side ? 1.3 : 1 / 1.3; // いま押している向きを少し優先する
+    steer(f, Math.abs(x) * k > Math.abs(y) ? (x > 0 ? 'ArrowRight' : 'ArrowLeft') : y > 0 ? 'ArrowDown' : 'ArrowUp');
+  };
+  /* 指とマウスを同じ手順で扱う。down／move／up の3つだけ。
+     十字キーと盤面は、新しく触れた指をいつも優先する（前の指の「離した」が届かなくても、次に触れれば必ず動く） */
+  function down(id, e, el) {
+    if (mode !== 'play' || demo) return; S.unlock();
+    if (fingers.has(id)) up(id);
+    const only = z => { for (const [i, f] of fingers) if (f.z === z) up(i); };
+    const b = el.closest && el.closest('#sw,#raise,#pause');
+    if (b) {
+      if (b.id === 'pause') return; only(b.id); fingers.set(id, { z: b.id }); b.classList.add('on');
+      if (b.id === 'sw') { if (pl[0].q.length < 12) pl[0].q.push('S'); } else if (g.mode === 'puzzle') back1(); else pl[0].held = pl[0].up = true;
+      return;
+    }
+    const [x, y] = local(e), u = view[0].u, on = el === cv && y < u * E.H; // 盤面の下端より下は十字キーの範囲にする
+    if (!on) { if (near(e, 28)) { only('pad'); const f = { z: 'pad', dir: null }; fingers.set(id, f); aim(f, e); } return; }
+    const r = Math.floor((u * E.H - y) / u - g.off), c = Math.floor(x / u); if (r < 0 || r >= E.H || c < 0 || c >= E.W) return;
+    only('cv'); fingers.set(id, { z: 'cv' }); g.cy = r; g.cx = Math.max(0, Math.min(E.W - 2, x / u - c < .5 ? c - 1 : c));
+    const p = g.grid[r][c]; if (p && !p.gb && (p.s === E.IDLE || p.s === E.SWAP)) drag = { id: p.id, x };
+  }
+  function move(id, e) { const f = fingers.get(id); if (!f) return; if (f.z === 'pad') aim(f, e); else if (f.z === 'cv' && drag) drag.x = local(e)[0]; }
+  function up(id, e) {
+    const f = fingers.get(id); if (!f) return; fingers.delete(id);
+    if (f.z === 'pad') steer(f, null);
+    else if (f.z === 'cv') { if (drag && e && mode === 'play') { drag.x = local(e)[0]; dragging(); } drag = null; }
+    else { $(f.z).classList.remove('on'); if (f.z === 'raise') pl[0].held = false; }
+  }
+  const sync = e => { const on = new Set([...e.touches].map(t => 't' + t.identifier)); for (const id of [...fingers.keys()]) if (id[0] === 't' && !on.has(id)) up(id); }; // 画面に残っていない指を片づける
+  const byTouch = 'ontouchstart' in window, skip = e => byTouch && e.pointerType === 'touch';
+  $('app').addEventListener('pointerdown', e => { if (skip(e) || e.button > 0) return; e.preventDefault(); down('p' + e.pointerId, e, e.target); });
+  addEventListener('pointermove', e => { if (!skip(e)) move('p' + e.pointerId, e); });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (!skip(e)) up('p' + e.pointerId, n === 'pointerup' ? e : null); });
   $('pause').onclick = pause;
   const SOLO = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D', Space: 'S', KeyZ: 'S', KeyX: 'S', ShiftLeft: 'H', ShiftRight: 'H', KeyU: 'B', Backspace: 'B' };
   const DUO = { KeyA: [0, 'L'], KeyD: [0, 'R'], KeyW: [0, 'U'], KeyS: [0, 'D'], KeyF: [0, 'S'], KeyG: [0, 'H'], ArrowLeft: [1, 'L'], ArrowRight: [1, 'R'], ArrowUp: [1, 'U'], ArrowDown: [1, 'D'], Enter: [1, 'S'], ShiftRight: [1, 'H'] };
@@ -389,19 +401,24 @@
   addEventListener('keydown', e => {
     if (e.code === 'KeyP' || e.key === 'Escape') { if (e.repeat) return; if (mode === 'play') pause(); else if (back) { S.play('ui'); back(); } return; }
     if (mode !== 'play' || demo) return; const m = map(e.code); if (!m) return; e.preventDefault(); if (e.repeat) return;
-    S.unlock(); const P = pl[m[0]]; if (m[1] === 'S') P.want = 5; else if (m[1] === 'H') P.held = true; else if (m[1] === 'B') back1(); else press(P, m[1]);
+    S.unlock(); const P = pl[m[0]]; if (m[1] === 'S') P.q.push('S'); else if (m[1] === 'H') P.held = P.up = true; else if (m[1] === 'B') back1(); else press(P, m[1]);
   });
-  addEventListener('keyup', e => { const m = map(e.code); if (!m) return; const P = pl[m[0]]; if (m[1] === 'H') setTimeout(() => { P.held = false; }, 34); else if ('LRUD'.includes(m[1])) release(P, m[1]); });
+  addEventListener('keyup', e => { const m = map(e.code); if (!m) return; const P = pl[m[0]]; if (m[1] === 'H') P.held = false; else if ('LRUD'.includes(m[1])) release(P, m[1]); });
   addEventListener('blur', reset);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!demo) pause(); S.set(0); } else S.set(opt.snd); });
   document.addEventListener('contextmenu', e => e.preventDefault());
   /* iPhone の拡大・虫めがね・文字選択を止める。iPhone は touch-action だけでは止まらないため、指の操作そのものを引き取る。
      ボタンの反応は、下の touchend で代わりに呼び出す */
   const CLICK = '#pause,#cap button', free = e => e.target.closest && e.target.closest('.ov'), big = () => window.visualViewport && visualViewport.scale > 1.01;
-  document.addEventListener('touchstart', e => { if (e.cancelable && !free(e) && !(big() && e.touches.length > 1)) e.preventDefault(); }, { passive: false });
-  document.addEventListener('touchmove', e => { if (e.cancelable && ((!free(e) && !big()) || (e.touches.length > 1 && !big()))) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchstart', e => {
+    if (e.cancelable && !free(e) && !(big() && e.touches.length > 1)) e.preventDefault();
+    sync(e); if (!free(e)) for (const t of e.changedTouches) down('t' + t.identifier, t, t.target);
+  }, { passive: false });
+  document.addEventListener('touchmove', e => { if (e.cancelable && ((!free(e) && !big()) || (e.touches.length > 1 && !big()))) e.preventDefault(); sync(e); for (const t of e.changedTouches) move('t' + t.identifier, t); }, { passive: false });
+  document.addEventListener('touchcancel', e => { for (const t of e.changedTouches) up('t' + t.identifier); sync(e); });
   let lt = 0;
   document.addEventListener('touchend', e => {
+    for (const t of e.changedTouches) up('t' + t.identifier, t); sync(e);
     S.unlock(); const now = performance.now(), quick = now - lt < 400, ui = free(e); lt = now;
     if (!e.cancelable || (ui && !quick)) return;
     e.preventDefault(); const p = e.changedTouches[0], b = e.target.closest(ui ? 'button,a' : CLICK), at = document.elementFromPoint(p.clientX, p.clientY);
@@ -412,5 +429,5 @@
 
   fx = newFx(); A.setTheme(0); resize(); hud(); title(); requestAnimationFrame(frame);
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
-  window.__pp = { get g() { return g; }, get o() { return o; }, get mode() { return mode; }, get ses() { return ses; }, get demo() { return demo; }, get prog() { return prog; }, get u() { return view[0].u; }, yOf: r => yOf(g, r, view[0].u), tile: A.tile };
+  window.__pp = { fingers, pl, get g() { return g; }, get o() { return o; }, get mode() { return mode; }, get ses() { return ses; }, get demo() { return demo; }, get prog() { return prog; }, get u() { return view[0].u; }, yOf: r => yOf(g, r, view[0].u), tile: A.tile };
 })();
