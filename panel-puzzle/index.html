@@ -8,7 +8,7 @@
 <style>
 :root{--ac:#7db4ff}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:#172033;color:#f7f5ee;font:16px/1.6 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #bg{position:fixed;inset:0;overflow:hidden;pointer-events:none}#bg i{position:absolute;left:0;right:0;top:0;height:calc(100% + 640px);background-size:640px 640px;animation:fl 70s linear infinite;will-change:transform}#bg i+i{background-size:400px 400px;height:calc(100% + 400px);animation:fs 34s linear infinite}
@@ -36,7 +36,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffd27a;outline-offset:2p
 #app.nopad #dpad,#app.nopad #act,#app.demo #dpad,#app.demo #act{display:none}#app.nopad.undo #act{display:grid;height:auto}#app.nopad.undo #sw{display:none}#app.nopad.undo #raise{height:46px}
 #cap{display:none;grid-column:1/-1;height:148px;align-content:space-between;width:100%;max-width:520px;margin:auto;gap:8px}#app.demo #cap{display:grid}#cap p{font-size:16px;line-height:1.6}#cap div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 @media(orientation:landscape) and (max-height:560px){#app{grid-template:auto minmax(0,1fr)/auto minmax(0,1fr) auto;grid-template-areas:"hud hud hud" "dpad stage act"}#app.left{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"hud hud hud" "act stage dpad"}#dpad,#act{align-self:end}#app.demo{grid-template-areas:"hud hud hud" "stage stage cap"}#app.demo #cap{grid-area:cap;grid-column:auto;width:280px;height:auto;align-self:center}}
-.ov{position:fixed;inset:0;z-index:3;background:rgba(12,17,34,.8);display:grid;place-items:center;padding:20px 32px;overflow:auto;touch-action:pan-y}.ov[hidden],.hud div[hidden]{display:none}.menu #app{visibility:hidden}.menu .ov{background:rgba(12,17,34,.28)}
+.ov{position:fixed;inset:0;z-index:3;background:rgba(12,17,34,.8);display:grid;place-items:center;padding:20px 32px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}.box{transition:opacity .15s}.box.wait{opacity:.45}.box .ver{font-size:13px;text-align:center}.ov[hidden],.hud div[hidden]{display:none}.menu #app{visibility:hidden}.menu .ov{background:rgba(12,17,34,.28)}
 .box{width:min(400px,100%);display:grid;gap:12px}
 .box h1{font-size:0;line-height:0}.box h1 img{-webkit-user-drag:none;pointer-events:none;width:100%;height:auto;border-radius:14px;display:block}.box h2{font-size:25px;line-height:1.35;font-weight:700}.box h3{font-size:15px;line-height:1.4;color:#d5dcec;font-weight:600;margin-bottom:-6px}
 .box p,.box li{color:#dfe5f2;font-size:15px}.box ul{padding-left:1.2em}
@@ -61,6 +61,11 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td{p
 </div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="toast" role="status"></div>
-<div class="ov" id="ov"><div class="box" id="box"></div></div>
-<script src="engine.js"></script><script src="ai.js"></script><script src="content.js"></script><script src="puzzles.js"></script><script src="art.js"></script><script src="audio.js"></script><script src="game.js"></script>
+<div class="ov" id="ov"><div class="box" id="box"><p>読み込んでいます</p></div></div>
+<noscript><p style="position:fixed;inset:0;z-index:9;background:#172033;padding:40px">JavaScript を有効にすると遊べます。</p></noscript>
+<script>
+/* 読み込みに失敗したとき、何も出ない画面にしない */
+(function(){function bad(){if(window.__pp)return;document.getElementById('box').innerHTML='<h2>読み込めませんでした</h2><p>通信の状態を確かめて、もう一度お試しください。</p><button class="main" onclick="location.reload()">もう一度読み込む</button>'}addEventListener('error',function(e){if(!window.__pp&&e.target&&e.target.tagName==='SCRIPT')bad()},true);setTimeout(bad,15000)})()
+</script>
+<script src="ver.js"></script><script src="engine.js"></script><script src="ai.js"></script><script src="content.js"></script><script src="puzzles.js"></script><script src="art.js"></script><script src="audio.js"></script><script src="game.js"></script>
 </body></html>

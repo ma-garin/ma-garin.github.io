@@ -37,8 +37,11 @@
     if (kind === 'gray') { c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(70,76,92,.78)'; c.fillRect(-s / 2, -s / 2, s, s); c.restore(); }
   }
   const canvas = (px, f) => { const a = document.createElement('canvas'); a.width = a.height = px; const c = a.getContext('2d'); c.translate(px / 2, px / 2); f(c); return a; };
+  const made = new Map(); // 大きさごとに1回だけ作って使い回す。古いものは描画メモリを返す
   function build(px) {
-    const art = {};
+    if (made.has(px)) { const a = made.get(px); made.delete(px); made.set(px, a); return a; }
+    const art = {}; made.set(px, art);
+    if (made.size > 5) { const [k, old] = made.entries().next().value; made.delete(k); for (const n in old) for (const c of old[n]) if (c) c.width = c.height = 0; }
     for (const kind of ['normal', 'flash', 'face', 'dim', 'gray']) art[kind] = COL.map((C, k) => C && canvas(px, c => tile(c, k, px, kind)));
     return art;
   }
@@ -66,5 +69,5 @@
     document.body.style.background = `linear-gradient(${t[0]},${t[1]})`; document.documentElement.style.setProperty('--ac', t[2]);
     L.forEach((e, i) => { e.style.backgroundImage = k[i]; });
   }
-  window.Art = { COL, THEMES, tile, build, garbage, setTheme };
+  window.Art = { COL, THEMES, tile, build, garbage, setTheme, made };
 })();
