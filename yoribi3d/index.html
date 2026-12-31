@@ -147,6 +147,7 @@ button.wc{cursor:pointer;min-height:62px;display:flex;flex-direction:column;just
 @media(max-height:500px){#ui .wz{display:grid}.wz{grid-template:minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1.05fr);gap:8px 14px;padding-block:calc(8px + var(--sa)) calc(10px + var(--sb))}.rope{grid-area:1/1;align-self:start}.wmid{grid-area:1/2;height:100%}.wcap{grid-area:2/1/3/3;justify-self:center;min-height:62px;padding-block:8px;font-size:16px;width:min(760px,100%)}.wpic{width:min(200px,42vh)}.wmid:has(.rise) .wpic,.wz-get .wpic{width:min(150px,34vh)}.wmid .wc p{font-size:13px}.lbd{height:172px}.set .wpic{transform:scale(1.5)}}
 @media(max-height:500px) and (min-width:621px){.summ.tw .sgrid{grid-template-columns:190px 1fr}.tw .sleft{padding:8px}.tw .sleft .pic{--s:118px!important}.tw .sname{flex-wrap:wrap;gap:0 6px}.tw .sname b{font-size:17px}.tw .snav .btn{min-height:44px;padding:4px;font-size:14px}.wbtns{grid-template-columns:repeat(4,1fr)}.wbtns .btn{font-size:14px;padding-inline:2px}.forget .wbtns{grid-template-columns:1fr 1fr}.tw .stabs{margin-bottom:4px}.tw .sright{min-height:0;padding:8px}}
 @media(prefers-reduced-motion:reduce){.whalo{display:none}}
+.logo h1 em{display:inline-block;font-style:normal;font-size:.5em;letter-spacing:.02em;margin-left:.12em;vertical-align:.12em;color:#ffd27a}@media(orientation:portrait){.logo h1{font-size:clamp(60px,20.5vw,150px)!important;white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -18732,7 +18733,7 @@ var TitleScene = class {
       a.y = a.fly0 + (t && a.fly0 > 1.4 ? 0.75 : 0) + (a.fly0 ? Math.sin(T6 * 1.3 + a.x) * 0.08 : 0);
       a.pose(T6);
     }
-    R5.render({ t: T6, terr: this.free.terr, stage: 1, insts: this.free.insts, skins: this.A, pal: th.pal, sun: { d: [-0.62, 0.42, 0.66], c: [1, 0.72, 0.44] }, ambU: [0.6, 0.64, 0.76], ambD: [0.5, 0.42, 0.42], rim: [0.5, 0.36, 0.2], wind: 1, lights: [[-2.5, -0.6], [2.75, 0.4]].map(([x, z]) => ({ x, y: 1.6, z: z + 0.3, r: 4, c: [0.8, 0.5, 0.22] })), fog: { a: 0, h: 40, s: 0.02, v: 0, c: [0.98, 0.86, 0.74] }, sky: { a: [0.2, 0.55, 1.05], b: [1.12, 1.02, 0.9] }, star: [0, 0, 2.8, 5], void: [0.5, 0.6, 0.6], mist: [0, 0, 0, 0], shR: 6, shC: [0, 0], spec: 0.3, parts: this.v.parts }, { ...this.v.post, bloom: 0.3, bloomTh: 1, vig: 0.1, sat: 1.12, dof: 13 });
+    R5.render({ t: T6, terr: this.free.terr, stage: 1, insts: this.free.insts, skins: this.A, pal: th.pal, sun: { d: [-0.62, 0.42, 0.66], c: [1, 0.72, 0.44] }, ambU: [0.6, 0.64, 0.76], ambD: [0.5, 0.42, 0.42], rim: [0.5, 0.36, 0.2], wind: 1, lights: [[-2.5, -0.6], [2.75, 0.4]].map(([x, z]) => ({ x, y: 1.6, z: z + 0.3, r: 4, c: [0.8, 0.5, 0.22] })), fog: { a: 0, h: 40, s: 0.02, v: 0, c: [0.98, 0.86, 0.74] }, sky: { a: [0.2, 0.55, 1.05], b: [1.12, 1.02, 0.9] }, star: [0, 0, 2.8, 5], void: [0.5, 0.6, 0.6], mist: [0, 0, 0, 0], shR: 6, shC: [0, 0], spec: 0.3, parts: this.v.parts }, { ...this.v.post, bloom: 0.3, bloomTh: 1, vig: 0.1, sat: 1.12, dof: 0});
   }
 };
 
@@ -22209,7 +22210,7 @@ U.credits = async function() {
   let key = null, fast = false;
   const L2 = this.open("cred", () => {
     fast = true;
-  }), T6 = [["ヨリビ", 1], ["", 0], ["物語・地図・ヨリビ・音楽・絵", 2], ["すべて、この物語のために作られました", 0], ["", 0], ["列島の堂主たち", 2], ["イトハ　ナギ　ゴウ　ヨモギ", 0], ["ヨイ　クロガネ　ミユキ　ホムラ", 0], ["", 0], ["灯籠の頂", 2], ["ナデシコ　イワオ　ツクヨ　リュウジ", 0], ["", 0], ["消灯団", 2], ["トキワ　ヤナギ　したっぱのみなさん", 0], ["", 0], ["旅のともだち", 2], [this.S.rival, 0], ["ゲンさん　トネリコ先生　アカネ", 0], ["", 0], ["そして", 2], [this.S.name + "と、" + this.S.party.map(nameOf).join("、"), 0], ["", 0], ["", 0], ["灯は、分けてもへらない", 1]];
+  }), T6 = [["ヨリビ 3D", 1], ["", 0], ["物語・地図・ヨリビ・音楽・絵", 2], ["すべて、この物語のために作られました", 0], ["", 0], ["列島の堂主たち", 2], ["イトハ　ナギ　ゴウ　ヨモギ", 0], ["ヨイ　クロガネ　ミユキ　ホムラ", 0], ["", 0], ["灯籠の頂", 2], ["ナデシコ　イワオ　ツクヨ　リュウジ", 0], ["", 0], ["消灯団", 2], ["トキワ　ヤナギ　したっぱのみなさん", 0], ["", 0], ["旅のともだち", 2], [this.S.rival, 0], ["ゲンさん　トネリコ先生　アカネ", 0], ["", 0], ["そして", 2], [this.S.name + "と、" + this.S.party.map(nameOf).join("、"), 0], ["", 0], ["", 0], ["灯は、分けてもへらない", 1]];
   const box = h("div", "cbox", ...T6.map(([t, k]) => h("p", k === 1 ? "big" : k === 2 ? "hd" : "", t || "　")));
   L2.e.append(h("div", "hsky"), box);
   await this.v.fade(0, 900);
@@ -27475,7 +27476,7 @@ async function title({ view, ui, input, game, show }) {
         if (ls) ls.key(k);
         else menu();
       }), m = h("div", "tmenu", h("div", "start", input.touch ? "画面にふれて はじめる" : "クリックか Enter で はじめる"));
-      L2.e.append(h("div", "logo", h("h1", "", h("span", "", "ヨリビ")), h("p", "", "灯に寄る生きものと歩く、島々の旅")), m);
+      L2.e.append(h("div", "logo", h("h1", "", h("span", "", "ヨリビ"), h("em", "", "3D")), h("p", "", "灯に寄る生きものと歩く、島々の旅")), m);
       const menu = () => {
         if (ls) return;
         audio.se("ok");
@@ -27630,7 +27631,7 @@ export {
 };
 </script>
 <script>(()=>{ // 更新のボタン：題の画面にはいつも、遊んでいる間は新しい版があるときだけ手帳に出す。版は ver.json（公開のたびに変わる）
-const K={"title": "#ui .title", "menu": "#ui .menu", "pos": "right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top))", "get": ["./"], "keep": [["./", "yoribi3d-"]]},V='8667ec1e69e3',T='12/31 23:22';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
+const K={"title": "#ui .title", "menu": "#ui .menu", "pos": "right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top))", "get": ["./"], "keep": [["./", "yoribi3d-"]]},V='add932f3bae8',T='12/31 23:30';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
 const st=document.createElement('style');st.textContent='#upd{position:fixed;'+K.pos+';z-index:60;padding:7px 14px;min-height:36px;white-space:nowrap;max-width:94vw;border:1px solid rgba(255,255,255,.4);border-radius:99px;background:rgba(12,20,30,.82);color:#f4efe4;font:600 13px/1.4 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;touch-action:manipulation;cursor:pointer}#upd[hidden]{display:none}#upd.nw{background:#ffd27a;color:#2a1c04;border-color:#ffd27a}';document.head.append(st);
 const say=(t)=>{b.textContent=t},rest=()=>{b.classList.toggle('nw',!!nw);say(nw?'新しい版に更新':'更新を確認')};
 const get=async()=>{const r=await fetch('ver.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r.json()};

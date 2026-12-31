@@ -17952,7 +17952,7 @@ var TitleScene = class {
       a.y = a.fly0 + (t && a.fly0 > 1.4 ? 0.75 : 0) + (a.fly0 ? Math.sin(T6 * 1.3 + a.x) * 0.08 : 0);
       a.pose(T6);
     }
-    R5.render({ t: T6, terr: this.free.terr, stage: 1, insts: this.free.insts, skins: this.A, pal: th.pal, sun: { d: [-0.62, 0.42, 0.66], c: [1, 0.72, 0.44] }, ambU: [0.6, 0.64, 0.76], ambD: [0.5, 0.42, 0.42], rim: [0.5, 0.36, 0.2], wind: 1, lights: [[-2.5, -0.6], [2.75, 0.4]].map(([x, z]) => ({ x, y: 1.6, z: z + 0.3, r: 4, c: [0.8, 0.5, 0.22] })), fog: { a: 0, h: 40, s: 0.02, v: 0, c: [0.98, 0.86, 0.74] }, sky: { a: [0.2, 0.55, 1.05], b: [1.12, 1.02, 0.9] }, star: [0, 0, 2.8, 5], void: [0.5, 0.6, 0.6], mist: [0, 0, 0, 0], shR: 6, shC: [0, 0], spec: 0.3, parts: this.v.parts }, { ...this.v.post, bloom: 0.3, bloomTh: 1, vig: 0.1, sat: 1.12, dof: 13 });
+    R5.render({ t: T6, terr: this.free.terr, stage: 1, insts: this.free.insts, skins: this.A, pal: th.pal, sun: { d: [-0.62, 0.42, 0.66], c: [1, 0.72, 0.44] }, ambU: [0.6, 0.64, 0.76], ambD: [0.5, 0.42, 0.42], rim: [0.5, 0.36, 0.2], wind: 1, lights: [[-2.5, -0.6], [2.75, 0.4]].map(([x, z]) => ({ x, y: 1.6, z: z + 0.3, r: 4, c: [0.8, 0.5, 0.22] })), fog: { a: 0, h: 40, s: 0.02, v: 0, c: [0.98, 0.86, 0.74] }, sky: { a: [0.2, 0.55, 1.05], b: [1.12, 1.02, 0.9] }, star: [0, 0, 2.8, 5], void: [0.5, 0.6, 0.6], mist: [0, 0, 0, 0], shR: 6, shC: [0, 0], spec: 0.3, parts: this.v.parts }, { ...this.v.post, bloom: 0.3, bloomTh: 1, vig: 0.1, sat: 1.12, dof: 0});
   }
 };
 
@@ -21429,7 +21429,7 @@ U.credits = async function() {
   let key = null, fast = false;
   const L2 = this.open("cred", () => {
     fast = true;
-  }), T6 = [["ヨリビ", 1], ["", 0], ["物語・地図・ヨリビ・音楽・絵", 2], ["すべて、この物語のために作られました", 0], ["", 0], ["列島の堂主たち", 2], ["イトハ　ナギ　ゴウ　ヨモギ", 0], ["ヨイ　クロガネ　ミユキ　ホムラ", 0], ["", 0], ["灯籠の頂", 2], ["ナデシコ　イワオ　ツクヨ　リュウジ", 0], ["", 0], ["消灯団", 2], ["トキワ　ヤナギ　したっぱのみなさん", 0], ["", 0], ["旅のともだち", 2], [this.S.rival, 0], ["ゲンさん　トネリコ先生　アカネ", 0], ["", 0], ["そして", 2], [this.S.name + "と、" + this.S.party.map(nameOf).join("、"), 0], ["", 0], ["", 0], ["灯は、分けてもへらない", 1]];
+  }), T6 = [["ヨリビ 3D", 1], ["", 0], ["物語・地図・ヨリビ・音楽・絵", 2], ["すべて、この物語のために作られました", 0], ["", 0], ["列島の堂主たち", 2], ["イトハ　ナギ　ゴウ　ヨモギ", 0], ["ヨイ　クロガネ　ミユキ　ホムラ", 0], ["", 0], ["灯籠の頂", 2], ["ナデシコ　イワオ　ツクヨ　リュウジ", 0], ["", 0], ["消灯団", 2], ["トキワ　ヤナギ　したっぱのみなさん", 0], ["", 0], ["旅のともだち", 2], [this.S.rival, 0], ["ゲンさん　トネリコ先生　アカネ", 0], ["", 0], ["そして", 2], [this.S.name + "と、" + this.S.party.map(nameOf).join("、"), 0], ["", 0], ["", 0], ["灯は、分けてもへらない", 1]];
   const box = h("div", "cbox", ...T6.map(([t, k]) => h("p", k === 1 ? "big" : k === 2 ? "hd" : "", t || "　")));
   L2.e.append(h("div", "hsky"), box);
   await this.v.fade(0, 900);
@@ -26695,7 +26695,7 @@ async function title({ view, ui, input, game, show }) {
         if (ls) ls.key(k);
         else menu();
       }), m = h("div", "tmenu", h("div", "start", input.touch ? "画面にふれて はじめる" : "クリックか Enter で はじめる"));
-      L2.e.append(h("div", "logo", h("h1", "", h("span", "", "ヨリビ")), h("p", "", "灯に寄る生きものと歩く、島々の旅")), m);
+      L2.e.append(h("div", "logo", h("h1", "", h("span", "", "ヨリビ"), h("em", "", "3D")), h("p", "", "灯に寄る生きものと歩く、島々の旅")), m);
       const menu = () => {
         if (ls) return;
         audio.se("ok");
