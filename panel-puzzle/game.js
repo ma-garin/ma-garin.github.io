@@ -1,14 +1,14 @@
 (function () {
   'use strict';
   const E = window.Engine, AI = window.AI, S = window.Sound, A = window.Art, K = window.Content, PZ = window.Puzzles, $ = id => document.getElementById(id);
-  const cv = $('cv'), cv2 = $('cv2'), bg = $('bg'), fxc = $('fx'), KEY = 'panel-puzzle.', TOP = .55;
+  const cv = $('cv'), cv2 = $('cv2'), fxc = $('fx'), KEY = 'panel-puzzle.', TOP = .55;
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, touch = matchMedia('(pointer:coarse)').matches;
   const DIFF = ['やさしい', 'ふつう', 'むずかしい'], CPU = ['よわい', 'ふつう', 'つよい'], FONT = '"Hiragino Sans","Noto Sans JP",sans-serif';
   const load = (k, d) => { try { const v = localStorage.getItem(KEY + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
   const save = (k, v) => { try { v === null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { /* 保存できない環境でも遊べる */ } };
 
   let g = E.create({ seed: Date.now(), count: 0 }), o = null, ai = null, ses = { kind: 'solo' }, mode = 'title', fx = [], view = [], dpr = 1;
-  let rec = load('rec', {}), opt = Object.assign({ snd: 2, pad: touch, diff: 0, cpu: 0, speed: 1, lad: 0, round: 0 }, load('opt', {}));
+  let rec = load('rec', {}), opt = Object.assign({ snd: 2, pad: touch, hand: 0, big: 1, q: 3, diff: 0, cpu: 0, speed: 1, lad: 0, round: 0 }, load('opt', {}));
   if (opt.sound === false) opt.snd = 0; delete opt.sound;
   let prog = Object.assign({ stage: 0, puzzle: {}, ladder: {}, won: {} }, load('prog', {}));
   let drag = null, last = 0, acc = 0, danger = false, trapped = false, undo = [], demo = null, dead = 0, orbs = [], sparks = [], banner = null, back = null;
@@ -23,10 +23,10 @@
     return { c, x: c.getContext('2d'), u, art: A.build(Math.max(4, Math.round(u * dpr))) };
   }
   function resize() {
-    const cl = $('app').classList; cl.toggle('nopad', !opt.pad); cl.toggle('demo', !!demo); cl.toggle('undo', g.mode === 'puzzle');
+    const cl = $('app').classList; cl.toggle('nopad', !opt.pad); cl.toggle('left', opt.hand === 1); cl.toggle('small', opt.big === 0); cl.toggle('large', opt.big === 2); cl.toggle('demo', !!demo); cl.toggle('undo', g.mode === 'puzzle');
     $('raise').textContent = g.mode === 'puzzle' ? '1手戻す' : 'せり上げ'; cv2.hidden = !o;
     const b = $('stage').getBoundingClientRect(), h = E.H + TOP, bw = b.width - 6, bh = b.height - 6; let u, v = 0;
-    dpr = Math.min(3, devicePixelRatio || 1);
+    dpr = Math.max(1, Math.min(opt.q, devicePixelRatio || 1));
     const tall = Math.min(64, bh / h);
     if (!o) u = Math.min(tall, bw / E.W);
     else { // 幅があれば同じ大きさで並べ、なければ相手を小さく出す
@@ -35,9 +35,8 @@
     }
     u = Math.max(12, Math.floor(u)); v = Math.max(6, Math.floor(v));
     view = [size(cv, u)]; if (o) { view.push(size(cv2, v)); cv2.style.marginTop = Math.max(3, (b.height - cv.height / dpr) / 2) + 'px'; }
-    bg.width = Math.min(900, innerWidth); bg.height = Math.round(bg.width * innerHeight / innerWidth);
     fxc.width = innerWidth * Math.min(2, dpr); fxc.height = innerHeight * Math.min(2, dpr);
-    draw(); A.drawBg(bg.getContext('2d'), bg.width, bg.height, performance.now());
+    draw();
   }
   const yOf = (q, r, u) => u * E.H - (r + 1 + q.off) * u;
 
@@ -100,7 +99,8 @@
     if (mine && q.count > 0) { const f = (q.count % 60) / 60; label(cx, String(Math.ceil(q.count / 60)), w / 2, h * .36, u * (calm ? 1.9 : 1.6 + f * .8), '#ffd978', 1); if (ses.head) label(cx, ses.head, w / 2, h * .36 - u * 2, u * .62, '#fff', 1); }
     if (mine && banner) { const a = banner.L - banner.l, k = calm ? 1 : Math.min(1, a / 8); label(cx, banner.s, w / 2, h * .38, u * (banner.s.length > 4 ? .8 : 1.1) * (1.6 - .6 * k), banner.c, Math.min(1, banner.l / 10)); }
   }
-  function draw() { if (!view.length) return; drawBoard(g, view[0], true); if (o && view[1]) drawBoard(o, view[1], false); }
+  let half = 0;
+  function draw(live) { if (!view.length) return; drawBoard(g, view[0], true); if (o && view[1] && !(live && ++half % 2)) drawBoard(o, view[1], false); }
 
   /* ---- 画面全体の演出（攻撃の玉、花火） ---- */
   const screen = (i, x, y) => { const b = (i ? cv2 : cv).getBoundingClientRect(), u = view[i].u; return [b.left + x * u, b.top + y * u]; };
@@ -124,7 +124,7 @@
       else if (e.e === 'row') { if (i && ai) AI.rowUp(ai); }
       else if (e.e === 'pop') {
         if (me) S.play('pop', e.n, e.chain);
-        if (!calm && e.r < E.H) { const x = e.x + .5, y = E.H - e.r - q.off - .5, c = e.c < 0 ? '#aebcf5' : A.COL[e.c][0]; F.rings.push({ x, y, c, l: 14, L: 14 }); for (let k = 0; k < (view[i] && view[i].u > 18 ? 6 : 2); k++) { const a = Math.random() * 6.3, v = .035 + Math.random() * .055; F.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - .03, s: .1 + Math.random() * .12, c: k % 3 ? c : '#fff', l: 28, L: 28 }); } }
+        if (!calm && e.r < E.H) { const x = e.x + .5, y = E.H - e.r - q.off - .5, c = e.c < 0 ? '#aebcf5' : A.COL[e.c][0]; F.rings.push({ x, y, c, l: 14, L: 14 }); for (let k = 0; k < (F.parts.length > 70 ? 1 : view[i] && view[i].u > 18 ? 6 : 2); k++) { const a = Math.random() * 6.3, v = .035 + Math.random() * .055; F.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - .03, s: .1 + Math.random() * .12, c: k % 3 ? c : '#fff', l: 28, L: 28 }); } }
       } else if (e.e === 'match') {
         if (me) { S.play('match', e.n, e.chain); if (e.chain > 2 && e.link) S.play('fanfare', e.chain); }
         const x = Math.max(1.3, Math.min(E.W - 1.3, e.x + 1)), y = Math.max(1.3, E.H - e.r - 1 - q.off - .3); F.at = [x, y];
@@ -154,7 +154,7 @@
   function back1() { if (g.mode !== 'puzzle' || !undo.length) return; g = JSON.parse(undo.pop()); g.ev = []; S.play('undo'); }
   const DAS = 15;
   function control(q, P) {
-    const k = P.keys, rep = n => k[n] !== undefined && (k[n] === 0 || (k[n] > DAS && k[n] % 2 === 0)), x = q.cx, y = q.cy;
+    const k = P.keys, rep = n => k[n] !== undefined && (k[n] === 0 || (k[n] > DAS && k[n] % (touch ? 4 : 2) === 0)), x = q.cx, y = q.cy;
     if (rep('L')) q.cx = Math.max(0, q.cx - 1); if (rep('R')) q.cx = Math.min(E.W - 2, q.cx + 1);
     if (rep('U')) q.cy = Math.min(E.H - 1, q.cy + 1); if (rep('D')) q.cy = Math.max(0, q.cy - 1);
     if (x !== q.cx || y !== q.cy) S.play('move');
@@ -202,16 +202,20 @@
     else if (ses.kind === 'ladder') c = ['相手', `${ses.n + 1}/${K.LADDER[ses.diff].n}`];
     [a, b, c].forEach((v, i) => { const l = $('l' + (i + 1)), t = $('v' + (i + 1)); l.parentNode.hidden = !v[0]; if (l.textContent !== v[0]) l.textContent = v[0]; if (t.textContent !== String(v[1])) t.textContent = v[1]; });
   }
-  let n0 = 0;
+  let slow = 0, seen = 0;
+  function pace(dt) { // 描画が追いつかない端末では、絵の細かさを下げて速さを守る
+    seen++; if (dt > 24) slow++; if (seen < 90) return;
+    if (slow > 40 && dpr > 1) { setOpt({ q: Math.max(1, dpr - .5) }); resize(); } seen = slow = 0;
+  }
   function frame(t) {
     requestAnimationFrame(frame);
     const dt = Math.min(100, t - last); last = t;
-    if (!calm && ++n0 % 2) A.drawBg(bg.getContext('2d'), bg.width, bg.height, t);
-    if (mode === 'title') return; drawFx();
-    if (mode === 'pause') return;
-    acc += dt * .06;
+    drawFx();
+    if (mode === 'title' || mode === 'pause') { seen = slow = 0; return; }
+    if (mode === 'play') pace(dt);
+    acc += dt * .06; if (acc < 1) return; // 120Hz の画面でも、盤面が進んだときだけ描く
     while (acc >= 1) { acc--; if (mode === 'play') tick(); else if (mode === 'over') { dead++; moveFx(); } }
-    hud(); draw();
+    hud(); draw(true);
   }
 
   /* ---- 画面 ---- */
@@ -283,8 +287,8 @@
     show(`<h2>記録</h2><table>${DIFF.map((d, i) => row('エンドレス ' + d, f('endless' + i))).join('')}${DIFF.map((d, i) => row('スコアアタック ' + d, f('score' + i))).join('')}${row('ステージクリア', `${Math.min(prog.stage, K.STAGES.length)}/${K.STAGES.length} 面`)}${row('パズル', `${e}/${PZ.length} 問`)}${K.LADDER.slice(0, prog.won[2] ? 4 : 3).map((l, i) => row('勝ち抜き ' + l.name, prog.won[i] ? '達成' : `${(prog.ladder[i] || {}).n || 0}/${l.n} 人`)).join('')}${CPU.map((d, i) => row('1回対戦 ' + d, rec['vs' + i] ? `${rec['vs' + i].win || 0}勝 ${rec['vs' + i].lose || 0}敗` : '－')).join('')}</table>${btn('bk', '戻る', 'main')}`, { bk: title }, title);
   }
   function settings(b) {
-    show(`<h2>設定</h2><h3>音</h3>${seg('a', ['なし', '効果音だけ', '曲と効果音'], opt.snd)}<h3>十字キーとボタン</h3>${seg('p', ['出す', '隠す'], opt.pad ? 0 : 1)}<p>隠すと盤面が大きくなり、パネルをなぞって動かします。</p>${btn('bk', '戻る', 'main')}`,
-      Object.assign(pick('a', [0, 1, 2], i => { setOpt({ snd: i }); S.set(i); settings(b); }), pick('p', [0, 1], i => { setOpt({ pad: !i }); resize(); settings(b); }), { bk: b }), b);
+    show(`<h2>設定</h2><h3>音</h3>${seg('a', ['なし', '効果音だけ', '曲と効果音'], opt.snd)}<h3>十字キーとボタン</h3>${seg('p', ['出す', '隠す'], opt.pad ? 0 : 1)}<p>隠すと盤面が大きくなり、パネルをなぞって動かします。</p>${opt.pad ? `<h3>ボタンの大きさ</h3>${seg('b', ['小', '標準', '大'], opt.big)}<h3>「入れ替え」の位置</h3>${seg('h', ['右', '左'], opt.hand)}` : ''}${btn('bk', '戻る', 'main')}`,
+      Object.assign(pick('a', [0, 1, 2], i => { setOpt({ snd: i }); S.set(i); settings(b); }), pick('p', [0, 1], i => { setOpt({ pad: !i }); resize(); settings(b); }), opt.pad ? Object.assign(pick('b', [0, 1, 2], i => { setOpt({ big: i }); resize(); settings(b); }), pick('h', [0, 1], i => { setOpt({ hand: i }); resize(); settings(b); })) : {}, { bk: b }), b);
   }
   function help(b) {
     show(`<h2>遊び方</h2><ul><li>白い枠の中の2枚を、左右に入れ替えます</li><li>同じ絵柄が縦か横に3枚以上並ぶと消えます</li><li>消えたあとに落ちたパネルがまたそろうと連鎖です。消えている間も、ほかのパネルを動かせます</li><li>4枚以上の同時消しと連鎖のあとは、せり上がりがしばらく止まります</li><li>一番上に届いたまま少したつと終了です</li><li>対戦では、同時消しと連鎖でおじゃまパネルを送ります。「！」を3枚消すと鉄のおじゃまです</li></ul><p>画面：十字キーで枠を動かし、「入れ替え」を押します。盤面のパネルを横になぞっても動きます</p><p>キーボード：矢印、スペースかZで入れ替え、Shift でせり上げ、P で一時停止</p>${btn('bk', '戻る', 'main')}`, { bk: b }, b);
@@ -366,8 +370,14 @@
   const press = (P, k) => { P.keys[k] = 0; }, release = (P, k) => { if (P.keys[k] === 0) setTimeout(() => { delete P.keys[k]; }, 34); else delete P.keys[k]; };
   const pad = $('dpad'), arms = [...pad.querySelectorAll('[data-d]')], AR = { ArrowUp: 'U', ArrowDown: 'D', ArrowLeft: 'L', ArrowRight: 'R' }; let pid = null, dir = null;
   const steer = d => { if (d === dir) return; if (dir) delete pl[0].keys[AR[dir]]; dir = d; if (d) press(pl[0], AR[d]); for (const a of arms) a.classList.toggle('on', a.dataset.d === d); };
-  const aim = e => { const b = pad.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2; steer(Math.hypot(x, y) < 12 ? dir : Math.abs(x) > Math.abs(y) ? (x > 0 ? 'ArrowRight' : 'ArrowLeft') : y > 0 ? 'ArrowDown' : 'ArrowUp'); };
-  pad.addEventListener('pointerdown', e => { e.preventDefault(); if (mode !== 'play' || pid !== null) return; S.unlock(); pid = e.pointerId; dir = null; try { pad.setPointerCapture(pid); } catch (_) {} aim(e); });
+  const aim = e => {
+    const b = pad.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2; if (Math.hypot(x, y) < 12) return;
+    const side = dir === 'ArrowLeft' || dir === 'ArrowRight', k = !dir ? 1 : side ? 1.3 : 1 / 1.3; // いま押している向きを少し優先する
+    steer(Math.abs(x) * k > Math.abs(y) ? (x > 0 ? 'ArrowRight' : 'ArrowLeft') : y > 0 ? 'ArrowDown' : 'ArrowUp');
+  };
+  const near = (e, m) => { const b = pad.getBoundingClientRect(); return b.width && e.clientX > b.left - m && e.clientX < b.right + m && e.clientY > b.top - m && e.clientY < b.bottom + m; };
+  $('app').addEventListener('pointerdown', e => { if (mode !== 'play' || demo || pid !== null || e.target.closest('button') || (e.target.closest('canvas') && local(e)[1] < view[0].u * E.H) || !near(e, 28)) return; // 盤面の下端より下は十字キーの範囲にする
+    e.preventDefault(); S.unlock(); pid = e.pointerId; dir = null; try { pad.setPointerCapture(pid); } catch (_) {} aim(e); });
   pad.addEventListener('pointermove', e => { if (e.pointerId === pid) aim(e); });
   for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, e => { if (e.pointerId !== pid) return; pid = null; if (dir) release(pl[0], AR[dir]); dir = null; for (const a of arms) a.classList.remove('on'); });
   const hold = (id, down, off) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); if (mode !== 'play') return; S.unlock(); try { b.setPointerCapture(e.pointerId); } catch (_) {} b.classList.add('on'); down(); }); for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => { b.classList.remove('on'); off && off(); }); };
@@ -385,8 +395,20 @@
   addEventListener('blur', reset);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!demo) pause(); S.set(0); } else S.set(opt.snd); });
   document.addEventListener('contextmenu', e => e.preventDefault());
-  document.addEventListener('touchmove', e => { if (e.cancelable && !e.target.closest('.ov')) e.preventDefault(); }, { passive: false });
-  addEventListener('resize', resize);
+  /* iPhone の拡大・虫めがね・文字選択を止める。iPhone は touch-action だけでは止まらないため、指の操作そのものを引き取る。
+     ボタンの反応は、下の touchend で代わりに呼び出す */
+  const CLICK = '#pause,#cap button', free = e => e.target.closest && e.target.closest('.ov'), big = () => window.visualViewport && visualViewport.scale > 1.01;
+  document.addEventListener('touchstart', e => { if (e.cancelable && !free(e) && !(big() && e.touches.length > 1)) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (e.cancelable && ((!free(e) && !big()) || (e.touches.length > 1 && !big()))) e.preventDefault(); }, { passive: false });
+  let lt = 0;
+  document.addEventListener('touchend', e => {
+    S.unlock(); const now = performance.now(), quick = now - lt < 400, ui = free(e); lt = now;
+    if (!e.cancelable || (ui && !quick)) return;
+    e.preventDefault(); const p = e.changedTouches[0], b = e.target.closest(ui ? 'button,a' : CLICK), at = document.elementFromPoint(p.clientX, p.clientY);
+    if (b && !b.disabled && at && b.contains(at)) b.click();
+  }, { passive: false });
+  for (const n of ['gesturestart', 'gesturechange', 'dblclick', 'selectstart', 'dragstart']) document.addEventListener(n, e => { if (!(n[0] === 'g' && big())) e.preventDefault(); }, { passive: false });
+  addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250));
 
   fx = newFx(); A.setTheme(0); resize(); hud(); title(); requestAnimationFrame(frame);
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});

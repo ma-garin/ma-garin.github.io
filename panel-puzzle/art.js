@@ -1,10 +1,14 @@
 /* 絵。図形はすべて描画命令で作る。 */
 (function () {
   'use strict';
+  if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { // iOS 15 以前向け
+    const q = Array.isArray(r) ? r : [r, r, r, r], m = Math.min(w, h) / 2, [a, b, c, d] = q.map(v => Math.max(0, Math.min(v, m)));
+    this.moveTo(x + a, y); this.lineTo(x + w - b, y); this.arcTo(x + w, y, x + w, y + b, b); this.lineTo(x + w, y + h - c); this.arcTo(x + w, y + h, x + w - c, y + h, c); this.lineTo(x + d, y + h); this.arcTo(x, y + h, x, y + h - d, d); this.lineTo(x, y + a); this.arcTo(x, y, x + a, y, a); this.closePath();
+  };
   // 明るい面・地の色・影
   const COL = [['#ff9a8c', '#f4493f', '#b3221f'], ['#8fdcff', '#2a9df4', '#1263ad'], ['#ffe27a', '#fbb21c', '#b87404'], ['#9cf0a4', '#33b95b', '#167a37'], ['#d3b5ff', '#8f5cf0', '#5a2fb0'], ['#ffc0e4', '#f264b4', '#ad2e7a'], null, ['#dfe5f0', '#8d98ad', '#525c70']];
   // 上の色・下の色・枠や光の色
-  const THEMES = [['#233a78', '#122047', '#7db4ff'], ['#1c6675', '#0d2f45', '#7ff0e0'], ['#5a3a86', '#241a4e', '#d3a6ff'], ['#7a3d63', '#2d1a3f', '#ffa3cf'], ['#2f6a48', '#12323a', '#a4f0a0'], ['#87502f', '#36202f', '#ffc98a'], ['#2f5f9e', '#152a55', '#a8e0ff'], ['#6a6330', '#2a2b2c', '#fff0a0'], ['#3a4a5e', '#161d2b', '#c9d8ee'], ['#8a2f2f', '#2b1220', '#ff9d7a'], ['#1f2f6a', '#1a0f33', '#9d8cff'], ['#3b1640', '#0f0a1c', '#ff6f9f']];
+  const THEMES = [['#233a78', '#122047', '#7db4ff'], ['#1c6675', '#0d2f45', '#7ff0e0'], ['#5a3a86', '#241a4e', '#d3a6ff'], ['#7a3d63', '#2d1a3f', '#ffa3cf'], ['#2f6a48', '#12323a', '#a4f0a0'], ['#87502f', '#36202f', '#ffc98a'], ['#2f5f9e', '#152a55', '#a8e0ff'], ['#5a5426', '#2a2b2c', '#fff0a0'], ['#3a4a5e', '#161d2b', '#c9d8ee'], ['#8a2f2f', '#2b1220', '#ff9d7a'], ['#1f2f6a', '#1a0f33', '#9d8cff'], ['#3b1640', '#0f0a1c', '#ff6f9f']];
   function symbol(c, k, s) {
     c.beginPath();
     if (k === 0) { const a = s * .3, b = s * .115; [[-b, -a], [b, -a], [b, -b], [a, -b], [a, b], [b, b], [b, a], [-b, a], [-b, b], [-a, b], [-a, -b], [-b, -b]].forEach(p => c.lineTo(p[0], p[1])); }
@@ -47,20 +51,20 @@
     if (p.m) { cx.strokeStyle = '#5d6473'; cx.lineWidth = u * .11; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(px + u * .32, py + u * .68); cx.lineTo(px + u * .68, py + u * .34); cx.stroke(); }
     else if ((L || R) && (T || B)) { cx.fillStyle = '#4c5b96'; cx.beginPath(); cx.arc(px + (L ? u * .3 : u * .7), py + (T ? u * .34 : u * .62), u * .075, 0, 7); cx.fill(); }
   }
-  /* 背景。大きな絵柄がゆっくり流れる */
-  let theme = 0, bits = null, stamp = [];
-  function setTheme(n) {
-    theme = n % THEMES.length; const t = THEMES[theme];
-    document.body.style.background = `linear-gradient(${t[0]},${t[1]})`; document.documentElement.style.setProperty('--ac', t[2]);
-    stamp = COL.slice(0, 6).map((_, k) => canvas(180, c => { symbol(c, k, 250); c.fillStyle = t[2]; c.fill(); }));
-  }
-  function drawBg(c, w, h, t) {
-    if (!bits) bits = Array.from({ length: 16 }, (_, i) => ({ x: (i * .618) % 1, y: (i * .377) % 1, s: .1 + (i * .29 % 1) * .24, k: i % 6, v: .6 + (i * .53 % 1) }));
-    c.clearRect(0, 0, w, h); const m = Math.max(w, h * .7);
-    for (const b of bits) {
-      const s = b.s * m, y = ((b.y - t * .000012 * b.v) % 1 + 1) % 1, x = b.x + Math.sin(t * .0001 * b.v + b.k) * .03;
-      c.save(); c.globalAlpha = .05 + b.s * .22; c.translate(x * w, y * (h + s * 2) - s); c.rotate(Math.sin(t * .00012 * b.v + b.x * 9) * .5); c.drawImage(stamp[b.k], -s / 2, -s / 2, s, s); c.restore();
+  /* 背景。継ぎ目のない絵を2枚だけ描き、動かすのは CSS に任せる（ゲーム中の計算を増やさない） */
+  let theme = -1; const cache = {};
+  function sheet(px, n, seed, a, t) {
+    const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d');
+    for (let i = 0; i < n; i++) {
+      const s = px * (.2 + ((i * .37 + seed) % 1) * .2), cx = ((i * .618 + seed) % 1) * px, cy = ((i * .377 + seed * 2) % 1) * px, ro = (i * 1.7) % 6.28;
+      for (const ox of [-px, 0, px]) for (const oy of [-px, 0, px]) { x.save(); x.translate(cx + ox, cy + oy); x.rotate(ro); symbol(x, (i + Math.round(seed * 10)) % 6, s * 1.5); x.globalAlpha = a * (.6 + (i % 3) * .25); x.fillStyle = t[2]; x.fill(); x.restore(); }
     }
+    return `url(${c.toDataURL()})`;
   }
-  window.Art = { COL, THEMES, tile, build, garbage, setTheme, drawBg, accent: () => THEMES[theme][2] };
+  function setTheme(n) {
+    n %= THEMES.length; if (n === theme) return; theme = n; const t = THEMES[n], L = document.querySelectorAll('#bg i'), k = cache[n] = cache[n] || [sheet(320, 5, .13, .11, t), sheet(200, 4, .55, .07, t)];
+    document.body.style.background = `linear-gradient(${t[0]},${t[1]})`; document.documentElement.style.setProperty('--ac', t[2]);
+    L.forEach((e, i) => { e.style.backgroundImage = k[i]; });
+  }
+  window.Art = { COL, THEMES, tile, build, garbage, setTheme };
 })();
