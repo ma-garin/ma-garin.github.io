@@ -15464,7 +15464,7 @@ var FieldScene = class {
     const o = r.o, x = r.x + r.w / 2, z = r.y + r.h / 2, S8 = this.v.game.state;
     if (!r.on) return null;
     if (o.t === "prop" && o.if) return this.propOf(r);
-    if (o.t === "item") return { id: "otoshi", v: null, x, z };
+    if (o.t === "item") return { id: "otoshi", v: null, x, z, s: 2.1, lamp: { x, z: z + 0.2, y: 0.5, r: 1.3, k: 0.45 } };
     if (o.t === "berry") return { id: "kinomi", v: { c: o.item, ...this.v.game.berryReady(o.id) ? {} : { no: 1 } }, x, z };
     if (o.t === "cut") return { id: "edagi", v: null, x, z };
     if (o.t === "rock") return { id: "wareiwa", v: null, x, z };
@@ -26342,6 +26342,8 @@ var audio = {
     }, 3500);
   },
   se(id, { vol = 1, pan = 0, pitch = 1 } = {}) {
+    // 音の名前がちがっていて鳴らなかったものを、近い音に合わせる
+    id = { water: "wave", elec: "thunder", machine: "charge", quake: "heavy" }[id] || id;
     const S8 = SFX[id];
     if (!S8) {
       console.warn("効果音がない: " + id);
@@ -26669,16 +26671,23 @@ async function start2() {
   view.fade(0, 900);
   await title({ view, ui, input, game, show });
 }
+// 遅い機械では、細かさ→遠くの草の順に軽くする。軽くしても速くならないとき（省電力の30回制限など）は元へもどす
 function adapt(view) {
-  if (document.hidden) return;
-  if (view.fps < 32) view.slow = (view.slow || 0) + 1;
-  else view.slow = Math.max(0, (view.slow || 0) - 0.5);
-  const q = view.scene?.fine ? "fine" : "hi";
-  if (view.slow > 4 && view.scene?.smooth && view.opt[q] > 420) {
-    view.opt[q] = Math.round(view.opt[q] * 0.8);
-    view.slow = 0;
-    view.resize();
+  const s = view.ad ||= { n: 0, wait: 0, stop: 0, rest: 0 }, f = view.fps, q = view.scene?.fine ? "fine" : "hi";
+  if (document.hidden || !view.scene?.smooth || view.game?.busy || !$("load").hidden) { s.rest = 3; return; }
+  if (s.rest > 0) { s.rest--; return; }
+  if (s.wait > 0) {
+    if (--s.wait === 0 && f <= s.f0 * 1.08 + 0.5) { view.opt[s.q] = s.v0; view.low = s.l0; s.stop++; view.resize(); }
+    return;
   }
+  if (s.stop > 1) return;
+  s.n = f < 46 ? s.n + 1 : Math.max(0, s.n - 1);
+  if (s.n < 3) return;
+  Object.assign(s, { n: 0, wait: 4, f0: f, q, v0: view.opt[q], l0: view.low });
+  if (view.opt[q] > 520) view.opt[q] = Math.round(view.opt[q] * 0.82);
+  else if (!view.low) view.low = true;
+  else { s.stop = 9; s.wait = 0; return; }
+  view.resize();
 }
 async function title({ view, ui, input, game, show }) {
   let on = false;

@@ -12889,7 +12889,7 @@ var FOL = (() => {
     return m.out(H * 1.1, .9 * o.k);
   }
   function conifer(lod, o) {
-    const m = new B(), R = rnd(o.seed), H = o.h, L = [13, 8, 5][lod], per = [9, 6, 4][lod], seg = [7, 5, 3][lod];
+    const m = new B(), R = rnd(o.seed), H = o.h, L = [12, 8, 5][lod], per = [11, 7, 5][lod], seg = [7, 5, 3][lod];
     m.tube([[0, -.15, 0], [0, H * .4, 0], [0, H * .96, 0]], .075, .012, o.bark, seg);
     for (let k = 0; k < L; k++) { const t = k / (L - 1), y = H * (.17 + .8 * t), r = (.62 * (1 - t) + .07) * o.k, dr = -.42 + t * .55; for (let i = 0; i < per; i++) {
       const a = i / per * 6.283 + k * 2.4 + R() * .3, ca = Math.cos(a), sa = Math.sin(a), w = r * [.36, .5, .75][lod] + .05, c = Math.cos(dr), s = Math.sin(dr), p = [ca * r * .52, y + s * r * .5, sa * r * .52], sn = o.snow ? clamp(R() * .5 + .55, 0, 1) : 0;
@@ -12932,8 +12932,8 @@ var FOL = (() => {
     tree2: (l) => broad(l, { seed: 29, h: 3.9, k: 1.42, bark: [.36, .3, .25], lo: [.1, .19, .09], hi: [.27, .39, .2], cell: 0 }),
     aki: (l) => broad(l, { seed: 11, h: 3.3, k: 1.5, bark: [.3, .22, .16], lo: [.3, .09, .03], hi: [.88, .42, .08], cell: 0 }),
     aki2: (l) => broad(l, { seed: 29, h: 3.8, k: 1.42, bark: [.3, .22, .16], lo: [.42, .22, .04], hi: [.92, .64, .13], cell: 0 }),
-    pine: (l) => conifer(l, { seed: 5, h: 4.4, k: 1.5, bark: [.27, .19, .14], lo: [.09, .15, .1], hi: [.22, .32, .19] }),
-    snowpine: (l) => conifer(l, { seed: 5, h: 4.2, k: 1.5, bark: [.27, .21, .17], lo: [.07, .13, .1], hi: [.2, .32, .22], snow: 1 }),
+    pine: (l) => conifer(l, { seed: 5, h: 3.5, k: 1.75, bark: [.27, .19, .14], lo: [.05, .13, .06], hi: [.17, .36, .13] }),
+    snowpine: (l) => conifer(l, { seed: 5, h: 3.5, k: 1.7, bark: [.27, .21, .17], lo: [.07, .13, .1], hi: [.2, .32, .22], snow: 1 }),
     bush: (l) => shrub(l, { seed: 3, lo: [.13, .19, .09], hi: [.34, .43, .2] }),
     grass: (l) => tuft(l, { seed: 9, n: 64, r: .5, h: .34, w: .012, lo: G0, hi: G1, dry: DRY }),
     lawn: (l) => tuft(l, { seed: 19, n: 42, r: .46, h: .31, w: .0125, lo: G0, hi: G1, dry: DRY }),
@@ -15978,7 +15978,7 @@ var FieldScene = class {
     const o = r.o, x = r.x + r.w / 2, z = r.y + r.h / 2, S8 = this.v.game.state;
     if (!r.on) return null;
     if (o.t === "prop" && o.if) return this.propOf(r);
-    if (o.t === "item") return { id: "otoshi", v: null, x, z };
+    if (o.t === "item") return { id: "otoshi", v: null, x, z, s: 2.1, lamp: { x, z: z + 0.2, y: 0.5, r: 1.3, k: 0.45 } };
     if (o.t === "berry") return { id: "kinomi", v: { c: o.item, ...this.v.game.berryReady(o.id) ? {} : { no: 1 } }, x, z };
     if (o.t === "cut") return { id: "edagi", v: null, x, z };
     if (o.t === "rock") return { id: "wareiwa", v: null, x, z };
@@ -17907,7 +17907,7 @@ FP.draw = function() {
   if (mo) { mo.x = h.x; mo.z = h.z - 0.04; mo.y = -0.24 + Math.sin(t * 2.4) * 0.03; mo.yaw = h.yaw; mo.st.move = h.st.move; mo.st.phase = h.st.phase; mo.pose(t); A.push(mo); }
   if (this.pal && !h.hide && !mo && this.pal.fade > 0.02) { this.pal.pose(t); A.push(this.pal); }
   for (const a of this.actors.values()) { a.pose(t); A.push(a); }
-  sc.skins = A; sc.insts = [...this.plants, ...this.dynI]; sc.hero = [h.x, h.y, h.z]; sc.focus = [tx + fw[0] * 2, tz + fw[1] * 2]; sc.range = g.state.opt.gfx === 0 ? 13 : 30; sc.low = g.state.opt.gfx === 0;
+  sc.skins = A; sc.insts = [...this.plants, ...this.dynI]; sc.hero = [h.x, h.y, h.z]; sc.focus = [tx + fw[0] * 2, tz + fw[1] * 2]; sc.range = g.state.opt.gfx === 0 ? 13 : v.low ? 18 : 30; sc.low = g.state.opt.gfx === 0 || !!v.low;
   sc.outer = null; sc.clip = null; sc.hole = this.hole || null; const k = this.open;
   if (this.liftI) { this.liftI.noShadow = true; this.liftI.lift = 0.02 + 4.6 * (o ? 1 - k : k); sc.insts.push(this.liftI); }
   if (o) {
@@ -27131,6 +27131,8 @@ var audio = {
     }, 3500);
   },
   se(id, { vol = 1, pan = 0, pitch = 1 } = {}) {
+    // 音の名前がちがっていて鳴らなかったものを、近い音に合わせる
+    id = { water: "wave", elec: "thunder", machine: "charge", quake: "heavy" }[id] || id;
     const S8 = SFX[id];
     if (!S8) {
       console.warn("効果音がない: " + id);
@@ -27458,16 +27460,23 @@ async function start2() {
   view.fade(0, 900);
   await title({ view, ui, input, game, show });
 }
+// 遅い機械では、細かさ→遠くの草の順に軽くする。軽くしても速くならないとき（省電力の30回制限など）は元へもどす
 function adapt(view) {
-  if (document.hidden) return;
-  if (view.fps < 32) view.slow = (view.slow || 0) + 1;
-  else view.slow = Math.max(0, (view.slow || 0) - 0.5);
-  const q = view.scene?.fine ? "fine" : "hi";
-  if (view.slow > 4 && view.scene?.smooth && view.opt[q] > 420) {
-    view.opt[q] = Math.round(view.opt[q] * 0.8);
-    view.slow = 0;
-    view.resize();
+  const s = view.ad ||= { n: 0, wait: 0, stop: 0, rest: 0 }, f = view.fps, q = view.scene?.fine ? "fine" : "hi";
+  if (document.hidden || !view.scene?.smooth || view.game?.busy || !$("load").hidden) { s.rest = 3; return; }
+  if (s.rest > 0) { s.rest--; return; }
+  if (s.wait > 0) {
+    if (--s.wait === 0 && f <= s.f0 * 1.08 + 0.5) { view.opt[s.q] = s.v0; view.low = s.l0; s.stop++; view.resize(); }
+    return;
   }
+  if (s.stop > 1) return;
+  s.n = f < 46 ? s.n + 1 : Math.max(0, s.n - 1);
+  if (s.n < 3) return;
+  Object.assign(s, { n: 0, wait: 4, f0: f, q, v0: view.opt[q], l0: view.low });
+  if (view.opt[q] > 520) view.opt[q] = Math.round(view.opt[q] * 0.82);
+  else if (!view.low) view.low = true;
+  else { s.stop = 9; s.wait = 0; return; }
+  view.resize();
 }
 async function title({ view, ui, input, game, show }) {
   let on = false;
@@ -27643,7 +27652,7 @@ export {
 };
 </script>
 <script>(()=>{ // 更新のボタン：題の画面にはいつも、遊んでいる間は新しい版があるときだけ手帳に出す。版は ver.json（公開のたびに変わる）
-const K={"title": "#ui .title", "menu": "#ui .menu", "pos": "right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top))", "get": ["./"], "keep": [["./", "yoribi3d-"]]},V='9facb1ebc337',T='1/1 03:01';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
+const K={"title": "#ui .title", "menu": "#ui .menu", "pos": "right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top))", "get": ["./"], "keep": [["./", "yoribi3d-"]]},V='2d29f4cb1b9b',T='1/1 03:27';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
 const st=document.createElement('style');st.textContent='#upd{position:fixed;'+K.pos+';z-index:60;padding:7px 14px;min-height:36px;white-space:nowrap;max-width:94vw;border:1px solid rgba(255,255,255,.4);border-radius:99px;background:rgba(12,20,30,.82);color:#f4efe4;font:600 13px/1.4 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;touch-action:manipulation;cursor:pointer}#upd[hidden]{display:none}#upd.nw{background:#ffd27a;color:#2a1c04;border-color:#ffd27a}';document.head.append(st);
 const say=(t)=>{b.textContent=t},rest=()=>{b.classList.toggle('nw',!!nw);say(nw?'新しい版に更新':'更新を確認')};
 const get=async()=>{const r=await fetch('ver.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r.json()};
