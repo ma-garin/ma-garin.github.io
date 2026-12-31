@@ -45,6 +45,17 @@ const ICON = {
 function dot(x, y, r = 3, c = C.amber) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = c; g.fill(); g.fillStyle = C.box; }
 
 const V = {
+  open(s, t) {
+    const k = out(t * 1.6), L = wrap(s.title, 300, 34, 800); g.save(); g.translate(180, 134 + Math.sin(t * 2.4) * 2); g.scale(1.7 * pop(t * 2.4), 1.7 * pop(t * 2.4)); robot(g, t, false); g.restore();
+    L.forEach((l, i) => { const q = out(t * 2 - .3 - i * .2); g.save(); g.globalAlpha *= q; tx(l, 180, 226 + i * 44 + (1 - q) * 16, 34, { w: 800, max: 330 }); g.restore(); });
+    const y = 226 + L.length * 44; line(180 - 120 * k, y - 8, 180 + 120 * k, y - 8, 1, C.amber, 4); g.save(); g.globalAlpha *= out(t * 2 - .8); tx(s.sub + (s.los > 1 ? `　学習目的 ${s.los}つ` : ''), 180, y + 20, 17, { c: C.dim, w: 700 }); g.restore();
+  },
+  quiz(s, t, d, z) {
+    z ||= { ph: 1, sel: -1, left: 0 }; at(180, 26, pop(t * 3), () => { box(-62, -15, 124, 30, { f: C.amber, s: C.amber, r: 15 }); tx(z.ph ? '答え合わせ' : '確認クイズ', 0, 1, 15, { c: '#2a1c04', w: 800 }); });
+    const L = wrap(s.q, 316, 21, 800), y0 = 70; L.forEach((l, i) => { g.save(); g.globalAlpha *= z.ph ? 1 : out(t * 2.4 - .2 - i * .15); tx(l, 180, y0 + i * 29, 21, { w: 800, max: 330 }); g.restore(); });
+    s.o.forEach((o, i) => { const [x, y, w, h] = opt(s, i), ok = i === s.a, me = i === z.sel, k = z.ph ? 1 : pop(t * 2.2 - .7 - i * .3); at(x + w / 2, y + h / 2, k * (z.ph && ok ? 1 + Math.sin(cl(t * 2.4) * Math.PI) * .06 : 1), () => { if (z.ph && !ok) g.globalAlpha *= me ? .95 : .45; box(-w / 2, -h / 2, w, h, z.ph ? ok ? { f: C.mint, s: C.mint, r: 14 } : me ? { f: 'rgba(255,138,117,.28)', s: C.coral, r: 14 } : { r: 14 } : { f: C.box, r: 14 }); tx(o, 12, 1, 19, { max: w - 74, w: 800, c: z.ph && ok ? '#06301f' : C.ink }); g.beginPath(); g.arc(-w / 2 + 26, 0, 13, 0, TAU); g.fillStyle = z.ph && ok ? '#06301f' : C.amber; g.fill(); tx(z.ph && ok ? '○' : z.ph && me ? '×' : i + 1, -w / 2 + 26, 1, 15, { c: z.ph && ok ? C.mint : '#2a1c04', w: 800 }); }); });
+    if (!z.ph) { g.save(); g.globalAlpha *= .85; tx('タップして答える', 180, 362, 14, { c: C.dim, w: 700 }); g.restore(); if (z.left < 1) { g.beginPath(); g.arc(332, 26, 12, -Math.PI / 2, -Math.PI / 2 + TAU * z.left); g.strokeStyle = C.amber; g.lineWidth = 5; g.stroke(); } }
+  },
   talk(s, t) {
     at(180, 138, pop(t * 2.2), () => { g.scale(1.45, 1.45); g.fillStyle = C.box; g.strokeStyle = C.ink; g.lineWidth = 2.4; g.lineCap = 'round'; (ICON[s.icon] || ICON.search)(t); });
     const L = wrap(s.text, 310, 27, 800); L.forEach((l, i) => { const k = out(t * 2 - .5 - i * .25); g.save(); g.globalAlpha = k; tx(l, 180, 268 + i * 38 + (1 - k) * 14, 27, { w: 800, max: 330 }); g.restore(); });
@@ -113,6 +124,7 @@ const V = {
     s.kids.forEach((k, i) => { const y = 72 + hh * (i + .5), a = pop(t * 1.4 - .6 - i * .6); line(24, y, 42, y, out(t * 1.4 - .4 - i * .6), C.dim, 2.5); const ks = k.kids || []; at(ks.length ? 98 : 180, y, a, () => { const w = ks.length ? 112 : 270; box(-w / 2, -20, w, 40, { f: C.box }); tx(k.t, 0, 1, 16, { w: 800, max: w - 12 }); }); ks.forEach((c, j) => { const b = out(t * 1.4 - 1.1 - i * .6 - j * .3), yy = y + (j - (ks.length - 1) / 2) * Math.min(28, hh / Math.max(1, ks.length)); if (b <= 0) return; line(154, y, 178, yy, b, C.dim, 1.6); g.save(); g.globalAlpha = b; tx(c, 184, yy + 1, 15, { al: 'left', max: 164 }); g.restore(); }); });
   },
 };
+const opt = (s, i) => { font(21, 800); const y = 70 + wrap(s.q, 316, 21, 800).length * 29 + 14, h = Math.min(66, (338 - y) / s.o.length - 10); return [28, y + i * (h + 10), 304, h]; };
 function mascot(t, talk) { // 案内役の検査ロボ
   g.save(); g.translate(28, 366 + Math.sin(t * 2.4) * 1.5); g.scale(.5, .5); robot(g, t, talk); g.restore();
 }
@@ -126,12 +138,15 @@ function robot(c, t, talk, col = '#ffc145') {
 }
 const Movie = {
   bg: '#12396b', V, robot, W, H,
-  dur: s => Math.max(3.6, [...s.say].length / 6.4 + .7, s.v === 'state' ? 2.2 + s.path.length * 1.05 : 0, s.v === 'calc' ? s.lines.length * 1.3 : 0),
+  dur: s => s.v === 'open' ? 2.6 : Math.max(3.6, [...s.say].length / 6.4 + .7, s.v === 'state' ? 2.2 + s.path.length * 1.05 : 0, s.v === 'calc' ? s.lines.length * 1.3 : 0),
+  hit(s, x, y) { return s.o.findIndex((_, i) => { const [a, b, w, h] = opt(s, i); return x >= a && x <= a + w && y >= b - 4 && y <= b + h + 4; }); },
+  // 画面に何個目の要素が出たか（効果音の合図）
+  beats(s, t, d) { const n = (s.items || s.lines || s.bars || s.kids || s.points || s.path || []).length, f = (a, st) => cl(Math.floor((t - a) / st) + 1, 0, n); switch (s.v) { case 'list': return f(.3, Math.min(.85, d * .6 / n)); case 'flow': return f(0, Math.min(.8, d * .55 / n)); case 'calc': return f(.2, Math.min(1.5, d * .8 / n)); case 'bars': return f(.22, .31); case 'tree': return f(.43, .43); case 'cycle': return f(0, .5); case 'line': return f(1.4, .55); case 'state': return f(1.4, 1.05); case 'quad': return cl(Math.floor((t * 1.7 - .6) / .8) + 1, 0, 4); default: return 0; } },
   grid(c, w, h, bg, step = 20) { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.lineWidth = 1; for (let i = 0; i * step <= Math.max(w, h); i++) { c.strokeStyle = i % 5 ? 'rgba(190,220,255,.06)' : 'rgba(190,220,255,.14)'; c.beginPath(); if (i * step <= w) { c.moveTo(i * step + .5, 0); c.lineTo(i * step + .5, h); } if (i * step <= h) { c.moveTo(0, i * step + .5); c.lineTo(w, i * step + .5); } c.stroke(); } },
-  draw(ctx, scene, t, d, talk, bg, fade) {
-    g = ctx; Movie.bg = bg; C.box = bg === '#12396b' ? '#1c4a80' : '#1a676b'; Movie.grid(g, W, H, bg); g.lineCap = 'round'; g.save();
-    g.globalAlpha = cl(t / .15) * (fade ? cl((d - t) / .25) : 1); (V[scene.v] || V.talk)(scene, t, d); g.restore();
-    if (scene.v === 'talk') mascot(t, talk);
+  draw(ctx, scene, t, d, talk, bg, fade, qz) {
+    g = ctx; Movie.bg = bg; C.box = bg === '#12396b' ? '#1c4a80' : '#1a676b'; const dr = (performance.now() / 1000 * 5) % 20; g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip(); g.translate(dr - 20, dr - 20); Movie.grid(g, W + 40, H + 40, bg); g.restore(); g.lineCap = 'round'; const sw = cl(t / .32), wipe = sw < 1 && !(qz && qz.ph); g.save(); if (wipe) { g.beginPath(); g.rect(0, 0, W * out(sw), H); g.clip(); }
+    g.globalAlpha = fade ? cl((d - t) / .22) : 1; (V[scene.v] || V.talk)(scene, t, d, qz); g.restore(); if (wipe) { const x = W * out(sw); g.fillStyle = 'rgba(127,230,192,.28)'; g.fillRect(x - 26, 0, 26, H); g.fillStyle = '#7fe6c0'; g.fillRect(x - 2, 0, 3, H); }
+    if (scene.v === 'talk' || scene.v === 'quiz') mascot(performance.now() / 1000, talk);
   },
 };
 window.Movie = Movie;
