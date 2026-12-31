@@ -11,7 +11,7 @@ Renderer.prototype._folMesh = function(id, lod) {
   const m = FOL.DEF[id](lod), b = (d, t = gl.ARRAY_BUFFER) => { gl.bindVertexArray(null); const x = gl.createBuffer(); gl.bindBuffer(t, x); gl.bufferData(t, d, gl.STATIC_DRAW); return x; };
   return this.folG[k] = { v: b(m.v), n: b(m.n), c: b(m.c), u: b(m.u), i: b(m.idx, gl.ELEMENT_ARRAY_BUFFER), count: m.idx.length, type: m.idx instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, top: m.top, rad: m.rad };
 };
-var GRASSY = new Set(["grass", "lawn", "lawnN", "kusa", "flower"]);
+var GRASSY = new Set(["grass", "lawn", "lawnN", "kusa", "flower", "ledge"]);
 Renderer.prototype.fol = function(id, list) {
   const gl = this.gl; if (!this.folG) this._folInit();
   const grass = GRASSY.has(id), C = grass ? 8 : 16, by = new Map(), M = [0, 1, 2].map((l) => this._folMesh(id, l));
@@ -39,7 +39,7 @@ var KIND3 = /^(house|mise_b|yu_b)$/, NO4 = [0, 0, 0, 0], NO3 = [0, 0, 0];
 Renderer.prototype._geom = function(sc, sk, ins, ter, vp, shadow) {
   const gl = this.gl, st = this.stats, c = this.cam, fx = sc.focus || [c.tx, c.tz], range = sc.range || 17, eye = c.eye;
   const layer = (L) => {
-    const off = L.off || NO3, m = L.off ? mul(this.tmpM ||= mat4(), vp, trs(this.tmpO ||= mat4(), off[0], off[1], off[2], 0, 0, 0, 1, 1, 1)) : vp, hole = L.hole || NO4, clip = L.clip || NO4;
+    const dm = L.dim ?? 1, off = L.off || NO3, m = L.off ? mul(this.tmpM ||= mat4(), vp, trs(this.tmpO ||= mat4(), off[0], off[1], off[2], 0, 0, 0, 1, 1, 1)) : vp, hole = L.hole || NO4, clip = L.clip || NO4;
     const I = L.insts || [];
     ins.use().set("uVP", vp).set("uT", sc.t).set("uWind", sc.wind ?? 1).set("uOff", off).set("uHole", hole);
     if (!shadow) ins.set("uFr", this.frN || 0).set("uFade", 1).set("uFlash", 0, 0, 0, 0).set("uGlow", 1).set("uCut", sc.cut || NO4).set("uClip", clip);
@@ -48,7 +48,7 @@ Renderer.prototype._geom = function(sc, sk, ins, ter, vp, shadow) {
       let bound = false;
       for (const q of i.ch) {
         if (!this.visible(q.min, q.max, m)) continue;
-        if (!bound) { gl.bindVertexArray(i.vao); gl.bindBuffer(gl.ARRAY_BUFFER, i.buf); if (i.lift !== void 0) ins.set("uHole", NO4); if (!shadow) ins.set("uTint", i.tint).set("uMat", i.mat ?? 0.1).set("uGlow", i.glow ?? 1).set("uKind", KIND3.test(i.g.mesh.id) ? 1 : 0).set("uLift", i.lift ?? 1e3); bound = true; }
+        if (!bound) { gl.bindVertexArray(i.vao); gl.bindBuffer(gl.ARRAY_BUFFER, i.buf); if (i.lift !== void 0) ins.set("uHole", NO4); if (!shadow) ins.set("uTint", i.tint.map((x) => x * dm)).set("uMat", i.mat ?? 0.1).set("uGlow", (i.glow ?? 1) * dm).set("uKind", KIND3.test(i.g.mesh.id) ? 1 : 0).set("uLift", i.lift ?? 1e3); bound = true; }
         gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 32, q.off); gl.vertexAttribPointer(5, 4, gl.FLOAT, false, 32, q.off + 16);
         gl.drawElementsInstanced(gl.TRIANGLES, i.g.count, i.g.type, 0, q.n); st.draws++; st.tris += i.g.count / 3 * q.n;
       }
@@ -61,7 +61,7 @@ Renderer.prototype._geom = function(sc, sk, ins, ter, vp, shadow) {
     gl.disable(gl.CULL_FACE); let lr = range;
     for (const i of F) {
       if (shadow && i.grass && i.fol !== "kusa" || i.noShadow && shadow) continue;
-      if (!shadow) P.set("uCut", i.grass ? NO4 : sc.cut || NO4); P.set("uGrass", i.grass ? 1 : 0).set("uTint", i.tint);
+      if (!shadow) P.set("uCut", i.grass ? NO4 : sc.cut || NO4); P.set("uGrass", i.grass ? 1 : 0).set("uTint", i.tint.map((x) => x * dm));
       for (const q of i.ch) {
         if (!this.visible(q.min, q.max, m)) continue;
         const X = (q.min[0] + q.max[0]) / 2 + off[0], Z = (q.min[2] + q.max[2]) / 2 + off[2], d = Math.hypot(X - fx[0], Z - fx[1]);
@@ -77,7 +77,7 @@ Renderer.prototype._geom = function(sc, sk, ins, ter, vp, shadow) {
     // 地面は最後。草や木に隠れるところを計算しない
     if (L.terr?.length) {
       ter.use().set("uVP", vp).set("uOff", off).set("uHole", hole).set("uClip", clip);
-      if (!shadow) ter.set("uTile", L.tileTex || this.white).set("uTS", L.tw || 1, L.th || 1).set("uPal", L.pal).set("uT", sc.t).set("uStage", L.stage ?? -1);
+      if (!shadow) ter.set("uDim", dm).set("uTile", L.tileTex || this.white).set("uTS", L.tw || 1, L.th || 1).set("uPal", L.pal).set("uT", sc.t).set("uStage", L.stage ?? -1);
       for (const q of L.terr) { if (!this.visible(q.min, q.max, m)) continue; gl.bindVertexArray(q.vao); gl.drawElements(gl.TRIANGLES, q.count, q.type, 0); st.draws++; st.tris += q.count / 3; }
     }
   };
@@ -94,7 +94,17 @@ Renderer.prototype._geom = function(sc, sk, ins, ter, vp, shadow) {
 
 // ---- 3D版：歩く場面 ----
 var FP = FieldScene.prototype, LANDOBJ = null;
+// 関所：番人の横や海ぞいを通りぬけられたので、柵を道の端まで延ばし、波打ちぎわは岩でふさぐ
+{
+  const L = MAPS.land, T = L.tiles, blk = L.objects.filter((o) => o.t === "block"), at = (o) => o.x + "," + o.y, has = new Set(blk.map(at)), man = new Set(L.objects.filter((o) => o.t === "npc").map(at)), hs = L.objects.filter((o) => o.t === "house");
+  const open = (x, y) => WALK.has(T[y]?.[x]) && !hs.some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
+  for (const o of blk) { const v = blk.some((q) => q.x === o.x && q !== o && Math.abs(q.y - o.y) <= 2), [dx, dy] = v ? [0, 1] : [1, 0]; o.fence = v ? "fence_v" : "fence";
+    for (const s of [-1, 1]) for (let n = 1; n < 16; n++) { const x = o.x + dx * s * n, y = o.y + dy * s * n, k = x + "," + y; if (man.has(k)) continue; if (has.has(k)) break; if (!open(x, y)) break; has.add(k); L.objects.push({ t: "block", x, y, if: o.if, fence: o.fence }); } }
+  for (const [x, y] of [[98, 148], [97, 149], [176, 113], [197, 188], [344, 189], [356, 151], [6, 167], [101, 221], [79, 170], [80, 170], [81, 171], [82, 172], [83, 173], [84, 174], [334, 83]]) L.objects.push({ t: "block", x, y, reef: 1 });
+}
 FP.smooth = FP.fine = true;
+// 「八つの門」のまわりは、灯紋が8つそろうまで海からも回りこめない
+{ const calm0 = Field.prototype.calm; Field.prototype.calm = function(x, y) { return calm0.call(this, x, y) && !(this.id === "land" && !this.f.b8 && (this.area(x, y)?.name === "頂への道" || x < 14 && y > 155 && y < 172)); }; }
 var landObjs = () => LANDOBJ ||= MAPS.land.objects.map((o, i) => { const s = SIZE[o.p] || [1, 1]; return { o, land: 1, key: o.id || o.t + i, t: o.t, x: o.x, y: o.y, w: o.w || (o.t === "prop" ? s[0] : 1), h: o.h || (o.t === "prop" ? s[1] : 1), on: true }; });
 var roomRect = (m) => { let x0 = 99, x1 = 0, y0 = 99, y1 = 0; m.tiles.forEach((r, y) => { const f = [...r].map((c, x) => c !== "#" && c !== " " ? x : -1).filter((x) => x >= 0); if (f.length < 3) return; x0 = Math.min(x0, f[0]); x1 = Math.max(x1, f[f.length - 1] + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }); return [x0, y0, x1, y1]; };
 // この部屋は、島のどの家の中か
@@ -139,9 +149,9 @@ FP.load = async function() {
   this.trail = [[H.x, H.z]]; if (this.pal) { this.pal.x = H.x; this.pal.z = H.z; this.pal.fade = 0; } this.v.parts.clear(); this.hold = false;
   if (!land) this.ch.set("all", this.build(T.chunks, T.plants, F.objs));
   if (land || outer) this.stream(true); else this.flat();
-  if (seam && outer) { this.liftI = this.houseInst(outer.r, outer.off); this.open = 0; this.yawTo = 0; } else if (seam && land && prev) { this.liftI = this.houseInst(prev.r, NO3); this.open = 0; const r = prev.r; this.hole = [r.x + r.w / 2, r.y + r.h / 2 - 0.1, r.w / 2 - 0.2, r.h / 2 - 0.1]; }
-  if (!seam) { this.yaw = outer ? 0 : { n: 0, s: Math.PI, e: -Math.PI / 2, w: Math.PI / 2 }[h.dir] ?? 0; this.camY = H.y; this.camD = null; this.R.cut3 = true; }
-  this.theme(true); this.sync(); idleBake(this.nearby());
+  if (seam && outer) { this.liftI = this.houseInst(outer.r, outer.off); this.open = 0; this.q90 = 0; this.yawTo = 0; } else if (seam && land && prev) { this.liftI = this.houseInst(prev.r, NO3); this.open = 0; const r = prev.r; this.hole = [r.x + r.w / 2, r.y + r.h / 2 - 0.1, r.w / 2 - 0.2, r.h / 2 - 0.1]; }
+  if (!seam) { this.yaw = 0; this.q90 = 0; this.yawTo = null; this.camY = H.y; this.camD = null; this.R.cut3 = true; }
+  this.north(); this.theme(true); this.sync(); idleBake(this.nearby());
 };
 // 屋根が上から消えて部屋がひらく。出るときは逆に閉じる
 FP.seamOpen = async function() {
@@ -150,7 +160,8 @@ FP.seamOpen = async function() {
 };
 FP.free = function() { for (const m of [this.ch, this.lc || new Map()]) { for (const c of m.values()) this.drop(c); m.clear(); } this.sc = null; };
 {
-  const stat0 = FP.stat; FP.stat = function(r) { return r.land && r.o.t === "exit" ? null : stat0.call(this, r); };
+  const stat0 = FP.stat, dyn0 = FP.dyn; FP.dyn = function(r) { return r.o.fence && r.on ? { id: r.o.fence, v: null, x: r.x + 0.5, z: r.y + 0.5 } : dyn0.call(this, r); };
+  FP.stat = function(r) { return r.o.reef ? { id: "rock", v: null, x: r.x + 0.5, z: r.y + 0.5, s: 1.5, low: 1 } : r.land && r.o.t === "exit" ? null : stat0.call(this, r); };
 }
 FP.build = function(chunks, plants, objs) {
   const R = this.R, c = { terr: R.terrain(chunks), insts: [], lamps: [] };
@@ -163,7 +174,7 @@ FP.build = function(chunks, plants, objs) {
 };
 FP.group = function(list, T = this.T) {
   const R = this.R, by = new Map();
-  for (const s of list) { if (!getModel(s.id)) continue; const k = s.id + JSON.stringify(s.v); if (!by.has(k)) by.set(k, { s, l: [] }); const H = KIND3.test(s.id); by.get(k).l.push([s.x, H ? 0 : Math.max(0, T.ground(s.x, s.z)), s.z, s.rot || 0, s.s || 1, H ? 1.3 : s.s || 1, 0, 0.5]); }
+  for (const s of list) { if (!getModel(s.id)) continue; const k = s.id + JSON.stringify(s.v); if (!by.has(k)) by.set(k, { s, l: [] }); const H = KIND3.test(s.id); by.get(k).l.push([s.x, H ? 0 : s.low ? T.ground(s.x, s.z) - 0.12 : Math.max(0, T.ground(s.x, s.z)), s.z, s.rot || 0, s.s || 1, H ? 1.3 : s.s || 1, 0, 0.5]); }
   return [...by.values()].map(({ s, l }) => R.instances(R.mesh(bake(s.id, 1, s.v)), l));
 };
 FP.flat = function() {
@@ -173,36 +184,25 @@ FP.flat = function() {
   if (this.land) { put(this.lc, s.terr, this.plants); for (const [k, c] of this.far()) if (!this.lc.has(k)) s.terr.push(c); } else { put(this.ch, s.terr, this.plants); if (o) { put(this.lc, this.oT, this.oI, o); for (const [k, c] of this.far()) if (!this.lc.has(k)) this.oT.push(c); } }
   for (const q of this.dynL) if (q.lamp) this.lights.push({ ...q.lamp, ph: 0, c: [0, 0, 0] });
 };
-// 肩ごしのカメラ。縮尺が大きいほど近く低く、小さいほど上から見下ろす
-FP.yaw = 0; FP.pit = 0;
+// ななめ上からのカメラ。向きは北が奥で止まっていて、視点ボタンでだけ90度ずつ変わる
+FP.yaw = 0; FP.q90 = 0;
 FP.lens = function() {
-  const R = this.R, a = R.w / R.h, k = clamp((this.v.zoom - 0.45) / 1.05, 0, 1), room = this.F.map?.kind !== "land", D = Math.max(3.2, 28.5 * Math.exp(-2.9 * k)) * (room ? 1.28 : 1), pitch = clamp(Math.max(room ? 40 : 11, (room ? 74 : 64) - (room ? 62 : 94) * k) + this.pit, room ? 26 : 3, 74) * Math.PI / 180, fov = clamp(0.8 * Math.pow(1.78 / a, 0.26), 0.62, 1.12);
+  const R = this.R, a = R.w / R.h, k = clamp((this.v.zoom - 0.45) / 1.05, 0, 1), room = this.F.map?.kind !== "land", D = 30 * Math.exp(-1.67 * k) * (room ? 0.94 : 1), pitch = (room ? 68 - 20 * k : 66 - 22 * k) * Math.PI / 180, fov = clamp(0.8 * Math.pow(1.78 / a, 0.26), 0.62, 1.12);
   return { D, pitch, fov, a, k, H: D * Math.sin(pitch), back: D * Math.cos(pitch) };
 };
-FP.look3 = function(dx, dy) {
-  this.lookT = 2.2; this.yawTo = null; this.yaw -= dx * 0.0062; if (this.F.map.kind === "interior") this.yaw = clamp(Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw)), -0.6, 0.6);
-  this.pit = clamp(this.pit + dy * 0.16, -26, 46);
-};
+FP.rot = function(n) { if (this.F.map.kind === "interior" || this.outer) return; this.q90 += n; this.yawTo = this.q90 * Math.PI / 2; this.v.audio.se("cursor", { vol: 0.4 }); this.north(); };
+FP.north = function() { document.documentElement.style.setProperty("--north", this.q90 * 90 + "deg"); };
 // 画面から見た向きを、地図の向きに直す。押しつづける間は向きを変えない
 FP.turn = function(d) {
   if (!d) { this.held3 = null; return null; }
-  const L = this.held3, q = Math.round(this.yaw / (Math.PI / 2)); if (L && L.d === d && (!(this.lookT > 1.9) || q === L.q)) return L.w;
+  const L = this.held3, q = this.q90; if (L && L.d === d) return L.w;
   const O = "nesw", w = O[(((O.indexOf(d) - q) % 4) + 4) % 4]; this.held3 = { d, w, q }; return w;
 };
 FP.orbit = function(dt) {
-  this.lookT = Math.max(0, (this.lookT || 0) - dt); const m = this.move, kind = this.F.map.kind, near = (t, s) => { let d = t - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw += d * (1 - Math.exp(-dt * s)); return Math.abs(d); };
-  if (this.yawTo != null) { if (near(this.yawTo, 5) < 0.01) this.yawTo = null; return; }
-  if (kind === "interior") { if (!this.lookT) near(0, 2); return; }
-  // 進む向きの後ろへ、ゆっくり回りこむ（手前へ歩くときは回らない）
-  if (m && !this.lookT && this.v.zoom > 0.75 && this.held3?.d !== "s") { const t = Math.atan2(-(m.x1 - m.x0), -(m.z1 - m.z0)); let d = Math.atan2(Math.sin(t - this.yaw), Math.cos(t - this.yaw)); if (Math.abs(d) < 2.4) near(t, 1.5); }
-  if (m && !this.lookT) this.pit = damp(this.pit, 0, 0.8, dt);
+  const t = this.yawTo ?? this.q90 * Math.PI / 2; this.yaw += (t - this.yaw) * (1 - Math.exp(-dt * 9)); if (Math.abs(t - this.yaw) < 0.002) { this.yaw = t; this.yawTo = null; }
 };
-// 家・崖・壁に当たるところまでカメラを寄せる
-FP.clear = function(q, x, y, z) {
-  const s = Math.sin(this.yaw), c = Math.cos(this.yaw), cp = Math.cos(q.pitch), sp3 = Math.sin(q.pitch); let D = q.D;
-  if (this.land) for (let t = 0.8; t < q.D + 0.3; t += 0.22) { const X = x + s * cp * t, Z = z + c * cp * t, Y = y + sp3 * t; let hit = Y < this.landT.H(X, Z) + 0.32; if (!hit && Y < 3.3) for (const r of this.F.objs) if (r.t === "house" && X > r.x - 0.35 && X < r.x + r.w + 0.35 && Z > r.y - 0.2 && Z < r.y + r.h + 0.35 && Y < 1.7 + 1.7 * (1 - Math.abs(Z - r.y - r.h / 2) / (r.h / 2 + 0.3))) { hit = true; break; } if (hit) { D = Math.max(1.5, t - 0.35); break; } }
-  const o = this.camD ?? D; return this.camD = D < o ? damp(o, D, 16, 1 / 60) : damp(o, D, 3, 1 / 60);
-};
+// 近さが変わったときだけ、なめらかに寄る。手前の木や家は、主人公のまわりだけ透かす
+FP.clear = function(q) { const o = this.camD ?? q.D; return this.camD = Math.abs(o - q.D) < 0.004 ? q.D : damp(o, q.D, 7, 1 / 60); };
 FP.stream = function(now) {
   if (!this.land && !this.outer || !this.sc || this.hold) return;
   const o = this.outer?.off || NO3, x = this.cam.x - o[0], z = this.cam.z - o[2], q = this.lens(), low = q.pitch < 0.62, far = this.v.game.state.opt.gfx === 0 ? 30 : low ? 42 : 34, fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), ha = Math.atan(Math.tan(q.fov / 2) * q.a) + 0.12, want = [];
@@ -227,7 +227,7 @@ FP.far = function() {
   }
   this.R.terrain(L).forEach((c, i) => M.set(K[i], c)); return M;
 };
-FP.tap = function(cx, cy) {
+FP.tap = function(cx, cy, touch) {
   const g = this.v.game, F = this.F, R = this.R, c = R.cam; if (g.busy || !c || this.move) { this.auto = null; return; }
   const u = cx * 2 - 1, v = 1 - cy * 2, m = R.ivp, P = [0, 1, 2].map((i) => m[i] * u + m[4 + i] * v + m[8 + i] + m[12 + i]), w = m[3] * u + m[7] * v + m[11] + m[15], d = P.map((p, i) => p / w - c.eye[i]);
   if (d[1] > -1e-4) return; const hy = this.hero.y, at = (h) => { const k = (h + hy - c.eye[1]) / d[1]; return [Math.floor(c.eye[0] + d[0] * k), Math.floor(c.eye[2] + d[2] * k)]; };
@@ -239,10 +239,10 @@ FP.tap = function(cx, cy) {
   const dr = [0, 0.6, 1.2].map(at).flatMap(([a, b]) => [0, 1].map((k) => [a, b + k])).find(([a, b]) => F.doors.get(a + "," + b)); let p;
   if (dr && r?.t !== "npc") p = { p: F.path(dr[0], dr[1]) };
   else if (r) { p = { p: F.path(x, y, true) }; if (p.p) { let a = F.hero.x, b = F.hero.y; for (const q of p.p) { a += DIRS[q][0]; b += DIRS[q][1]; } p.face = x > a ? "e" : x < a ? "w" : y > b ? "s" : "n"; } else if (F.tile(x, y + 1) === "c") p = { p: F.path(x, y + 2), face: "n" }; }
-  else p = { p: F.path(x, y) };
+  else { if (touch) return; p = { p: F.path(x, y) }; }
   if (p.p && p.p.length < 90) { this.auto = p; this.mark = { x, y, t: 0 }; this.v.audio.se("cursor", { vol: 0.5 }); } else this.mark = { x, y, t: 0, no: true };
 };
-var SUN3 = (() => { const a = [-0.62, 0.66, 0.36], l = Math.hypot(...a); return a.map((x) => x / l); })();
+var SUN3 = (() => { const a = [-0.42, 0.86, 0.3], l = Math.hypot(...a); return a.map((x) => x / l); })();
 FP.draw = function() {
   const v = this.v, R = this.R, sc = this.sc, th = this.th, t = v.T, h = this.hero, g = v.game;
   if (g?.state && h && this.F?.map) (this.mini ||= new Mini()).draw(g, g.state.opt.mini !== 0, h.x, h.z, this.F.hero.dir);
@@ -264,7 +264,7 @@ FP.draw = function() {
   if (this.liftI) { this.liftI.noShadow = true; this.liftI.lift = 0.02 + 4.6 * (o ? 1 - k : k); sc.insts.push(this.liftI); }
   if (o) {
     const [x0, z0, x1, z1] = o.rect, r = o.r, a = [r.x + off[0] + 0.25, r.y + off[2] + 0.3, r.x + r.w + off[0] - 0.25, r.y + r.h + off[2] - 0.1], b = [x0 - 0.2, z0 - 0.2, x1 + 0.2, z1 + 0.18], e = a.map((x, i) => lerp(x, b[i], k)), rc = [(e[0] + e[2]) / 2, (e[1] + e[3]) / 2, (e[2] - e[0]) / 2, (e[3] - e[1]) / 2];
-    if (k < 1) sc.clip = [rc[0], rc[1], rc[2] + 0.12, rc[3] + 0.12]; sc.outer = { terr: this.oT, insts: this.oI, off, hole: rc, pal: L.pal, tileTex: this.landTex, tw: this.landT.W, th: this.landT.D, stage: -1 };
+    if (k < 1) sc.clip = [rc[0], rc[1], rc[2] + 0.12, rc[3] + 0.12]; sc.outer = { dim: lerp(1, 0.3, k), terr: this.oT, insts: this.oI, off, hole: rc, pal: L.pal, tileTex: this.landTex, tw: this.landT.W, th: this.landT.D, stage: -1 };
   }
   if (this.land) { sc.tileTex = sc.tileTex || this.landTex; }
   const s = R.project(h.x, h.y + 0.6, h.z), M = R.vp, wz = h.z - fw[1] * 0.6, wx = h.x - fw[0] * 0.6, cw = M[3] * wx + M[7] * (h.y + 0.5) + M[11] * wz + M[15];

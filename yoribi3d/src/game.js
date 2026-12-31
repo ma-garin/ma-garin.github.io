@@ -9020,6 +9020,10 @@ var init_props2 = __esm({
       m.box(-0.06, 0.3, z + 0.3, 0.2, 0.15, 0.025, 0.02).col(16751178, 0.9).box(-0.06, 0.29, z + 0.315, 0.14, 0.085, 0.025, 0.02).col(4670800).box(-0.06, 0.29, z + 0.33, 0.02, 0.09, 0.02, 5e-3).box(-0.13, 0.29, z + 0.33, 0.014, 0.09, 0.02, 5e-3).box(0.01, 0.29, z + 0.33, 0.014, 0.09, 0.02, 5e-3).col(BR).ball(0.2, 0.33, z + 0.33, 0.03);
       m.col(IR).cyl(0.24, 0.95, z - 0.16, 0.075, 0.38, 0.015).torus(0.24, 0.75, z - 0.16, 0.08, 0.02).col(13138506).cyl(-0.16, 0.68, z + 0.02, 0.15, 0.1, 0.03).torus(-0.16, 0.78, z + 0.02, 0.145, 0.02).col(15785134).cyl(-0.16, 0.765, z + 0.02, 0.125, 0.014, 5e-3).col(IW3).cap(-0.12, 0.76, z + 0.02, 0.02, 0.92, z + 0.06, 0.018).col(5212822).ell(0.18, 0.65, z + 0.14, 0.085, 0.07, 0.085).cap(0.24, 0.66, z + 0.16, 0.31, 0.71, z + 0.18, 0.022, 0.014);
     });
+    prop2("demat", 46, (m) => {
+      m.k(0).col(12143176).box(0, 0.012, 0.02, 0.44, 0.014, 0.4, 0.01).col(15785134).box(0, 0.018, 0.02, 0.38, 0.014, 0.34, 0.01).col(12143176).box(0, 0.024, 0.02, 0.34, 0.014, 0.3, 0.01);
+      m.col(16314576).box(0, 0.034, -0.08, 0.055, 0.012, 0.13, 0.008).cap(-0.17, 0.034, 0.06, 0, 0.034, 0.22, 0.05, 0.05).cap(0.17, 0.034, 0.06, 0, 0.034, 0.22, 0.05, 0.05);
+    });
     prop2("rug", 46, (m) => {
       m.k(0).col(12143176).cyl(0, 0.01, 0, 1.02, 0.022, 0.01, { sc: [1, 1, 0.74] }).col(15785134).cyl(0, 0.014, 0, 0.86, 0.026, 0.01, { sc: [1, 1, 0.74] }).col(4156056).cyl(0, 0.018, 0, 0.74, 0.03, 0.01, { sc: [1, 1, 0.74] }).col(15777882);
       for (let i = 0; i < 8; i++) {
@@ -13574,7 +13578,7 @@ function buildTerrain(map, tiles0, f2 = {}, lazy = false) {
     if (ch === "x") return -1.6;
     if (ch === "^") return 0.8 + 1.7 * Math.min(md[clamp(y, 0, D7 - 1) * W2 + clamp(x, 0, W2 - 1)], map.k ? 9 : 4) * (map.k ? 0.3 : 0.28);
     if (ch === "h") return 0.3;
-    if (ch === "v") return 0.34;
+    if (ch === "v") return 0;
     if (heightWalls && (ch === "#" || ch === " ")) {
       const nf = raw(x, y - 1);
       return nf !== "#" && nf !== " " ? 0.42 : wallH(kind);
@@ -13600,10 +13604,10 @@ function buildTerrain(map, tiles0, f2 = {}, lazy = false) {
   };
   const flatD = land ? (() => {
     const M = new Uint8Array(W2 * D7).fill(6), Q = []; const zero = (x, y) => { if (inside6(x, y) && M[y * W2 + x]) { M[y * W2 + x] = 0; Q.push(x, y); } };
-    for (let y = 0; y < D7; y++) for (let x = 0; x < W2; x++) if (!'.,"T:t^%R=sn'.includes(tiles[y][x])) zero(x, y);
+    for (let y = 0; y < D7; y++) for (let x = 0; x < W2; x++) if (tiles[y][x] !== "T" && tiles[y][x] !== "^") zero(x, y);
     for (const o of map.objects || []) { const w = o.w || 1, h = o.h || 1; if (o.t === "house" || w > 1 || h > 1) for (let y = o.y - 1; y <= o.y + h; y++) for (let x = o.x - 1; x <= o.x + w; x++) zero(x, y); }
     for (let i = 0; i < Q.length; i += 2) { const x = Q[i], y = Q[i + 1], d = M[y * W2 + x] + 1; if (d < 6) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inside6(x + a, y + b) && M[(y + b) * W2 + x + a] > d) { M[(y + b) * W2 + x + a] = d; Q.push(x + a, y + b); } } return M; })() : null;
-  const fd = (x, y) => flatD[clamp(y, 0, D7 - 1) * W2 + clamp(x, 0, W2 - 1)], U3 = (x, z) => { if (!flatD) return 0; const a = x - 0.5, b = z - 0.5, i = Math.floor(a), j2 = Math.floor(b), u = a - i, v = b - j2, d = lerp(lerp(fd(i, j2), fd(i + 1, j2), u), lerp(fd(i, j2 + 1), fd(i + 1, j2 + 1), u), v); if (d < 0.6) return 0; const k = smooth(clamp((d - 0.6) / 5, 0, 1)); return k * (1.5 * vnoise(x * 0.085, z * 0.085, 31) + 0.45 * vnoise(x * 0.23, z * 0.23, 33)); }, HU = (x, z) => H4(x, z) + U3(x, z);
+  const fd = (x, y) => flatD[clamp(y, 0, D7 - 1) * W2 + clamp(x, 0, W2 - 1)], U3 = (x, z) => { if (!flatD) return 0; const a = x - 0.5, b = z - 0.5, i = Math.floor(a), j2 = Math.floor(b), u = a - i, v = b - j2, d = lerp(lerp(fd(i, j2), fd(i + 1, j2), u), lerp(fd(i, j2 + 1), fd(i + 1, j2 + 1), u), v); if (d < 1.2) return 0; const k = smooth(clamp((d - 1.2) / 4.5, 0, 1)); return k * (1.5 * vnoise(x * 0.085, z * 0.085, 31) + 0.45 * vnoise(x * 0.23, z * 0.23, 33)); }, HU = (x, z) => H4(x, z) + U3(x, z);
   let bufs = /* @__PURE__ */ new Map();
   const buf3 = (x, z) => {
     const k = Math.floor(x / CH) + "," + Math.floor(z / CH);
@@ -13668,6 +13672,18 @@ function buildTerrain(map, tiles0, f2 = {}, lazy = false) {
     };
     return face;
   };
+  // 飛びおりられる段差。北は草のなだらかな盛り上がり、南は切り立った土の面
+  const step3 = (X, Y) => {
+    for (let i = 0; i < 9; i++) { const r = (k) => hash2(X * 9 + i, Y, k), L0 = raw(X - 1, Y) !== "v" ? 0.2 : 0, R0 = raw(X + 1, Y) !== "v" ? 0.2 : 0; put("ledge", X + L0 + (i + r(1)) / 9 * (1 - L0 - R0), 0.66 + r(2) * 0.1, Y + 0.7 + r(3) * 0.12, r(4) * 6.28, 0.5, 0.62 + r(5) * 0.3, 1, r(6)); }
+    const b = buf3(X, Y), L = raw(X - 1, Y) !== "v", Rr = raw(X + 1, Y) !== "v", N = 8, PZ = [0.0, 0.18, 0.4, 0.6, 0.76, 0.88], PH = [0, 0.14, 0.46, 0.72, 0.8, 0.7], P = [];
+    const end = (u) => { let k = 1; if (L) k = Math.min(k, smooth(clamp(u / 0.3, 0, 1))); if (Rr) k = Math.min(k, smooth(clamp((1 - u) / 0.3, 0, 1))); return k; };
+    for (let i = 0; i <= N; i++) { const u = i / N, x = X + u, k = end(u), w = (vnoise(x * 2.3, Y * 1.7, 71) - 0.5) * 0.13, hh = 1 + (vnoise(x * 1.9, Y * 2.1, 73) - 0.5) * 0.24; P.push({ x, k, w, hh }); }
+    const h = (p, j) => PH[j] * p.k * p.hh, z = (p, j) => Y + PZ[j] + p.w * (j / 5);
+    const top = P.map((p) => PZ.map((_, j) => { const j0 = Math.max(0, j - 1), j1 = Math.min(5, j + 1), dz = (h(p, j1) - h(p, j0)) / (PZ[j1] - PZ[j0]), l = Math.hypot(1, dz); return b.vert(p.x, h(p, j) + 0.012, z(p, j), 0, 1 / l, -dz / l * 0.6, 1, 2); }));
+    for (let i = 0; i < N; i++) for (let j = 0; j < 5; j++) b.quad(top[i][j], top[i][j + 1], top[i + 1][j + 1], top[i + 1][j]);
+    const F = [[0.88, 0.7, 0.45], [0.8, 0.62, 0.5], [0.86, 0.32, 0.95], [0.93, -0.06, 0.5]], face = P.map((p) => F.map(([a, y, ao], j) => b.vert(p.x, y > 0 ? y * p.k * p.hh : y, Y + a + p.w + (j === 2 ? (vnoise(p.x * 6, Y, 75) - 0.5) * 0.07 : 0), (vnoise(p.x * 5, Y + j, 77) - 0.5) * 0.7, 0.12, 0.95, ao, 41)));
+    for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) b.quad(face[i][j], face[i][j + 1], face[i + 1][j + 1], face[i + 1][j]);
+  };
   const walls3 = () => {
     const wd = tiles.map((r) => [...r].filter((c) => c !== "#" && c !== " ").length), fl = (x, y) => inside6(x, y) && wd[y] >= 3 && tiles[y][x] !== "#" && tiles[y][x] !== " ", HW = 1.7, q = 0.2, bx = (a, b, c, d, h) => { const f3 = box(a, b, c, d, 0, h, wm, 37, 0.6); f3(a, d, c, d, 0, 1); f3(c, d, c, b, 1, 0); f3(a, b, a, d, -1, 0); f3(c, b, a, b, 0, -1); };
     for (let y = -1; y <= D7; y++) for (let x = -1; x <= W2; x++) { if (fl(x, y) || inside6(x, y) && tiles[y][x] !== "#" && tiles[y][x] !== " ") continue; const s = fl(x, y + 1), n = fl(x, y - 1), e = fl(x + 1, y), w = fl(x - 1, y);
@@ -13686,6 +13702,7 @@ function buildTerrain(map, tiles0, f2 = {}, lazy = false) {
     }
     for (let y = Math.max(0, Z0); y < Math.min(D7, Z1); y++) for (let x = Math.max(0, X0); x < Math.min(W2, X1); x++) {
       const ch = tiles[y][x];
+      if (ch === "v" && land) { step3(x, y); continue; }
       if (ch === "c") {
         const f3 = box(x, y + 0.12, x + 1, y + 0.88, 0, 0.56, 38, 5, 0.5);
         f3(x, y + 0.88, x + 1, y + 0.88, 0, 1);
@@ -13710,6 +13727,7 @@ function buildTerrain(map, tiles0, f2 = {}, lazy = false) {
     let g = groundType(c, kind, theme, f2);
     if (c === "_" && isOver(x, y)) g = 12;
     if (bridge(c)) g = 12;
+    if (land && c === "T") g = 40;
     tex2[o] = g;
     tex2[o + 2] = Math.min(255, (!out && c === " " ? 1.4 : occH(c, kind)) / 4 * 255);
     tex2[o + 3] = 255;
@@ -13723,11 +13741,11 @@ function buildTerrain(map, tiles0, f2 = {}, lazy = false) {
       if (!inside6(x, y) && ch !== "T" && ch !== "R") continue;
       if ((map.k || land) && ch === "T" && r(50) > (land ? 0.72 : 0.5) && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => raw(x + a, y + b) === "T")) continue;
       const gy = (a, b) => Math.max(HU(a, b), -0.02);
-      { const w9 = vnoise(x * 0.21, y * 0.21, 61); if (out && ch === "." && w9 > 0.6 && reg !== "snow" && reg !== "yuki" && reg !== "hono") for (let k = 0; k < (w9 > 0.7 ? 2 : 1); k++) { const px = x + r(301 + k), pz = y + r(303 + k); put("flower", px, gy(px, pz), pz, r(305 + k) * 6.28, 0.9 + r(307 + k) * 0.4, 0.9 + r(309 + k) * 0.5, 1, clamp(vnoise(x * 0.13, y * 0.13, 63) + r(311 + k) * 0.12, 0, 1)); } }
-      if (out && inside6(x, y) && (ch === "." || ch === '"' || ch === "," || ch === "T" || ch === "t") && reg !== "salt" && reg !== "suna" && reg !== "yuki" && reg !== "snow") for (let k = 0; k < (ch === "T" || ch === "t" ? 1 : 7); k++) { const px = x + (k % 3 * 0.33 + r(70 + k) * 0.36), pz = y + r(174 + k), s = 0.85 + r(278 + k) * 0.5; put(k < 3 ? "lawn" : "lawnN", px, gy(px, pz) - 0.01, pz, r(182 + k) * 6.28, s, s * (0.7 + 0.8 * vnoise(px * 0.5, pz * 0.5, 4)), 1, r(286 + k)); }
+      if (out && inside6(x, y) && (ch === "." || ch === '"') && reg !== "salt" && reg !== "suna" && reg !== "yuki" && reg !== "snow") for (let k = 0; k < 5; k++) { const px = x + (k % 3 * 0.33 + r(70 + k) * 0.36), pz = y + r(174 + k), s = 0.9 + r(278 + k) * 0.35; put(k < 2 ? "lawn" : "lawnN", px, gy(px, pz) - 0.01, pz, r(182 + k) * 6.28, s, s * 0.42, 1, r(286 + k)); }
       if (ch === "T") {
-        const px = x + 0.5 + (r(1) - 0.5) * 0.34, pz = y + 0.5 + (r(2) - 0.5) * 0.3, s = big * (0.82 + r(3) * 0.4);
+        const px = x + 0.5 + (r(1) - 0.5) * 0.16, pz = y + 0.5 + (r(2) - 0.5) * 0.14, s = big * (0.82 + r(3) * 0.4);
         put(r(4) < 0.72 ? th[0] : th[1], px, gy(px, pz), pz, r(5) * 6.28, s, s * (0.9 + r(6) * 0.25), 0.6, r(7));
+        if (land) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = raw(x + a, y + b); if (q === "T" || q === "~" || q === "^" || q === "H") continue; for (const e of [-0.25, 0.25]) { const bx = x + 0.5 + a * 0.26 + (a ? 0 : e), bz = y + 0.5 + b * 0.26 + (b ? 0 : e), v = r(90 + a * 3 + b * 5 + e * 8); put("bush", bx, gy(bx, bz), bz, v * 6.28, 0.88 + v * 0.2, 0.74 + v * 0.3, 0.3, v); } }
         if (kind === "world" && r(8) > 0.5) {
           const a = x + r(9), b = y + 0.15 + r(10) * 0.3;
           put(th[0], a, gy(a, b), b, r(11) * 6, s * 0.7, s * 0.75, 0.6, r(12));
@@ -13744,11 +13762,11 @@ function buildTerrain(map, tiles0, f2 = {}, lazy = false) {
         else if (kind === "interior") put("cupboard", x + 0.5, 0, y + 0.5, 0, 1, 1, 0, r(1));
         else put("rubble", x + 0.5, 0, y + 0.5, r(5) * 6, 1, 1, 0, r(1));
       } else if (land && ch === ",") {
-        for (let k = 0; k < 4; k++) {
-          const px = x + 0.5 + (k % 2 ? 0.24 : -0.24) + (r(30 + k) - 0.5) * 0.2, pz = y + 0.25 + (k >> 1) * 0.5 + (r(33 + k) - 0.5) * 0.1;
-          put("kusa", px, gy(px, pz), pz, (r(36 + k) - 0.5) * 0.5 + (r(38 + k) > 0.5 ? 3.14 : 0), 0.8 + r(39 + k) * 0.16, 0.84 + r(42 + k) * 0.24, 1.2, r(45 + k));
+        for (let k = 0; k < 9; k++) {
+          const px = x + 0.17 + (k % 3) * 0.33 + (r(30 + k) - 0.5) * 0.1, pz = y + 0.17 + (k / 3 | 0) * 0.33 + (r(43 + k) - 0.5) * 0.1;
+          put("kusa", px, gy(px, pz), pz, r(56 + k) * 6.28, 0.62 + r(69 + k) * 0.12, 0.74 + r(82 + k) * 0.2, 1.2, r(95 + k));
         }
-      } else if (out && (ch === "," || ch === '"' || ch === "." && r(1) > 0.86) && reg !== "salt") {
+      } else if (out && (ch === "," || ch === '"') && reg !== "salt") {
         const n = ch === "." ? 1 : land && ch === "," ? 5 : 3;
         for (let k = 0; k < n; k++) {
           const px = x + 0.1 + r(30 + k) * 0.8, pz = y + 0.1 + r(33 + k) * 0.8;
@@ -15320,13 +15338,13 @@ function dayTheme(id, kind = "land", dark = 0) {
     t.parts = "";
     t.water = { y: -0.17, speed: 1, a: [0.36, 0.66, 0.74], b: [0.16, 0.42, 0.58], foam: [1, 1, 1] };
   } else if (!cave) {
-    const d = id === "mori" ? 0.74 : 1;
-    t.sun = { d: SUN.d, c: SUN.c.map((v) => v * (id === "mori" ? 0.62 : 1)) };
+    const d = id === "mori" ? 0.95 : 1;
+    t.sun = { d: SUN.d, c: SUN.c.map((v) => v * (id === "mori" ? 0.88 : 1)) };
     t.ambU = [0.5 * d, 0.56 * d, 0.68 * d];
     t.ambD = [0.38 * d, 0.37 * d, 0.38 * d];
     t.rim = [0.22, 0.2, 0.14];
     t.water = { y: -0.17, speed: 1, a: c(18).map((v) => v * 1.12), b: c(19).map((v) => v * 1.15), foam: [1, 1, 1] };
-    t.fog = { a: id === "mori" ? 0.16 : 0.05, h: 2.6, s: 0.14, v: 0.04, c: id === "mori" ? [0.5, 0.66, 0.5] : [0.86, 0.88, 0.86] };
+    t.fog = { a: id === "mori" ? 0.08 : 0.05, h: 2.6, s: 0.14, v: 0.04, c: id === "mori" ? [0.5, 0.66, 0.5] : [0.86, 0.88, 0.86] };
     t.void = c(19);
     t.parts = id === "mori" ? "mori" : "day";
     t.sky = { a: [0.36, 0.66, 0.9], b: [0.94, 0.92, 0.8] };
@@ -15438,7 +15456,7 @@ var FieldScene = class {
     if (o.t === "prop" && !o.if) return this.propOf(r);
     if (o.t === "sign") return { id: "signpost", v: null, x, z };
     if (o.t === "stairs") return { id: o.up ? "stairs_up" : "stairs_down", v: null, x, z };
-    if (o.t === "exit" && this.F.map.kind === "interior") return { id: "door_house", v: null, x, z: r.y + 1 };
+    if (o.t === "exit" && this.F.map.kind === "interior") { const up = isWalk(this.F.tile(r.x, r.y + 1) || "#"); return { id: "demat", v: null, x, z: r.y + (up ? 0.58 : 0.42), rot: up ? Math.PI : 0 }; }
     return null;
   }
   // 出たり消えたり、形の変わる物
@@ -15795,7 +15813,14 @@ var FieldScene = class {
       this.sl = null;
     }
     let d = this.turn(I.dir());
-    if (d) this.auto = null;
+    if (d) {
+      this.auto = null;
+      // 止まっているときの軽い入力は、向きだけを変える
+      if (F2.hero.dir !== d && this.v.T - (this.walkT ?? -9) > 0.12 && this.faceT == null) { F2.hero.dir = d; h2.yaw = YAW[d]; this.faceT = this.v.T; return null; }
+      if (this.faceT != null && this.v.T - this.faceT < 0.09) { if (F2.hero.dir !== d) { F2.hero.dir = d; h2.yaw = YAW[d]; } return null; }
+      this.walkT = this.v.T;
+    } else this.faceT = null;
+    if (d) {}
     else if (this.auto) {
       if (this.auto.p.length) d = this.auto.p.shift();
       else {
@@ -15907,6 +15932,7 @@ var FieldScene = class {
     if (!this.bump || this.v.T - this.bump > 0.4) {
       this.bump = this.v.T;
       this.v.audio.se("cancel", { vol: 0.25 });
+      { const [bx, by] = DIRS[d]; this.mark = { x: F2.hero.x + bx, y: F2.hero.y + by, t: 0, no: true, wall: F2.tile(F2.hero.x + bx, F2.hero.y + by) === "v" }; }
       g.bump?.();
     }
     return false;
@@ -15944,7 +15970,7 @@ var FieldScene = class {
       const k = m.t / m.d;
       h2.x = lerp(m.x0, m.x1, k);
       h2.z = lerp(m.z0, m.z1, k);
-      h2.hop = m.jump ? Math.sin(k * Math.PI) * 0.55 : 0;
+      h2.hop = m.jump ? Math.sin(k * Math.PI) * 1.05 : 0;
       h2.st.move = damp(h2.st.move, 1, 18, use);
       h2.st.phase = (h2.st.phase + use / (Math.max(m.d, 0.1) * 2)) % 1;
       if (m.t >= m.d - 1e-6) {
@@ -17966,7 +17992,7 @@ var copy = (c) => {
   return d;
 };
 var ZOOM = [0.45, 1.5];
-var ZOOM0 = 0.72;
+var ZOOM0 = 1;
 function trim(c) {
   const n = c.width, D7 = c.getContext("2d").getImageData(0, 0, n, n).data;
   let x0 = n, y0 = n, x1 = 0, y1 = 0;
@@ -18286,7 +18312,7 @@ var UI = class {
     this.v.opt.fine = [640, 1e3, 1300][o.gfx] || 1e3;
     this.v.opt.hi = [480, 760, 1e3][o.gfx] || 760;
     if (this.v.scene) this.v.resize();
-    this.v.setZoom(o.z3 || 1);
+    this.v.setZoom(o.z4 || 1);
   }
   open(cls, onKey, o = {}) {
     const e = h("div", "layer " + cls + (o.dim ? " dim" : ""));
@@ -18547,11 +18573,11 @@ var UI = class {
     const l = Math.hypot(s.dx, s.dy) || 1, k = Math.min(1, 40 / l);
     e.firstElementChild.style.transform = `translate(${s.dx * k}px,${s.dy * k}px)`;
   }
-  toast(a, b) {
+  toast(a, b, ms = 2600) {
     const e = h("div", "toast", h("b", "", a), b ? h("span", "", b) : null);
     $("toasts").append(e);
-    setTimeout(() => e.classList.add("out"), 2600);
-    setTimeout(() => e.remove(), 3200);
+    setTimeout(() => e.classList.add("out"), ms);
+    setTimeout(() => e.remove(), ms + 600);
   }
   place(n) {
     document.querySelector(".place")?.remove();
@@ -20372,8 +20398,8 @@ function deserialize(t) {
 }
 
 // js/ui/menus.js
-var ZSTEP = [0.5, 0.6, ZOOM0, 0.85, 1, 1.25];
-var zName = (z) => `${["とても広い", "広い", "ふつう", "すこし近い", "近い", "とても近い"][ZSTEP.reduce((a, q, i) => Math.abs(q - z) < Math.abs(ZSTEP[a] - z) ? i : a, 0)]}（${Math.round(z / ZOOM0 * 100)}%）`;
+var ZSTEP = [0.65, 0.82, 1, 1.18, 1.36];
+var zName = (z) => ["とても広い", "広い", "ふつう", "近い", "とても近い"][ZSTEP.reduce((a, q, i) => Math.abs(q - z) < Math.abs(ZSTEP[a] - z) ? i : a, 0)];
 var U = UI.prototype;
 var ty = (t) => {
   const e = h("i", "ty", TYPES[t][0]);
@@ -20929,10 +20955,10 @@ U.hatchScene = async function(m) {
 U.evolveScene = async function(m, to, force) {
   const v = this.v, A7 = this.audio, N3 = nameOf(m), prev = A7.current;
   A7.bgm(null, { fade: 300 });
+  let run = false, stop = false;
   const L2 = this.open("evo", (k) => {
     if (k === "b" && !force && run) stop = true;
   }), pic = h("div", "epic"), a = await v.yori(m.id, 300), z = await v.yori(to, 300), msg = h("div", "bmsg", h("span", "", ""));
-  let run = false, stop = false;
   L2.e.append(h("div", "rays"), pic, msg, force ? null : btn("やめる", () => {
     if (run) stop = true;
   }, "sub estop"));
@@ -21141,7 +21167,7 @@ U.options = function(title2) {
     P6.x.addEventListener("click", out);
     const O = [["text", "文字の速さ", ["おそい", "ふつう", "はやい", "すぐ出る"]], ["anim", "戦いの動き", ["はやい", "じっくり見る"]], ["spd", "戦いの速さ", ["1倍", "2倍", "3倍"]], ["shift", "戦いのルール", ["かちぬき", "いれかえ"]], ["bgm", "音楽", [0, 0.35, 0.7, 1], ["なし", "小", "中", "大"]], ["se", "効果音", [0, 0.4, 0.8, 1], ["なし", "小", "中", "大"]], ["font", "文字の形", ["ドット", "まるみ"]], ["gfx", "絵の細かさ", ["軽い", "ふつう", "細かい"]], ["zoom", "歩く画面の縮尺", ZSTEP], ["mini", "小さな地図", ["なし", "あり"]], ["mz", "小さな地図の縮尺", ["ふつう", "広い", "とても広い", "近い"]], ["camp", "戦いの画角", ["ふつう", "近く", "遠く", "横から", "見下ろす", "じぶんで決めた"]], ...S8.flags.sekai ? [["wcalm", "世界：野生のヨリビ", ["会う", "会わない"]], ["wfree", "世界：買い物", ["ふつう", "無料"]], ["wcrit", "世界：味方の技の急所", ["ふつう", "かならず"]], ["wsuper", "世界：味方の技の効果", ["ふつう", "すべて効果抜群"]]] : []];
     for (const o of O) if (S8.opt[o[0]] === void 0) S8.opt[o[0]] = o[0] === "mini" ? 1 : o[0] === "zoom" ? ZOOM0 : 0;
-    const val = (o) => o[0] === "zoom" ? zName((S8.opt.z3 ??= 1)) : o[3] ? o[3][o[2].indexOf(S8.opt[o[0]])] ?? "中" : o[2][+S8.opt[o[0]]];
+    const val = (o) => o[0] === "zoom" ? zName((S8.opt.z4 ??= 1)) : o[3] ? o[3][o[2].indexOf(S8.opt[o[0]])] ?? "中" : o[2][+S8.opt[o[0]]];
     let ls;
     const li = h("div", "ilist");
     P6.body.append(li);
@@ -21150,7 +21176,7 @@ U.options = function(title2) {
       ls = this.list(li, [...O.map((o) => ({ label: o[1], sub: val(o) })), { label: "後ろをついて歩くヨリビ", sub: S8.flags.hidepal ? "なし" : "あり" }, { label: "記録を書き出す", sub: "" }, ...window.__top ? [{ label: "ゲームをえらぶ画面へ", sub: "" }] : []], { sel: i, onPick: async (j2) => {
         if (j2 < O.length) {
           const o = O[j2], n = o[2].length;
-          if (o[0] === "zoom") S8.opt.z3 = ZSTEP.find((q) => q > S8.opt.z3 + 0.01) ?? ZSTEP[0];
+          if (o[0] === "zoom") S8.opt.z4 = ZSTEP.find((q) => q > S8.opt.z4 + 0.01) ?? ZSTEP[0];
           else if (o[3]) S8.opt[o[0]] = o[2][(Math.max(0, o[2].indexOf(S8.opt[o[0]])) + 1) % n];
           else S8.opt[o[0]] = (+S8.opt[o[0]] + 1) % n;
           if (o[0] === "camp") {
@@ -22189,45 +22215,20 @@ var Input = class {
       this.stick = null;
       this.onStick?.(null);
     });
-    const fingers = this.fingers = /* @__PURE__ */ new Map(), gap = () => {
-      const [a, b] = [...fingers.values()];
-      return Math.max(24, Math.hypot(a.x - b.x, a.y - b.y));
-    };
-    let pinch = 0;
+    // 2本目の指がふれても、移動を続ける
     canvas.addEventListener("pointerdown", (e) => {
       this.onAny?.();
       if (e.pointerType === "touch") this.setTouch(true);
-      if (e.pointerType === "touch") {
-        fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        if (fingers.size === 2 && !this.layers.length) {
-          pinch = gap();
-          this.stick = null;
-          this.onStick?.(null);
-          this.onPinch?.(null);
-          canvas.setPointerCapture?.(e.pointerId);
-          return;
-        }
-        if (fingers.size > 2) return;
-      }
+      if (this.stick || e.button > 0) return;
       if (this.layers.length) return;
       canvas.setPointerCapture?.(e.pointerId);
-      this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), d: null, on: false, dx: 0, dy: 0, look: this.lookOk?.() && (e.pointerType !== "touch" || e.clientX > innerWidth * 0.55) };
+      this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), d: null, on: false, dx: 0, dy: 0, touch: e.pointerType === "touch" };
     });
     canvas.addEventListener("pointermove", (e) => {
-      const fg = fingers.get(e.pointerId);
-      if (fg) {
-        fg.x = e.clientX;
-        fg.y = e.clientY;
-        if (pinch && fingers.size >= 2) {
-          this.onPinch?.(gap() / pinch);
-          return;
-        }
-      }
       const s = this.stick;
       if (!s || s.id !== e.pointerId) return;
       const dx = e.clientX - s.x, dy = e.clientY - s.y, l = Math.hypot(dx, dy), ax = Math.abs(dx), ay = Math.abs(dy);
-      if (l > 14 || s.look && l > 6) s.on = true;
-      if (s.look) { if (s.on) { this.onLook?.(dx, dy); s.x = e.clientX; s.y = e.clientY; } return; }
+      if (l > 14) s.on = true;
       if (s.on && l > 9) {
         const want = ax > ay ? dx > 0 ? "e" : "w" : dy > 0 ? "s" : "n", hor = s.d === "e" || s.d === "w", keep4 = s.d && (hor ? ax > ay * 0.72 && dx > 0 === (s.d === "e") : ay > ax * 0.72 && dy > 0 === (s.d === "s"));
         if (!keep4) s.d = want;
@@ -22241,13 +22242,11 @@ var Input = class {
       this.onStick?.(s);
     });
     const up = (e) => {
-      fingers.delete(e.pointerId);
-      if (fingers.size < 2) pinch = 0;
       const s = this.stick;
       if (!s || s.id !== e.pointerId) return;
       this.stick = null;
       this.onStick?.(null);
-      if (!s.on && performance.now() - s.t < 420 && e.type === "pointerup") this.onTap?.(e.clientX / innerWidth, e.clientY / innerHeight);
+      if (!s.on && performance.now() - s.t < 420 && e.type === "pointerup") this.onTap?.(e.clientX / innerWidth, e.clientY / innerHeight, s.touch);
     };
     canvas.addEventListener("pointerup", up);
     canvas.addEventListener("pointercancel", up);
@@ -26518,29 +26517,28 @@ async function start2() {
     if (document.hidden) game.auto();
   });
   addEventListener("pagehide", () => game.auto());
-  input.lookOk = () => view.scene === view.field && !ui.modal; input.onLook = (dx, dy) => view.field.look3(dx, dy); addEventListener("keydown", (e) => { if (input.lookOk() && !/INPUT|TEXTAREA/.test(e.target.tagName) && (e.code === "KeyQ" || e.code === "KeyE")) view.field.look3(e.code === "KeyQ" ? -46 : 46, 0); });
-  input.onTap = (x, y) => {
-    if (view.scene === view.field) view.field.tap(x, y);
+  let helped = false; const turnOk = () => view.scene === view.field && !ui.modal && !game.busy && game.state; addEventListener("keydown", (e) => { if (!e.repeat && turnOk() && !/INPUT|TEXTAREA/.test(e.target.tagName) && (e.code === "KeyQ" || e.code === "KeyE")) view.field.rot(e.code === "KeyQ" ? 1 : -1); });
+  input.onTap = (x, y, touch) => {
+    if (view.scene === view.field) view.field.tap(x, y, touch);
   };
   {
     const tag = document.createElement("div");
     tag.id = "ztag";
     tag.className = "off";
     document.body.append(tag);
-    let z0 = 1, off = 0;
+    let off = 0;
     const can = () => view.scene === view.field && !ui.modal && game.state, set = (z) => {
       const o = game.state.opt;
-      o.z3 = view.setZoom(z);
-      tag.textContent = `近さ ${Math.round(o.z3 * 100)}%`;
+      o.z4 = view.setZoom(z);
+      tag.textContent = `視点：${zName(o.z4)}`;
       tag.classList.remove("off");
       clearTimeout(off);
       off = setTimeout(() => tag.classList.add("off"), 900);
     };
-    input.onPinch = (k) => {
-      if (!can()) return;
-      if (k === null) z0 = view.zoom;
-      else set(z0 * k);
-    };
+    // 視点ボタン：押すと近さが3段、左右になぞると90度ずつ向きが変わる
+    { const b = $2("btnV"); let s = null; b.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); s = { x: e.clientX, id: e.pointerId, done: false }; b.setPointerCapture?.(e.pointerId); });
+      b.addEventListener("pointermove", (e) => { if (!s || s.id !== e.pointerId || s.done) return; const d = e.clientX - s.x; if (Math.abs(d) > 24) { s.done = true; if (turnOk()) view.field.rot(d > 0 ? 1 : -1); } });
+      const end = (e) => { if (s && !s.done && e.type === "pointerup" && can()) set(view.zoom > 1.1 ? 0.82 : view.zoom > 0.9 ? 1.18 : 1); s = null; }; b.addEventListener("pointerup", end); b.addEventListener("pointercancel", end); }
     canvas.addEventListener("wheel", (e) => {
       if (!can()) return;
       e.preventDefault();
@@ -26631,7 +26629,13 @@ async function start2() {
   await Promise.race([document.fonts?.load?.("16px DotGothic16") || 0, new Promise((r) => setTimeout(r, 2500))]).catch(() => {
   });
   const show = (v) => {
-    for (const id of ["btnMenu", "btnA", "btnR"]) $2(id).hidden = !v;
+    for (const id of ["btnMenu", "btnA", "btnR", "btnV"]) $2(id).hidden = !v;
+    if (v && !helped) {
+      helped = true;
+      // はじめて歩けるようになったときに、操作を一度だけ出す
+      const id = setInterval(() => { if (!turnOk() || !view.field.sc) return; clearInterval(id); try { if (game.noSave || localStorage.getItem("yoribi3d.help")) return; localStorage.setItem("yoribi3d.help", "1"); } catch { return; }
+        const t = document.body.classList.contains("touch") || matchMedia("(pointer: coarse)").matches; ui.toast(t ? "歩く：画面のどこでも指をすべらせる" : "歩く：矢印キー、または行き先をクリック", t ? "視点：右上のボタン。押すと近さ、左右になぞると向き" : "視点：Q・Eキーで向き、ホイールで近さ", 9000); }, 400);
+    }
   };
   if (Q.has("jump")) {
     const S8 = newGame({ name: "アオイ", look: Q.get("look") || "a" });
