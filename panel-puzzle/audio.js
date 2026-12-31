@@ -37,6 +37,11 @@
     land: t => tone(45, t, .07, 'sine', .4, sfx, 38),
     pop: (t, n, k) => { const i = Math.min(n, 14) + (k - 1) * 2; tone(67 + scale[i % 5] + 12 * Math.floor(i / 5), t, .13, 'square', .13, sfx); },
     match: (t, n, k) => { tone(60 + k * 2, t, .16, 'triangle', .4, sfx); if (n > 3 || k > 1) [0, 4, 7, 12].forEach((d, i) => tone(64 + k * 2 + d, t + i * .055, .2, 'triangle', .3, sfx)); },
+    thud: (t, n) => { tone(38, t, .28, 'sine', .9, sfx, 26); hiss(t, .16, Math.min(.5, .15 + n * .02), 400, sfx); },
+    move: t => tone(84, t, .025, 'triangle', .12, sfx),
+    count: t => tone(69, t, .12, 'square', .14, sfx),
+    go: t => tone(81, t, .3, 'square', .14, sfx),
+    win: t => [60, 64, 67, 72, 76, 79].forEach((m, i) => tone(m, t + i * .1, .3, 'triangle', .4, sfx)),
     level: t => [72, 76, 79, 84].forEach((m, i) => tone(m, t + i * .08, .16, 'square', .12, sfx)),
     over: t => [64, 60, 57, 52].forEach((m, i) => tone(m, t + i * .2, .35, 'triangle', .4, sfx)),
     ui: t => tone(79, t, .06, 'triangle', .3, sfx)
