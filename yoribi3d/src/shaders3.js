@@ -20,7 +20,8 @@ void main(){
  if(uHole.z>0.){vec2 e=abs(b.xz-uHole.xy)-uHole.zw;float m=uGrass>.5?0.:.75;if(e.x<m&&e.y<(uGrass>.5&&b.z>uHole.y?1.05:m)||(uGrass<.5&&e.x<m&&b.z>uHole.y&&e.y<3.4))w=vec3(0.,-99.,0.);}
  vL=aP;vU=aU;vAO=max(aN.w,0.);vN=n;vTop=iB.w;
  vec3 col=aC.rgb;
- if(aU.x<-3.5){if(aU.x>-4.5){float q=fract(iB.w*5.3);col*=q<.3?vec3(.96,.93,.88):q<.52?vec3(.93,.3,.12):q<.74?vec3(.55,.42,.88):q<.88?vec3(.95,.74,.18):vec3(.93,.5,.62);}}
+ if(aU.x<-5.5)col=mix(uPal[0]*vec3(.2,.3,.27),uPal[1]*vec3(.5,.8,.5),aU.y*(.5+.6*aC.g))*(.85+.3*vn(b.xz*.9));
+ else if(aU.x<-3.5){if(aU.x>-4.5){float q=fract(iB.w*5.3);col*=q<.3?vec3(.96,.93,.88):q<.52?vec3(.93,.3,.12):q<.74?vec3(.55,.42,.88):q<.88?vec3(.95,.74,.18):vec3(.93,.5,.62);}}
  else if(aU.x<-2.5){vec3 g0=uPal[0]*vec3(.36,.36,.3),g1=mix(uPal[1]*vec3(.98,.92,.72),uPal[1],step(.8,uPal[1].b));float dr=smoothstep(.5,.62,aC.r);col=mix(mix(g0,g1,aU.y*(.55+.6*aC.g)),vec3(.66,.58,.34),dr*.55)*(.78+.5*vn(b.xz*.6));}
  vC=vec4(col*(1.+(iB.w-.5)*.26),fx);
  if(aU.x<-2.5)vC.rgb*=.9+.34*gu*aU.y;vNear=uGrass>.5?9.:distance(w,uCamP);
@@ -47,7 +48,7 @@ void main(){vW=aP;vG=aP+uOff;vN=aN.xyz;vAO=max(aN.w,0.);vM=aC.x*255.;gl_Position
 function terr3(src) {
   // もとの塗り分けは、書きかえていない素材のために残す
   const a = src.indexOf("void main(){"), b = src.indexOf(" if(t==1||t==2||t==6||t==21){ // 草"), e = src.indexOf(" if((t==30||t==33");
-  const head = src.slice(0, a).replace("flat in float vM;", "flat in float vM;in vec3 vG;uniform vec4 uHole;uniform vec4 uClip;"), old = src.slice(b, e);
+  const head = src.slice(0, a).replace("flat in float vM;", "flat in float vM;in vec3 vG;uniform float uDim;uniform vec4 uHole;uniform vec4 uClip;"), old = src.slice(b, e);
   return head.replace('t==4||t==5','t==5') + `
 float f5(vec2 p){float a=0.,w=.516;for(int i=0;i<4;i++){a+=vn(p)*w;p=p*2.03+17.1;w*=.5;}return a;}
 float NR=1.;float GL=0.,MT=0.;
@@ -59,8 +60,8 @@ vec4 S(int t,vec2 p,vec3 n){
  float a=f5(p*.55),b=f5(p*3.1+4.),d=vn(p*31.),e=vn(p*73.);
  if(t==40){float q=f5(p*.9),z=f5(p*3.7);vec3 g=mix(uPal[0]*vec3(.2,.24,.18),uPal[1]*vec3(.42,.5,.34),q*.55+z*.45);return vec4(g*(.7+.5*d),z);}
  if(t==1||t==2||t==6){vec3 g=mix(uPal[0]*vec3(.4,.38,.32),uPal[1]*vec3(.55,.52,.4),smoothstep(.3,.62,a*.6+b*.45));float sn=step(.8,uPal[1].b);g=mix(g,uPal[1]*(.72+.16*b),sn);
-  g=mix(g,uPal[3]*vec3(.62,.58,.5),smoothstep(.56,.72,f5(p*1.2+9.))*.6*(1.-sn));g*=.72+.42*d*(.5+e);return vec4(g,.45+.3*b+.25*d);}
- if(t==3){vec3 c=mix(uPal[3]*vec3(.8,.76,.7),uPal[4]*vec3(.88,.85,.8),smoothstep(.3,.66,a*.5+b*.55));float h=.35+.4*b+.12*d;
+  g=mix(g,uPal[3]*vec3(.62,.58,.5),smoothstep(.6,.76,f5(p*1.2+9.))*.16*(1.-sn));g*=.72+.42*d*(.5+e);return vec4(g,.45+.3*b+.25*d);}
+ if(t==3){vec3 c=mix(uPal[3]*vec3(.8,.76,.7),uPal[4]*vec3(.88,.85,.8),.62+.38*smoothstep(.3,.66,a*.5+b*.55));float h=.35+.4*b+.12*d;
   vec2 v=vor(p*6.3);float s=h21(floor(p*2.1)+2.),k=smoothstep(.34,.18,v.x)*step(.66,vn(p*2.7+8.));c=mix(c,mix(uPal[7],uPal[8],s)*vec3(.8,.74,.66)*(.72+.35*e),k*.7);h+=k*.3;
   float g1=.5,g2=.5,g3=.5;if(NR>.0){g1=mix(.5,f5(p*17.),NR);g2=mix(.5,vn(p*140.),NR);g3=mix(.5,vn(p*260.),NR);}c*=(.8+.3*d*(.6+.6*e))*(.72+.5*g1)*(.86+.18*g2+.1*g3);h+=.32*g1+.1*g2;c*=1.-.22*smoothstep(.45,.3,b);return vec4(c,h);}
  if(t==4||t==20){vec2 v=vor(p*2.5+vec2(f5(p*2.)*.2));float j=smoothstep(.03,.13,v.y);float id=h21(floor(p*1.75*3.)*0.+vec2(floor(v.x*0.)));vec2 g=floor(p*1.75+.5);
@@ -72,7 +73,7 @@ vec4 S(int t,vec2 p,vec3 n){
  if(t==7||t==12){float r=sin(p.y*15.+p.x*3.+f5(p*1.1)*9.)*.5+.5;vec3 c=mix(uPal[5]*vec3(.74,.68,.58),uPal[6]*vec3(.78,.73,.65),smoothstep(.25,.7,a));c*=.82+.12*r+.18*d*e;vec2 v=vor(p*9.);c=mix(c,c*vec3(1.12,1.05,.95)*h21(floor(p*9.))+.08,smoothstep(.15,.08,v.x)*.6*step(.6,vn(p*3.)));float g2=.5,g3=.5;if(NR>.0){g2=mix(.5,vn(p*150.),NR);g3=mix(.5,vn(p*290.),NR);}c*=.86+.16*g2+.12*g3;return vec4(c,.3+.24*r+.1*d+.07*g2);}
  if(t==8){float h=f5(p*1.4);vec3 c=mix(uPal[5],uPal[6],.4+.6*h)*vec3(.8,.83,.87);c*=.93+.09*d;if(e>.93&&d>.6)GL=.06;return vec4(c,h*.8+.08*d);}
  if(t==10){vec3 c=mix(uPal[3]*.42,uPal[0]*.45,smoothstep(.4,.62,a));float w=smoothstep(.46,.38,b);c=mix(c*(.7+.5*d),uPal[18]*.2,w);MT=mix(.05,.25,w);return vec4(c,mix(.4+.4*b,.3,w));}
- if(t==14||t==15){vec3 c=mix(uPal[15],uPal[16],smoothstep(.25,.7,a*.6+b*.4))*.92;float cr=smoothstep(0.,.05,abs(f5(p*1.3+5.)-.47));c*=mix(.45,1.,cr)*(.7+.36*d+.15*e);float h=cr*.5+.4*b;
+ if(t==14||t==15){vec3 c=mix(uPal[15],uPal[16],smoothstep(.25,.7,a*.6+b*.4))*.92;float cr=smoothstep(0.,.05,abs(f5(p*1.3+5.)-.47));c*=mix(.8,1.,cr)*(.8+.28*d+.1*e);float h=cr*.2+.4*b;
   if(t==15){vec2 v=vor(p*4.6);float k=smoothstep(.36,.2,v.x)*step(.4,vn(p*2.+3.));c=mix(c,mix(uPal[11],uPal[12],d)*.95,k);h+=k*.4;}return vec4(c,h);}
  if(t==16||t==17){vec2 i=floor(p),f=fract(p);float s=h21(i),ed=min(min(f.x,f.y),min(1.-f.x,1.-f.y)),j=smoothstep(.012,.05,ed);vec3 c=mix(uPal[15],uPal[16],.25+s*.45);float v=abs(f5(p*1.7+s*20.)-.5);c*=.8+.24*b;c=mix(c*1.16,c,smoothstep(0.,.05,v));c*=mix(.36,1.,j);MT=.2;float h=j;
   if(t==17){float q=smoothstep(0.,.035,abs(f5(p*2.1)-.5));c*=mix(.4,1.,q);h*=.5+.5*q;MT=.05;}return vec4(c,h*.8+.06*d);}
@@ -91,9 +92,10 @@ void main(){
  if(uClip.z>0.){vec2 h=abs(vG.xz-uClip.xy)-uClip.zw;if(max(h.x,h.y)>0.)discard;}
  vec3 n=normalize(vN);vec2 p=vW.xz;vec4 s;NR=clamp(1.3-length(fwidth(vG))*28.,0.,1.);float bk=.055;
  if(vM>.5){int t=int(vM+.5);vec2 uv;
-  if(t==13||t==30){ // 岩肌：三方向から貼る
+  if(t==13||t==30||t==41){ // 岩肌：三方向から貼る
    vec3 w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;vec3 q=vW*vec3(1.,1.6,1.);float h=f5(q.zy*1.7)*w.x+f5(q.xz*1.7)*w.y+f5(q.xy*1.7)*w.z,g=f5(q.zy*7.)*w.x+f5(q.xz*7.)*w.y+f5(q.xy*7.)*w.z;
    float st=sin(vW.y*13.+h*11.)*.5+.5;vec3 c=mix(uPal[11],uPal[12],smoothstep(.25,.72,h*.6+st*.22+g*.25))*vec3(.94,.91,.87);c*=.58+.72*g;float cr=smoothstep(0.,.06,abs(h-.5));c*=mix(.62,1.,cr);
+   if(t==41){vec2 v=vor(vec2((vW.x+vW.z)*3.1,vW.y*4.2));float k=smoothstep(.42,.3,v.x);c=mix(vec3(.45,.33,.22),vec3(.68,.54,.38),smoothstep(.25,.75,g*.7+h*.3))*(.66+.5*g);c=mix(c,vec3(.66,.63,.57)*(.7+.45*g),k*.85);h+=k*.5;}
    if(t==13){float top=smoothstep(.62,.86,n.y+g*.2-.1);c=mix(c,mix(uPal[0]*.5,uPal[1]*.66,g),top*(1.-step(.5,uPal[22].r)));if(uPal[22].r>.5)c=mix(c,uPal[23],smoothstep(.45,.7,n.y+g*.3-.1));}
    s=vec4(c,h*.9+g*.7+cr*.2);bk=.1;}
   else if(abs(n.y)<.5&&(s=wallS(t,n,uv)).r>=0.)bk=.03;
@@ -108,9 +110,10 @@ void main(){
    for(int k=0;k<4;k++)for(int j=0;j<k;j++)if(T[k]==T[j]||(T[k]<3&&T[j]<3)){W[j]+=W[k];W[k]=0.;break;}
    float sum=0.;s=vec4(0.);for(int k=0;k<4;k++)if(W[k]>.02){vec4 z=S(T[k],p,n);float w=pow(W[k]*(.35+z.w),3.);s+=z*w;sum+=w;}s/=max(sum,1e-6);}
  }
+ { int wt=int(vM+.5);if(wt==30||wt==33||wt==34||wt==35)s.rgb*=mix(.92,.3,smoothstep(.45,.85,n.y)*smoothstep(.35,.9,vW.y)); }
  // 高さから法線を起こす。遠くでは弱める
  vec3 dx=dFdx(vG),dy=dFdy(vG);float px=length(dx)+length(dy);float hx=dFdx(s.w)*bk,hy=dFdy(s.w)*bk;vec3 r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);vec3 g=sign(det)*(hx*r1+hy*r2);n=normalize(mix(n,normalize(abs(det)*n-g+n*1e-9),clamp(1.25-px*9.,0.,1.)));
- vec3 c=s.rgb*mix(.4,1.,vAO);if(uClip.z>0.)c*=1.02;
+ vec3 c=s.rgb*mix(.4,1.,vAO)*uDim;
  o0=vec4(c,GL);o1=vec4(n*.5+.5,MT);
 }`.replace("#define SMOOTH\n", "");
 }

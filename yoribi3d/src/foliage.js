@@ -82,7 +82,7 @@ var FOL = (() => {
     const m = new B(), R = rnd(o.seed), n = [o.n, o.n * .55 | 0, o.n * .3 | 0][lod], S = [4, 3, 2][lod], fat = [1, 1.5, 2.4][lod];
     for (let b = 0; b < n; b++) {
       const a = R() * 6.283, r = Math.sqrt(R()) * o.r, h = o.h * (.55 + R() * .6), ln = h * (.18 + R() * .55), w = o.w * fat * (.7 + R() * .6), bx = Math.cos(a) * r, bz = Math.sin(a) * r, f = a + (R() - .5) * 2.4, lx = Math.cos(f), lz = Math.sin(f), tone = R(), base = m.v.length / 3;
-      for (let q = 0; q <= S; q++) { const t = q / S, ww = w * (1 - t * t * .96), y = h * (t - .18 * t * t * (ln / h)); for (const sd of [-1, 1]) m.vert([bx + lx * ln * t * t - lz * ww * sd, y, bz + lz * ln * t * t + lx * ww * sd], [lx * .35 * t - lz * sd * .3, 1, lz * .35 * t + lx * sd * .3], .3 + .7 * t, mixc(o.lo, tone > .9 ? o.dry : o.hi, t * .75 + tone * .25), t * t, -3, t); }
+      for (let q = 0; q <= S; q++) { const t = q / S, ww = w * (1 - t * t * .96), y = h * (t - .18 * t * t * (ln / h)); for (const sd of [-1, 1]) m.vert([bx + lx * ln * t * t - lz * ww * sd, y, bz + lz * ln * t * t + lx * ww * sd], [lx * .35 * t - lz * sd * .3, 1, lz * .35 * t + lx * sd * .3], .3 + .7 * t, mixc(o.lo, tone > .9 ? o.dry : o.hi, t * .75 + tone * .25), t * t, o.u || -3, t); }
       for (let q = 0; q < S; q++) { const k = base + q * 2; m.i.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
     }
     return m.out(o.h, o.r + .15);
@@ -112,7 +112,8 @@ var FOL = (() => {
     grass: (l) => tuft(l, { seed: 9, n: 64, r: .5, h: .34, w: .012, lo: G0, hi: G1, dry: DRY }),
     lawn: (l) => tuft(l, { seed: 19, n: 42, r: .46, h: .31, w: .0125, lo: G0, hi: G1, dry: DRY }),
     lawnN: (l) => tuft(l, { seed: 23, n: 46, r: .48, h: .29, w: .0105, lo: G0, hi: G1, dry: DRY }),
-    kusa: (l) => tuft(l, { seed: 13, n: 60, r: .36, h: .78, w: .015, lo: [.05, .11, .025], hi: [.31, .47, .11], dry: DRY }),
+    kusa: (l) => tuft(l, { u: -6, seed: 13, n: 26, r: .2, h: .86, w: .034, lo: [.05, .11, .025], hi: [.31, .47, .11], dry: [.31, .47, .11] }),
+    ledge: (l) => tuft(l, { seed: 37, n: 18, r: .22, h: .3, w: .02, lo: G0, hi: G1, dry: DRY }),
     flower: (l) => bloom(l, { seed: 7 }),
     reed: (l) => cross(l, { seed: 8, h: .85, r: .28, hi: [.55, .6, .28], cell: 5 })
   };
