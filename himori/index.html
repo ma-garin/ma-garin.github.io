@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ゲームをえらぶ</title>
-<meta name="description" content="ブラウザで遊べるゲーム：灯守と夜のくじら、ハコニワロボ、ヨリビ、ヨリビ 3D、パネルパズル">
+<meta name="description" content="ブラウザで遊べるゲーム：灯守と夜のくじら、ハコニワロボ、ヨリビ、ヨリビ 3D、パネルパズル、バグ退治で合格">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="ゲーム"><meta name="theme-color" content="#10161c">
 <style>
@@ -18,9 +18,10 @@ img{display:block;width:100%;height:auto;aspect-ratio:2.05;object-fit:cover;obje
 <a href="torou/" data-save="torou.save"><img src="card-torou.webp?2" alt="" width="960" height="540"><div class="t"><b>ヨリビ</b><p>灯に寄ってくる生きもの「ヨリビ」を招き、育て、旅をする</p><span class="go">はじめる</span></div></a>
 <a href="../yoribi3d/" data-save="yoribi3d.save"><img src="card-yoribi3d.webp" alt="" width="960" height="540"><div class="t"><b>ヨリビ 3D</b><p>草原や海辺を、主人公の後ろから見て歩く3Dの旅</p><span class="go">はじめる</span></div></a>
 <a href="../panel-puzzle/" data-save="panel-puzzle.game"><img src="../panel-puzzle/card.webp" alt="" width="960" height="540"><div class="t"><b>パネルパズル（仮）</b><p>隣どうしを入れ替え、3枚以上そろえて消すパズル</p><span class="go">はじめる</span></div></a>
+<a href="../jstqb-al/" data-save="jstqb-al.save"><img src="../jstqb-al/card.webp" alt="" width="960" height="540"><div class="t"><b>バグ退治で合格（仮）</b><p>ALTA・ALTMを、動画と実習とバトルで学ぶ</p><span class="go">はじめる</span></div></a>
 </main><script>for(const e of document.querySelectorAll('[data-save]'))try{if(localStorage.getItem(e.dataset.save))e.querySelector('.go').textContent='つづきを遊ぶ'}catch{}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script><script>(()=>{ // 更新のボタン：題の画面にはいつも、遊んでいる間は新しい版があるときだけ手帳に出す。版は ver.json（公開のたびに変わる）
-const K={"title": "", "menu": "", "pos": "right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))", "get": ["./", "kujira/", "torou/", "hakoniwa/", "../yoribi3d/"], "keep": [["./", "iriguchi-"], ["kujira/", "himori-"], ["torou/", "torou-"], ["../yoribi3d/", "yoribi3d-"]]},V='f86db1db962e',T='12/31 23:34';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
+const K={"title": "", "menu": "", "pos": "right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))", "get": ["./", "kujira/", "torou/", "hakoniwa/", "../yoribi3d/"], "keep": [["./", "iriguchi-"], ["kujira/", "himori-"], ["torou/", "torou-"], ["../yoribi3d/", "yoribi3d-"]]},V='8053700d9c8f',T='12/31 23:54';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
 const st=document.createElement('style');st.textContent='#upd{position:fixed;'+K.pos+';z-index:60;padding:7px 14px;min-height:36px;white-space:nowrap;max-width:94vw;border:1px solid rgba(255,255,255,.4);border-radius:99px;background:rgba(12,20,30,.82);color:#f4efe4;font:600 13px/1.4 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;touch-action:manipulation;cursor:pointer}#upd[hidden]{display:none}#upd.nw{background:#ffd27a;color:#2a1c04;border-color:#ffd27a}';document.head.append(st);
 const say=(t)=>{b.textContent=t},rest=()=>{b.classList.toggle('nw',!!nw);say(nw?'新しい版に更新':'更新を確認')};
 const get=async()=>{const r=await fetch('ver.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r.json()};
