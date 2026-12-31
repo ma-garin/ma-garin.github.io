@@ -12868,7 +12868,7 @@ var FOL = (() => {
   const basis = (R, up) => { let a = dir(R), b = dir(R); const l = Math.hypot(...a); a = a.map((x) => x / l); let d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; b = b.map((x, i) => x - a[i] * d); const m = Math.hypot(...b) || 1; b = b.map((x) => x / m); if (up && b[1] < 0) b = b.map((x) => -x); return [a, b]; };
   const mixc = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
   function broad(lod, o) {
-    const m = new B(), R = rnd(o.seed), H = o.h, bark = o.bark, n = [300, 96, 34][lod], sz = [.2, .33, .52][lod] * o.k, seg = [8, 5, 3][lod];
+    const m = new B(), R = rnd(o.seed), H = o.h, bark = o.bark, n = [560, 190, 60][lod], sz = [.155, .25, .42][lod] * o.k, seg = [8, 5, 3][lod];
     const lean = (R() - .5) * .2, top = [lean, H * .62, (R() - .5) * .16];
     m.tube([[0, -.15, 0], [lean * .1, H * .16, 0], [lean * .5, H * .36, 0], top], .085 * o.k, .04 * o.k, bark, seg);
     const blobs = []; for (let i = 0; i < 9; i++) { const a = i / 8 * 6.283 + R() * .6, r = i === 8 ? 0 : .42 * o.k * (.75 + R() * .4), y = H * (i === 8 ? .86 : .52 + R() * .25); blobs.push([Math.cos(a) * r + top[0], y, Math.sin(a) * r + top[2], (.33 + R() * .1) * o.k]); if (lod < 2 && i < 6) m.tube([[lean * .4, H * (.3 + i * .035), 0], [Math.cos(a) * r * .5, H * .5, Math.sin(a) * r * .5], [Math.cos(a) * r, y, Math.sin(a) * r]], .032 * o.k, .009, bark, lod ? 3 : 5); }
@@ -12890,7 +12890,7 @@ var FOL = (() => {
     return m.out(H * 1.05, .65 * o.k);
   }
   function shrub(lod, o) {
-    const m = new B(), R = rnd(o.seed), n = [70, 30, 14][lod], sz = [.13, .19, .28][lod];
+    const m = new B(), R = rnd(o.seed), n = [190, 80, 26][lod], sz = [.095, .14, .24][lod];
     for (let i = 0; i < n; i++) { const d = dir(R); d[1] = Math.abs(d[1]); const q = .7 + R() * .3, p = [d[0] * .33 * q, .07 + d[1] * .36 * q, d[2] * .33 * q], [ax, ay] = basis(R), s = sz * (.8 + R() * .4); m.card(p, ax.map((x) => x * s), ay.map((x) => x * s), [d[0], d[1] + .4, d[2]], .25 + .75 * d[1] * q, mixc(o.lo, o.hi, clamp(d[1] * .7 + R() * .4, 0, 1)), .25 * d[1], 2); }
     return m.out(.55, .45);
   }
@@ -12904,20 +12904,33 @@ var FOL = (() => {
     }
     return m.out(o.h, o.r + .15);
   }
+  // 花：茎と、一枚ずつ反った花びら
+  function bloom(lod, o) {
+    const m = new B(), R = rnd(o.seed), n = [11, 8, 5][lod], big = [1, 1.25, 1.8][lod];
+    const tri = (a, b, c, nn, ao, col, fx, u) => { const i = m.vert(a, nn, ao, col, fx, u, 1); m.vert(b, nn, ao, col, fx, u, 1); m.vert(c, nn, ao, col, fx, u, 1); m.i.push(i, i + 1, i + 2); };
+    for (let k = 0; k < n; k++) {
+      const a = R() * 6.283, r = Math.sqrt(R()) * .42, x = Math.cos(a) * r, z = Math.sin(a) * r, h = .22 + R() * .2, lx = (R() - .5) * .1, lz = (R() - .5) * .1, X = x + lx, Z = z + lz, s = (.034 + R() * .018) * big, tx = (R() - .5) * .7, tz = (R() - .5) * .7 + .25;
+      tri([x - .005, 0, z], [x + .005, 0, z], [X, h, Z], [0, 1, .3], .7, [.2, .34, .1], .7, -5); if (!lod) for (const q of [-1, 1]) tri([x, h * .2, z], [x + q * .05, h * .45, z + .02], [x + q * .012, h * .42, z], [q * .3, 1, 0], .7, [.19, .33, .1], .4, -5);
+      const P = lod ? 5 : 7; for (let p = 0; p < P; p++) { const b = p / P * 6.283 + k, c = Math.cos(b), d = Math.sin(b), y = (u, v) => h + u * tx + v * tz, w = .5, pt = (rr, e, up) => { const px = Math.cos(b + e) * rr * s, pz = Math.sin(b + e) * rr * s; return [X + px, y(px, pz) + up * s, Z + pz]; }, sh = .86 + R() * .14; tri([X, h, Z], pt(.85, -w * .8, .16), pt(1.2, 0, .3), [c * .3 - tx, 1, d * .3 - tz], 1, [sh, sh, sh], .75, -4); tri([X, h, Z], pt(1.2, 0, .3), pt(.85, w * .8, .16), [c * .3 - tx, 1, d * .3 - tz], 1, [sh * .94, sh * .94, sh * .94], .75, -4); }
+      for (let p = 0; p < 4; p++) { const b = p * 1.571, e = b + 1.571; tri([X, h + .3 * s, Z], [X + Math.cos(b) * s * .32, h + .1 * s, Z + Math.sin(b) * s * .32], [X + Math.cos(e) * s * .32, h + .1 * s, Z + Math.sin(e) * s * .32], [0, 1, 0], 1, [.93, .68, .16], .75, -5); }
+    }
+    return m.out(.5, .5);
+  }
   function cross(lod, o) { const m = new B(), R = rnd(o.seed), n = lod ? 2 : 3; for (let i = 0; i < n; i++) { const a = i / n * 3.1416 + R() * .3; m.card([(R() - .5) * .1, o.h * .5, (R() - .5) * .1], [Math.cos(a) * o.r, 0, Math.sin(a) * o.r], [0, o.h * .5, 0], [0, 1, .2], .9, o.hi, .45, o.cell); } return m.out(o.h, o.r); }
   const G0 = [.085, .15, .035], G1 = [.36, .5, .13], DRY = [.62, .55, .27];
   const DEF = {
-    tree: (l) => broad(l, { seed: 11, h: 2.35, k: 1.12, bark: [.3, .23, .17], lo: [.13, .18, .085], hi: [.36, .44, .2], cell: 0 }),
-    tree2: (l) => broad(l, { seed: 29, h: 2.75, k: 1.06, bark: [.36, .3, .25], lo: [.12, .18, .1], hi: [.31, .4, .2], cell: 0 }),
-    aki: (l) => broad(l, { seed: 11, h: 2.35, k: 1.12, bark: [.3, .22, .16], lo: [.3, .09, .03], hi: [.88, .42, .08], cell: 0 }),
-    aki2: (l) => broad(l, { seed: 29, h: 2.7, k: 1.06, bark: [.3, .22, .16], lo: [.42, .22, .04], hi: [.92, .64, .13], cell: 0 }),
-    pine: (l) => conifer(l, { seed: 5, h: 3, k: 1.15, bark: [.27, .19, .14], lo: [.09, .15, .1], hi: [.22, .32, .19] }),
-    snowpine: (l) => conifer(l, { seed: 5, h: 2.9, k: 1.15, bark: [.27, .21, .17], lo: [.07, .13, .1], hi: [.2, .32, .22], snow: 1 }),
+    tree: (l) => broad(l, { seed: 11, h: 3.3, k: 1.5, bark: [.3, .23, .17], lo: [.1, .19, .07], hi: [.31, .43, .19], cell: 0 }),
+    tree2: (l) => broad(l, { seed: 29, h: 3.9, k: 1.42, bark: [.36, .3, .25], lo: [.1, .19, .09], hi: [.27, .39, .2], cell: 0 }),
+    aki: (l) => broad(l, { seed: 11, h: 3.3, k: 1.5, bark: [.3, .22, .16], lo: [.3, .09, .03], hi: [.88, .42, .08], cell: 0 }),
+    aki2: (l) => broad(l, { seed: 29, h: 3.8, k: 1.42, bark: [.3, .22, .16], lo: [.42, .22, .04], hi: [.92, .64, .13], cell: 0 }),
+    pine: (l) => conifer(l, { seed: 5, h: 4.4, k: 1.5, bark: [.27, .19, .14], lo: [.09, .15, .1], hi: [.22, .32, .19] }),
+    snowpine: (l) => conifer(l, { seed: 5, h: 4.2, k: 1.5, bark: [.27, .21, .17], lo: [.07, .13, .1], hi: [.2, .32, .22], snow: 1 }),
     bush: (l) => shrub(l, { seed: 3, lo: [.13, .19, .09], hi: [.34, .43, .2] }),
-    grass: (l) => tuft(l, { seed: 9, n: 26, r: .3, h: .34, w: .013, lo: G0, hi: G1, dry: DRY }),
-    lawn: (l) => tuft(l, { seed: 19, n: 40, r: .44, h: .2, w: .0135, lo: G0, hi: G1, dry: DRY }),
-    kusa: (l) => tuft(l, { seed: 13, n: 46, r: .34, h: .62, w: .015, lo: [.05, .11, .025], hi: [.31, .47, .11], dry: DRY }),
-    flower: (l) => cross(l, { seed: 7, h: .3, r: .17, hi: [.92, .92, .92], cell: 4 }),
+    grass: (l) => tuft(l, { seed: 9, n: 64, r: .5, h: .34, w: .012, lo: G0, hi: G1, dry: DRY }),
+    lawn: (l) => tuft(l, { seed: 19, n: 42, r: .46, h: .31, w: .0125, lo: G0, hi: G1, dry: DRY }),
+    lawnN: (l) => tuft(l, { seed: 23, n: 46, r: .48, h: .29, w: .0105, lo: G0, hi: G1, dry: DRY }),
+    kusa: (l) => tuft(l, { seed: 13, n: 60, r: .36, h: .78, w: .015, lo: [.05, .11, .025], hi: [.31, .47, .11], dry: DRY }),
+    flower: (l) => bloom(l, { seed: 7 }),
     reed: (l) => cross(l, { seed: 8, h: .85, r: .28, hi: [.55, .6, .28], cell: 5 })
   };
   return { DEF, atlas, has: (id) => !!DEF[id] };
@@ -12928,7 +12941,7 @@ var LIN = `vec3 li(vec3 c){return pow(max(c,0.),vec3(2.2));}
 var FOL_VS = NOISE + `
 layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layout(location=2) in vec4 aC;layout(location=3) in vec2 aU;
 layout(location=4) in vec4 iA;layout(location=5) in vec4 iB;
-uniform mat4 uVP;uniform float uT,uWind,uRange,uGrass;uniform vec3 uOff,uHero,uEyeP;uniform vec4 uHole;uniform vec3 uPal[24];
+uniform mat4 uVP;uniform float uT,uWind,uRange,uGrass;uniform vec3 uOff,uHero,uEyeP;uniform vec4 uHole;uniform vec3 uPal[24];uniform vec3 uCamP;out float vNear;
 out vec3 vN;out vec4 vC;out float vAO;out vec2 vU;out vec3 vL;out float vTop;
 void main(){
  float c=cos(iA.w),s=sin(iA.w);vec3 p=aP*vec3(iB.x,iB.y,iB.x);p=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c);
@@ -12944,15 +12957,18 @@ void main(){
  if(uHole.z>0.){vec2 e=abs(b.xz-uHole.xy)-uHole.zw;float m=uGrass>.5?0.:.75;if(e.x<m&&e.y<(uGrass>.5&&b.z>uHole.y?1.05:m)||(uGrass<.5&&e.x<m&&b.z>uHole.y&&e.y<3.4))w=vec3(0.,-99.,0.);}
  vL=aP;vU=aU;vAO=max(aN.w,0.);vN=n;vTop=iB.w;
  vec3 col=aC.rgb;
- if(aU.x<-2.5){vec3 g0=uPal[0]*vec3(.36,.36,.3),g1=mix(uPal[1]*vec3(.98,.92,.72),uPal[1],step(.8,uPal[1].b));float dr=smoothstep(.5,.62,aC.r);col=mix(mix(g0,g1,aU.y*(.55+.6*aC.g)),vec3(.66,.58,.34),dr*.55)*(.78+.5*vn(b.xz*.6));}
- vC=vec4(col*(1.+(iB.w-.5)*.26)*mix(vec3(1.),vec3(1.12,.98,.84),smoothstep(.6,1.,iB.w)*.6),fx);
+ if(aU.x<-3.5){if(aU.x>-4.5){float q=fract(iB.w*5.3);col*=q<.3?vec3(.96,.93,.88):q<.52?vec3(.93,.3,.12):q<.74?vec3(.55,.42,.88):q<.88?vec3(.95,.74,.18):vec3(.93,.5,.62);}}
+ else if(aU.x<-2.5){vec3 g0=uPal[0]*vec3(.36,.36,.3),g1=mix(uPal[1]*vec3(.98,.92,.72),uPal[1],step(.8,uPal[1].b));float dr=smoothstep(.5,.62,aC.r);col=mix(mix(g0,g1,aU.y*(.55+.6*aC.g)),vec3(.66,.58,.34),dr*.55)*(.78+.5*vn(b.xz*.6));}
+ vC=vec4(col*(1.+(iB.w-.5)*.26),fx);
+ if(aU.x<-2.5)vC.rgb*=.9+.34*gu*aU.y;vNear=uGrass>.5?9.:distance(w,uCamP);
  gl_Position=uVP*vec4(w,1.);
 }`;
 var FOL_FS = NOISE + `
 in vec3 vN;in vec4 vC;in float vAO;in vec2 vU;in vec3 vL;in float vTop;
-layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;uniform sampler2D uLeaf;uniform vec4 uCut;uniform vec3 uTint;
+layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;uniform sampler2D uLeaf;uniform vec4 uCut;uniform vec3 uTint;in float vNear;uniform float uFr;
 void main(){
- if(uCut.z>0.){vec2 d=gl_FragCoord.xy-uCut.xy;d.y*=.8;float r=length(d)/uCut.z;if(gl_FragCoord.z<uCut.w&&r<1.&&bay(ivec2(gl_FragCoord.xy))>r*r*r*.95+.03)discard;}
+ ivec2 dq=ivec2(gl_FragCoord.xy)+ivec2(int(uFr)*3,int(uFr)*5);if(vNear<3.4&&bay(dq)>smoothstep(2.1,3.4,vNear))discard;
+ if(uCut.z>0.){vec2 d=gl_FragCoord.xy-uCut.xy;d.y*=.8;float r=length(d)/uCut.z;if(gl_FragCoord.z<uCut.w&&r<1.&&bay(dq)>r*r*r*.95+.03)discard;}
  vec3 c=vC.rgb,n=normalize(vN);float mat=.75;
  if(vU.x>-.5){vec4 t=texture(uLeaf,vU);if((t.a-.42)/max(fwidth(t.a),.0001)+.5<.5)discard;vec3 q=t.rgb/max(t.a,.5);if(vC.r>.88&&min(q.r,min(q.g,q.b))>.72)q*=fract(vTop*7.)<.4?vec3(1.,.96,.9):fract(vTop*7.)<.7?vec3(1.,.62,.7):vec3(.72,.66,1.);c*=vC.r>.88?q:q*1.42;}
  else if(vU.x>-2.5){float a=vU.x*18.85;float r=vn(vec2(a*2.6+vn(vL.xz*9.),vL.y*5.))*.6+vn(vec2(a*6.,vL.y*16.))*.4;c*=.45+1.*r;n=normalize(n+vec3(0.,0.,(r-.5)*.8));mat=.1;c=mix(c,vec3(.2,.27,.1),smoothstep(.55,.75,vn(vL.xy*5.+3.))*.5*step(vL.y,.7));}
@@ -12978,18 +12994,19 @@ ${old}
  GL=gl;MT=mat;return vec4(c,vn(p*21.)*.3+dot(c,vec3(.3))*.7);}
 vec4 S(int t,vec2 p,vec3 n){
  float a=f5(p*.55),b=f5(p*3.1+4.),d=vn(p*31.),e=vn(p*73.);
+ if(t==40){float q=f5(p*.9),z=f5(p*3.7);vec3 g=mix(uPal[0]*vec3(.2,.24,.18),uPal[1]*vec3(.42,.5,.34),q*.55+z*.45);return vec4(g*(.7+.5*d),z);}
  if(t==1||t==2||t==6){vec3 g=mix(uPal[0]*vec3(.4,.38,.32),uPal[1]*vec3(.55,.52,.4),smoothstep(.3,.62,a*.6+b*.45));float sn=step(.8,uPal[1].b);g=mix(g,uPal[1]*(.72+.16*b),sn);
   g=mix(g,uPal[3]*vec3(.62,.58,.5),smoothstep(.56,.72,f5(p*1.2+9.))*.6*(1.-sn));g*=.72+.42*d*(.5+e);return vec4(g,.45+.3*b+.25*d);}
  if(t==3){vec3 c=mix(uPal[3]*vec3(.8,.76,.7),uPal[4]*vec3(.88,.85,.8),smoothstep(.3,.66,a*.5+b*.55));float h=.35+.4*b+.12*d;
-  vec2 v=vor(p*6.3);float s=h21(floor(p*2.1)+2.),k=smoothstep(.34,.18,v.x)*step(.42,vn(p*2.7+8.));c=mix(c,mix(uPal[7],uPal[8],s)*(.72+.35*e),k*.85);h+=k*.35;
-  c*=.8+.3*d*(.6+.6*e);c*=1.-.22*smoothstep(.45,.3,b);return vec4(c,h);}
+  vec2 v=vor(p*6.3);float s=h21(floor(p*2.1)+2.),k=smoothstep(.34,.18,v.x)*step(.66,vn(p*2.7+8.));c=mix(c,mix(uPal[7],uPal[8],s)*vec3(.8,.74,.66)*(.72+.35*e),k*.7);h+=k*.3;
+  float g1=f5(p*17.),g2=vn(p*140.),g3=vn(p*260.);c*=(.8+.3*d*(.6+.6*e))*(.72+.5*g1)*(.86+.18*g2+.1*g3);h+=.32*g1+.1*g2;c*=1.-.22*smoothstep(.45,.3,b);return vec4(c,h);}
  if(t==4||t==20){vec2 v=vor(p*2.5+vec2(f5(p*2.)*.2));float j=smoothstep(.03,.13,v.y);float id=h21(floor(p*1.75*3.)*0.+vec2(floor(v.x*0.)));vec2 g=floor(p*1.75+.5);
   vec3 c=mix(uPal[7],uPal[8],.25+.6*vn(p*1.3+g*.0))*vec3(.92,.9,.87);c*=.74+.3*b+.2*d*e;vec3 mo=mix(uPal[3]*.45,uPal[0]*.42,smoothstep(.4,.6,a));c=mix(mo,c,j);
   return vec4(c,j*(.75+.2*b)+.08*d);}
  if(t==5||t==18){float k=t==18?4.:3.,u=p.y*k,i=floor(u),f=fract(u),o=h21(vec2(i,2.))*3.,x=p.x*.45+o,s=h21(vec2(i,floor(x)));
   float w=f5(vec2(p.x*1.1+s*30.,u*4.+s*9.)),gr=sin((w*9.+u*3.+s*6.)*4.)*.5+.5,fi=vn(vec2(p.x*9.,p.y*150.));vec3 c=mix(uPal[9],uPal[10],.15+s*.6)*vec3(.9,.8,.68);c*=.66+.26*gr+.3*fi;
   float ed=smoothstep(0.,.045,f)*smoothstep(1.,.955,f)*smoothstep(0.,.006,min(fract(x),1.-fract(x)));c*=mix(.25,1.,ed);MT=t==18?.2:.05;return vec4(c,ed*.8+fi*.07+gr*.05);}
- if(t==7||t==12){float r=sin(p.y*15.+p.x*3.+f5(p*1.1)*9.)*.5+.5;vec3 c=mix(uPal[5]*vec3(.74,.68,.58),uPal[6]*vec3(.78,.73,.65),smoothstep(.25,.7,a));c*=.82+.12*r+.18*d*e;vec2 v=vor(p*9.);c=mix(c,c*vec3(1.12,1.05,.95)*h21(floor(p*9.))+.08,smoothstep(.15,.08,v.x)*.6*step(.6,vn(p*3.)));return vec4(c,.3+.24*r+.1*d);}
+ if(t==7||t==12){float r=sin(p.y*15.+p.x*3.+f5(p*1.1)*9.)*.5+.5;vec3 c=mix(uPal[5]*vec3(.74,.68,.58),uPal[6]*vec3(.78,.73,.65),smoothstep(.25,.7,a));c*=.82+.12*r+.18*d*e;vec2 v=vor(p*9.);c=mix(c,c*vec3(1.12,1.05,.95)*h21(floor(p*9.))+.08,smoothstep(.15,.08,v.x)*.6*step(.6,vn(p*3.)));float g2=vn(p*150.),g3=vn(p*290.);c*=.86+.16*g2+.12*g3;return vec4(c,.3+.24*r+.1*d+.07*g2);}
  if(t==8){float h=f5(p*1.4);vec3 c=mix(uPal[5],uPal[6],.4+.6*h)*vec3(.8,.83,.87);c*=.93+.09*d;if(e>.93&&d>.6)GL=.06;return vec4(c,h*.8+.08*d);}
  if(t==10){vec3 c=mix(uPal[3]*.42,uPal[0]*.45,smoothstep(.4,.62,a));float w=smoothstep(.46,.38,b);c=mix(c*(.7+.5*d),uPal[18]*.2,w);MT=mix(.05,.25,w);return vec4(c,mix(.4+.4*b,.3,w));}
  if(t==14||t==15){vec3 c=mix(uPal[15],uPal[16],smoothstep(.25,.7,a*.6+b*.4))*.92;float cr=smoothstep(0.,.05,abs(f5(p*1.3+5.)-.47));c*=mix(.45,1.,cr)*(.7+.36*d+.15*e);float h=cr*.5+.4*b;
@@ -13019,7 +13036,7 @@ void main(){
   else if(abs(n.y)<.5&&(s=wallS(t,n,uv)).r>=0.)bk=.03;
   else if(t==37){s=vec4(mix(uPal[9],uPal[10],.3)*vec3(.7,.58,.46)*(.7+.4*vn(p*vec2(6.,60.))),.5);}
   else if(t==32||t==38||t==31||t==36)s=S(t==32||t==38?5:4,p,n);
-  else s=t<24?S(t,p,n):oldS(t,p,n);
+  else s=t<24||t==40?S(t,p,n):oldS(t,p,n);
  }else{
   int t=tt(p);
   if(built(t)){s=S(t,p,n);bk=t==4||t==20?.045:.02;}
@@ -13038,26 +13055,26 @@ void main(){
 function model3(vs, fs) {
   vs = vs.replace("out vec3 vW;\nvoid main(){\n vec3 p=aP,n=aN.xyz;", "out vec3 vW;out vec3 vR;out vec3 vRn;uniform vec3 uOff;uniform vec4 uHole;\nvoid main(){\n vec3 p=aP,n=aN.xyz;vR=aP;vRn=aN.xyz;")
     .replace("vec4 w=vec4(p+iA.xyz,1.);", "vec4 w=vec4(p+iA.xyz+uOff,1.);if(uHole.z>0.){vec2 e=abs(iA.xz+uOff.xz-uHole.xy)-uHole.zw;if(e.x<.6&&e.y<.6||e.x<.6&&iA.z+uOff.z>uHole.y&&e.y<3.)w.y=-99.;}");
-  fs = fs.replace('if(uCut.z>0.){','if(uCut.z>0.&&vW.y>.4){').replace("in vec3 vW;", "in vec3 vW;in vec3 vR;in vec3 vRn;uniform float uKind;uniform float uLift;uniform vec4 uClip;\nfloat t3(vec3 p,vec3 w){return vn(p.zy)*w.x+vn(p.xz)*w.y+vn(p.xy)*w.z;}")
-    .replace("float b=bay(ivec2(gl_FragCoord.xy));", `float b=bay(ivec2(gl_FragCoord.xy));if(vW.y>uLift)discard;
+  fs = fs.replace("uniform vec4 uCut", "uniform float uFr;uniform vec4 uCut").replace('if(uCut.z>0.){','if(uCut.z>0.&&vW.y>.4){').replace("in vec3 vW;", "in vec3 vW;in vec3 vR;in vec3 vRn;uniform float uKind;uniform float uLift;uniform vec4 uClip;\nfloat t3(vec3 p,vec3 w){return vn(p.zy)*w.x+vn(p.xz)*w.y+vn(p.xy)*w.z;}")
+    .replace("float b=bay(ivec2(gl_FragCoord.xy));", `float b=bay(ivec2(gl_FragCoord.xy)+ivec2(int(uFr)*3,int(uFr)*5));if(vW.y>uLift)discard;
  if(uClip.z>0.){vec2 h=abs(vW.xz-uClip.xy)-uClip.zw;if(max(h.x,h.y)>.15)discard;}`)
     .replace(" o0=vec4(c,", ` vec3 N=normalize(vN),rn=normalize(vRn),w3=pow(abs(rn),vec3(4.));w3/=w3.x+w3.y+w3.z;float hg=0.,bk=.012;
  if(uKind>.5&&rn.y>.3&&vR.y>.95&&abs(rn.x)<.5){ // 屋根瓦
   float sl=vR.y*1.3/max(.35,length(vec2(rn.y,rn.z)))*1.2,row=floor(sl*6.),fy=fract(sl*6.),fx=fract(vR.x*5.+mod(row,2.)*.5),id=h21(vec2(row,floor(vR.x*5.+mod(row,2.)*.5)));hg=(1.-fy)*.7+smoothstep(0.,.1,fx)*smoothstep(1.,.9,fx)*.35;c*=(.62+.5*id)*mix(.5,1.,smoothstep(0.,.09,min(fx,1.-fx)))*mix(1.05,.72,smoothstep(.75,1.,fy))*(.85+.3*vn(vR.xz*40.));bk=.035;}
  else if(uMat<.3){float g=t3(vR*13.,w3),k=t3(vR*47.,w3);c*=.8+.2*g+.2*k;hg=g*.5+k*.5;bk=uKind>.5?.016:.008;c=mix(c,c*vec3(.8,.76,.66),smoothstep(.45,0.,vR.y)*.45);}
- else{float g=t3(vR*vec3(38.,15.,38.),w3),k=t3(vR*90.,w3);c*=.89+.13*g+.09*k;hg=g*.6+k*.4;bk=.0065;}
+ else{float g=t3(vR*vec3(38.,15.,38.),w3),k=t3(vR*90.,w3);c*=.95+.07*g+.03*k;hg=g*.6+k*.4;bk=.0022;}
  vec3 dx=dFdx(vW),dy=dFdy(vW);float px=length(dx)+length(dy);vec3 r1=cross(dy,N),r2=cross(N,dx);float det=dot(dx,r1);vec3 gg=sign(det)*(dFdx(hg)*r1+dFdy(hg)*r2)*bk;N=normalize(mix(N,normalize(abs(det)*N-gg+N*1e-9),clamp(1.2-px*14.,0.,1.)));
  o0=vec4(c,`).replace("normalize(vN)*.5+.5,uMat", "N*.5+.5,uMat");
   return [vs, fs];
 }
 // 光：線形の明るさで計算する。葉は光を透かし、肌や毛はやわらかく回りこむ
-var LIGHT3_FS = LIGHT_FINE_FS.replace("float ign(", LIN + "float ign(").replace(/void main\(\)\{[\s\S]*$/, `void main(){
+var LIGHT3_FS = LIGHT_FINE_FS.replace("float ign(", LIN + "uniform float uFr;float ign(").replace(/void main\(\)\{[\s\S]*$/, `void main(){
  ivec2 ip=ivec2(gl_FragCoord.xy);float d=texelFetch(tD,ip,0).r;
  if(d>=.99999){o=vec4(0.);return;}
  vec4 c=texelFetch(tC,ip,0),nn=texelFetch(tN,ip,0);vec3 n=normalize(nn.xyz*2.-1.);float mat=nn.w;bool ch=mat>.4&&mat<.6,lf=mat>.7;
- vec3 P=wpos(vU,d),V=normalize(uEye-P),A=li(c.rgb);float j=ign(gl_FragCoord.xy);
+ vec3 P=wpos(vU,d),V=normalize(uEye-P),A=li(c.rgb);float j=ign(gl_FragCoord.xy+5.588238*uFr);
  float ao=uAO>0.?ssao(P,n,j):1.;if(lf)ao=mix(1.,ao,.6);
- vec3 up=li(uAmbU)*1.22,dn=li(uAmbD)*vec3(1.02,.98,.86),L=mix(dn,up,n.y*.5+.5)*ao*mix(.72,1.,ao);
+ vec3 up=li(uAmbU)*1.62,dn=li(uAmbD)*vec3(1.2,1.2,1.02),L=mix(dn,up,n.y*.5+.5)*ao*mix(.72,1.,ao);
  vec3 sc=li(uSunC)*3.1;float ndl=dot(n,uSun.xyz),wr=ch?.22:lf?.3:0.,dif=clamp((ndl+wr)/((1.+wr)*(1.+wr)),0.,1.);
  float sh=(ndl>-wr||lf)?shadow(P,n,j):0.;vec3 D=sc*dif*sh;
  float ro=ch?.52:lf?.5:mat>.12?.32:.8;float sp0=ch?.045:lf?.05:mat>.12?.05:.025;
@@ -13067,7 +13084,7 @@ var LIGHT3_FS = LIGHT_FINE_FS.replace("float ign(", LIN + "float ign(").replace(
  for(int i=0;i<uNL;i++){vec3 v=uL[i].xyz-P;float r=uL[i].w,dd=dot(v,v);if(dd>r*r)continue;float a=1.-dd/(r*r);a*=a;a*=1.6/(1.+dd*.6);v=normalize(v);float q=dot(n,v),nl=clamp((q+wr+.1)/(1.1+wr),0.,1.);vec3 lc=li(uLC[i].rgb)*2.4;S+=lc*(a*nl);SP+=lc*a*pow(max(dot(n,normalize(v+V)),0.),mix(40.,10.,ro))*sp0*4.*step(0.,q);}
  L+=D+S*(.5+.5*ao);
  vec3 col=A*L+SP*uSpec*2.2;
- if(lf){float bt=pow(clamp(dot(-V,uSun.xyz)*.5+.5,0.,1.),2.);col+=A*vec3(1.15,1.2,.35)*sc*sh*(.16+.5*bt)*clamp(.5-ndl*.5,0.,1.);}
+ if(lf){float bt=pow(clamp(dot(-V,uSun.xyz)*.5+.5,0.,1.),2.);col+=A*vec3(.95,.95,.5)*sc*sh*(.16+.5*bt)*clamp(.5-ndl*.5,0.,1.);}
  float f5=pow(1.-nv,4.);col+=li(uAmbU)*f5*(ch?.16:mat>.12&&!lf?.3:.05)*ao;
  if(ch){float tr=smoothstep(-.35,.05,ndl)*(1.-smoothstep(.05,.45,ndl));col+=A*vec3(1.,.45,.3)*sc*sh*tr*.1;}
  col+=A*c.a*5.;
@@ -13112,7 +13129,7 @@ void main(){
  vec3 F=wet?W:P;float z=bg&&!wet?400.:length(F-uEye);
  if(uFog.x>0.&&!bg&&uFog.y<30.){float nz=f5(F.xz*uFog.z+uT*uFog.w*.6),a=clamp(uFog.x*exp(-max(F.y,0.)*uFog.y)*(.3+1.2*smoothstep(.3,.75,nz)),0.,.85);c=mix(c,li(uFogC)*.8,a);}
  // 空気遠近
- if(uMist.w>0.&&(!bg||wet)){float a=1.-exp(-max(z-uMist.w,0.)*.0135);vec3 mc=uStar.z>1.5?sky(normalize(vec3(V.x,.03,V.z)))*.86:li(uMist.rgb);c=mix(c,mc,clamp(a,0.,.97));}
+ if(uMist.w>0.&&(!bg||wet)){float a=1.-exp(-max(z-uMist.w,0.)*.0085);vec3 mc=uStar.z>1.5?sky(normalize(vec3(V.x,.03,V.z)))*.86:li(uMist.rgb);c=mix(c,mc,clamp(a,0.,.97));}
  o=vec4(c,1.);
 }`;
 var toLin = (s, a, b) => { if (!s.includes(a)) throw new Error("shader patch: " + a); return s.replace(a, b); };
@@ -13122,6 +13139,24 @@ var FINAL3_FS = FINAL_FS.replace(/ c\*=uGrade;[\s\S]*? vec2 v=gl_FragCoord/, `
  c*=uGrade*uExpo;vec3 x=c;c=clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);c=pow(c,vec3(1./2.2));
  float g=dot(c,vec3(.3,.59,.11));c=mix(vec3(g),c,uSat);c=clamp(c+(h21(gl_FragCoord.xy+fract(uT)*61.)-.5)*.018*(1.-g),0.,1.);
  vec2 v=gl_FragCoord`).replace("uniform float uWarp", "uniform float uExpo;uniform float uWarp").replace("*.92);}}else", "*.92);}\n vec2 e=.75/uRes;vec3 b4=(texture(tL,u+vec2(e.x,0.)).rgb+texture(tL,u-vec2(e.x,0.)).rgb+texture(tL,u+vec2(0.,e.y)).rgb+texture(tL,u-vec2(0.,e.y)).rgb)*.25;c=max(c+clamp(c-b4,-.06,.06)*.55,0.);}else");
+
+// 時間方向のアンチエイリアス：毎フレーム画素の中で位置をずらし、前の絵と重ねて細い線のちらつきを消す
+var TAA_FS = `
+in vec2 vU;out vec4 o;uniform sampler2D tL,tD,tH;uniform mat4 uIVP,uPVP;uniform vec2 uRes;uniform float uReset;
+vec3 tm(vec3 c){c=max(c,0.);return c/(1.+max(c.r,max(c.g,c.b)));}vec3 im(vec3 c){return c/max(1.-max(c.r,max(c.g,c.b)),.004);}
+vec3 yc(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),dot(c,vec3(.5,0.,-.5)),dot(c,vec3(-.25,.5,-.25)));}vec3 cy(vec3 c){float t=c.x-c.z;return vec3(t+c.y,c.x+c.z,t-c.y);}
+void main(){
+ ivec2 ip=ivec2(gl_FragCoord.xy),mx=ivec2(uRes)-1;vec3 c=tm(texelFetch(tL,ip,0).rgb);
+ vec3 m1=vec3(0.),m2=vec3(0.);float dm=1.;ivec2 bp=ip;
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec2 q=clamp(ip+ivec2(x,y),ivec2(0),mx);vec3 s=yc(tm(texelFetch(tL,q,0).rgb));m1+=s;m2+=s*s;float d=texelFetch(tD,q,0).r;if(d<dm){dm=d;bp=q;}}
+ vec4 w=uIVP*vec4((vec2(bp)+.5)/uRes*2.-1.,min(dm,.99999)*2.-1.,1.);w/=w.w;vec4 h=uPVP*w;vec2 pu=h.xy/h.w*.5+.5+(vec2(ip-bp))/uRes;
+ if(uReset>.5||h.w<=0.||pu.x<0.||pu.y<0.||pu.x>1.||pu.y>1.){o=vec4(im(c),1.);return;}
+ // Catmull-Rom（5点）で前の絵を読む
+ vec2 sp=pu*uRes,t1=floor(sp-.5)+.5,f=sp-t1,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,t0=(t1-1.)/uRes,t3=(t1+2.)/uRes,t12=(t1+w2/w12)/uRes;
+ vec4 r=vec4(tm(texture(tH,vec2(t12.x,t0.y)).rgb),1.)*(w12.x*w0.y)+vec4(tm(texture(tH,vec2(t0.x,t12.y)).rgb),1.)*(w0.x*w12.y)+vec4(tm(texture(tH,t12).rgb),1.)*(w12.x*w12.y)+vec4(tm(texture(tH,vec2(t3.x,t12.y)).rgb),1.)*(w3.x*w12.y)+vec4(tm(texture(tH,vec2(t12.x,t3.y)).rgb),1.)*(w12.x*w3.y);
+ vec3 H=yc(clamp(r.rgb/r.a,0.,1.));m1/=9.;vec3 sg=sqrt(max(m2/9.-m1*m1,0.))*1.15+.001;vec3 e=H-m1,u=abs(e/sg);float k=max(u.x,max(u.y,u.z));if(k>1.)H=m1+e/k;
+ float mv=length((pu-vU)*uRes);o=vec4(im(clamp(mix(cy(H),c,mix(.07,.16,clamp(mv*.12,0.,1.))),0.,.996)),1.);
+}`;
 
 // js/engine/renderer.js
 init_math();
@@ -13143,7 +13178,7 @@ var Renderer = class {
     });
     canvas.addEventListener("webglcontextrestored", () => location.reload());
     const [mvs, mfs] = model3(MODEL_VS, MODEL_FS), sm = "#define SMOOTH\n", tf = terr3(TERR_FS), skin = program(gl, mvs, mfs, sm), inst = program(gl, mvs, mfs, "#define INST\n" + sm), terr = program(gl, TERR3_VS, tf, sm), light = program(gl, FULL_VS, LIGHT3_FS);
-    this.P = { skin, inst, terr, skinS: skin, instS: inst, terrS: terr, terrF: terr, dskin: program(gl, mvs, DEPTH_FS), dinst: program(gl, mvs, DEPTH_FS, "#define INST\n"), dterr: program(gl, TERR3_VS, DEPTH_FS), light, lightF: light, fol: program(gl, FOL_VS, FOL_FS), dfol: program(gl, FOL_VS, FOLD_FS), comp: program(gl, FULL_VS, COMP3_FS), part: program(gl, PART_VS, PART3_FS), beam: program(gl, BEAM_VS, BEAM3_FS), pic: program(gl, PIC_VS, PIC_FS), bright: program(gl, FULL_VS, BRIGHT_FS), blur: program(gl, FULL_VS, BLUR_FS), final: program(gl, FULL_VS, FINAL3_FS) };
+    this.P = { skin, inst, terr, skinS: skin, instS: inst, terrS: terr, terrF: terr, dskin: program(gl, mvs, DEPTH_FS), dinst: program(gl, mvs, DEPTH_FS, "#define INST\n"), dterr: program(gl, TERR3_VS, DEPTH_FS), light, lightF: light, fol: program(gl, FOL_VS, FOL_FS), dfol: program(gl, FOL_VS, FOLD_FS), comp: program(gl, FULL_VS, COMP3_FS), part: program(gl, PART_VS, PART3_FS), beam: program(gl, BEAM_VS, BEAM3_FS), pic: program(gl, PIC_VS, PIC_FS), bright: program(gl, FULL_VS, BRIGHT_FS), blur: program(gl, FULL_VS, BLUR_FS), final: program(gl, FULL_VS, FINAL3_FS), taa: program(gl, FULL_VS, TAA_FS) };
     this.meshes = /* @__PURE__ */ new Map();
     this.vp = mat4();
     this.ivp = mat4();
@@ -13152,7 +13187,7 @@ var Renderer = class {
     this.lC = new Float32Array(NL * 4);
     this.empty = gl.createVertexArray();
     this.white = tex(gl, 1, 1, "rgba8", gl.NEAREST, new Uint8Array([0, 0, 0, 0]));
-    this.shSize = 2048;
+    this.shSize = 3072;
     this.tSh = tex(gl, this.shSize, this.shSize, "depth");
     this.fSh = fbo(gl, [], this.tSh);
     this.pb = gl.createBuffer();
@@ -13218,8 +13253,9 @@ var Renderer = class {
     s.fB1 = s.b1.map((t) => fbo(gl, [t]));
     s.fB2 = s.b2.map((t) => fbo(gl, [t]));
     s.fB3 = s.b3.map((t) => fbo(gl, [t]));
-    s.tx = [s.tC, s.tN, s.tD, s.tL, s.tO, ...s.b1, ...s.b2, ...s.b3];
-    s.fx = [s.fG, s.fL, s.fO, s.fP, ...s.fB1, ...s.fB2, ...s.fB3];
+    if (lin2) { s.hT = [0, 1].map(() => tex(gl, w, h2, H4, L2)); s.hF = s.hT.map((t) => fbo(gl, [t])); s.hN = 0; s.fresh = true; }
+    s.tx = [...(s.hT || []), s.tC, s.tN, s.tD, s.tL, s.tO, ...s.b1, ...s.b2, ...s.b3];
+    s.fx = [...(s.hF || []), s.fG, s.fL, s.fO, s.fP, ...s.fB1, ...s.fB2, ...s.fB3];
     return s;
   }
   // 小さな絵を1枚だけ描いて 2D キャンバスへ写す（顔・図鑑）。本番の描画の直前に呼ぶ
@@ -13440,6 +13476,9 @@ var Renderer = class {
     gl.depthMask(true);
     gl.depthFunc(gl.LEQUAL);
     const sun = sc.sun, sunOn = sun.c[0] + sun.c[1] + sun.c[2] > 0.01;
+    const taa = !c.ortho && this.hT && this.sets.hi?.hT === this.hT && post2.taa !== false; let vpU = null;
+    this.frN = taa ? ((this.frN || 0) + 1) % 16 : 0;
+    if (taa) { const hal = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }, jx = (hal(this.frN + 1, 2) - 0.5) * 2 / this.w, jy = (hal(this.frN + 1, 3) - 0.5) * 2 / this.h; vpU = this.vp.slice(); for (let i = 0; i < 4; i++) { this.vp[i * 4] += jx * this.vp[i * 4 + 3]; this.vp[i * 4 + 1] += jy * this.vp[i * 4 + 3]; } invert(this.ivp, this.vp); }
     this._shadowCam(sc);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fSh);
     gl.viewport(0, 0, this.shSize, this.shSize);
@@ -13467,7 +13506,7 @@ var Renderer = class {
     const view = (p) => p.use().set("tC", this.tC).set("tN", this.tN).set("tD", this.tD).set("uIVP", this.ivp).set("uVP", this.vp).set("uEye", c.eye).set("uDir", c.dir).set("uCam", c.ortho ? 1 : 0, c.near, c.far, 0).set("uRes", this.w, this.h).set("uNL", ls.length).set("uL", this.lU).set("uLC", this.lC).set("uTile", sc.tileTex || this.white).set("uTS", sc.tw || 1, sc.th || 1).set("uT", sc.t).set("uSun", sun.d[0], sun.d[1], sun.d[2], 0).set("uSunC", sun.c);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fL);
     if (this.fine) {
-      view(P6.lightF).set("uSh", this.tSh).set("uShM", this.shM).set("uAmbU", sc.ambU).set("uAmbD", sc.ambD).set("uRim", sc.rim || [0, 0, 0]).set("uSpec", sc.spec ?? 0.8).set("uAO", sc.ao ?? 0.5);
+      view(P6.lightF).set("uFr", this.frN).set("uSh", this.tSh).set("uShM", this.shM).set("uAmbU", sc.ambU).set("uAmbD", sc.ambD).set("uRim", sc.rim || [0, 0, 0]).set("uSpec", sc.spec ?? 0.8).set("uAO", sc.ao ?? 0.5);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     } else {
       view(P6.light).set("uSh", this.tSh).set("uShM", this.shM).set("uAmbU", sc.ambU).set("uAmbD", sc.ambD).set("uRim", sc.rim || [0, 0, 0]).set("uBand", this.smooth ? 18 : sc.band || 5).set("uSpec", this.smooth ? sc.spec ?? 0.5 : 0).set("uEdge", sc.edge ?? (this.smooth ? 0.55 : 1));
@@ -13511,8 +13550,11 @@ var Renderer = class {
       gl.viewport(0, 0, w2, h2);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
+    let src = this.tO;
+    if (taa) { const S = this.sets.hi, n = S.hN ^= 1, reset = S.fresh || this.cut3 || this.lastSc !== sc || !this.pvp; S.fresh = this.cut3 = false; this.lastSc = sc;
+      P6.taa.use().set("tL", this.tO).set("tD", this.tD).set("tH", S.hT[n ^ 1]).set("uIVP", this.ivp).set("uPVP", this.pvp || vpU).set("uRes", this.w, this.h).set("uReset", reset ? 1 : 0); full(S.hF[n], this.w, this.h); src = S.hT[n]; this.pvp = vpU; for (let i = 0; i < 16; i++) this.vp[i] = vpU[i]; invert(this.ivp, this.vp); }
     const [a1, a2] = this.b1, [c1, c2] = this.b2;
-    P6.bright.use().set("tL", this.tO).set("uTh", post2.bloomTh ?? 0.82);
+    P6.bright.use().set("tL", src).set("uTh", Math.max(1.9, post2.bloomTh ?? 0));
     full(this.fB1[0], a1.w, a1.h);
     P6.blur.use().set("tL", a1).set("uD", 1 / a1.w, 0);
     full(this.fB1[1], a1.w, a1.h);
@@ -13526,7 +13568,7 @@ var Renderer = class {
     full(this.fB2[0], c1.w, c1.h);
     if (this.smooth && post2.dof) {
       const [e1, e2] = this.b3;
-      P6.blur.use().set("tL", this.tO).set("uD", 1.4 / e1.w, 0);
+      P6.blur.use().set("tL", src).set("uD", 1.4 / e1.w, 0);
       full(this.fB3[0], e1.w, e1.h);
       P6.blur.set("tL", e1).set("uD", 0, 1.4 / e1.h);
       full(this.fB3[1], e1.w, e1.h);
@@ -13535,7 +13577,7 @@ var Renderer = class {
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.ow, this.oh);
-    P6.final.use().set("tL", this.tO).set("tB1", this.b1[0]).set("tB2", this.b2[0]).set("uRes", this.w, this.h).set("uOut", this.ow, this.oh).set("uOff", c.off).set("uScale", this.scale).set("uBloom", post2.bloom ?? 0.8).set("uVig", post2.vig ?? 0.5).set("uSat", post2.sat ?? 1.05).set("uGrade", post2.grade || [1, 1, 1]).set("uFadeC", post2.fadeC || [0, 0, 0]).set("uFadeA", post2.fadeA || 0).set("uIris", post2.iris ?? 2).set("uIrisP", post2.irisP || [this.ow / 2, this.oh / 2]).set("uWarp", post2.warp || 0).set("uT", sc.t).set("uSm", this.smooth ? 1 : 0).set("uFine", 1).set("uExpo", post2.expo ?? 0.92).set("uDof", this.smooth && post2.dof || 0).set("uNear", c.near).set("uFar", c.far).set("tD", this.tD).set("tBl", this.b3[0] || this.b1[0]);
+    P6.final.use().set("tL", src).set("tB1", this.b1[0]).set("tB2", this.b2[0]).set("uRes", this.w, this.h).set("uOut", this.ow, this.oh).set("uOff", c.off).set("uScale", this.scale).set("uBloom", Math.min(0.34, post2.bloom ?? 0.8)).set("uVig", post2.vig ?? 0.5).set("uSat", post2.sat ?? 1.05).set("uGrade", post2.grade || [1, 1, 1]).set("uFadeC", post2.fadeC || [0, 0, 0]).set("uFadeA", post2.fadeA || 0).set("uIris", post2.iris ?? 2).set("uIrisP", post2.irisP || [this.ow / 2, this.oh / 2]).set("uWarp", post2.warp || 0).set("uT", sc.t).set("uSm", this.smooth ? 1 : 0).set("uFine", 1).set("uExpo", post2.expo ?? 0.92).set("uDof", this.smooth && post2.dof || 0).set("uNear", c.near).set("uFar", c.far).set("tD", this.tD).set("tBl", this.b3[0] || this.b1[0]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   // 原画の絵。はじめて使うときに読みこみ、読めるまで・読めないときは ok が false（背景の色だけになる）
@@ -14061,6 +14103,12 @@ function buildTerrain(map, tiles0, f2 = {}, lazy = false) {
     else if (heightWalls && h2 > 0.5) h2 += (vnoise(x * 3, z * 3, 8) - 0.5) * 0.16;
     return h2;
   };
+  const flatD = land ? (() => {
+    const M = new Uint8Array(W2 * D7).fill(6), Q = []; const zero = (x, y) => { if (inside6(x, y) && M[y * W2 + x]) { M[y * W2 + x] = 0; Q.push(x, y); } };
+    for (let y = 0; y < D7; y++) for (let x = 0; x < W2; x++) if (!'.,"T:t^%R=sn'.includes(tiles[y][x])) zero(x, y);
+    for (const o of map.objects || []) { const w = o.w || 1, h = o.h || 1; if (o.t === "house" || w > 1 || h > 1) for (let y = o.y - 1; y <= o.y + h; y++) for (let x = o.x - 1; x <= o.x + w; x++) zero(x, y); }
+    for (let i = 0; i < Q.length; i += 2) { const x = Q[i], y = Q[i + 1], d = M[y * W2 + x] + 1; if (d < 6) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inside6(x + a, y + b) && M[(y + b) * W2 + x + a] > d) { M[(y + b) * W2 + x + a] = d; Q.push(x + a, y + b); } } return M; })() : null;
+  const fd = (x, y) => flatD[clamp(y, 0, D7 - 1) * W2 + clamp(x, 0, W2 - 1)], U3 = (x, z) => { if (!flatD) return 0; const a = x - 0.5, b = z - 0.5, i = Math.floor(a), j2 = Math.floor(b), u = a - i, v = b - j2, d = lerp(lerp(fd(i, j2), fd(i + 1, j2), u), lerp(fd(i, j2 + 1), fd(i + 1, j2 + 1), u), v); if (d < 0.6) return 0; const k = smooth(clamp((d - 0.6) / 5, 0, 1)); return k * (1.5 * vnoise(x * 0.085, z * 0.085, 31) + 0.45 * vnoise(x * 0.23, z * 0.23, 33)); }, HU = (x, z) => H4(x, z) + U3(x, z);
   let bufs = /* @__PURE__ */ new Map();
   const buf3 = (x, z) => {
     const k = Math.floor(x / CH) + "," + Math.floor(z / CH);
@@ -14088,7 +14136,7 @@ function buildTerrain(map, tiles0, f2 = {}, lazy = false) {
       }
     }
     const nx = (x1 - x0) * sub + 1, nz = (z1 - z0) * sub + 1, hs = new Float32Array((nx + 2) * (nz + 2)), b = buf3(cx, cz), ids = new Int32Array(nx * nz);
-    for (let j2 = -1; j2 <= nz; j2++) for (let i = -1; i <= nx; i++) hs[(j2 + 1) * (nx + 2) + i + 1] = H4(x0 + i * inv, z0 + j2 * inv);
+    for (let j2 = -1; j2 <= nz; j2++) for (let i = -1; i <= nx; i++) hs[(j2 + 1) * (nx + 2) + i + 1] = HU(x0 + i * inv, z0 + j2 * inv);
     const g = (i, j2) => hs[(j2 + 1) * (nx + 2) + i + 1];
     for (let j2 = 0; j2 < nz; j2++) for (let i = 0; i < nx; i++) {
       const h2 = g(i, j2), dx = (g(i - 1, j2) - g(i + 1, j2)) * sub * 0.5, dz = (g(i, j2 - 1) - g(i, j2 + 1)) * sub * 0.5, l = Math.hypot(dx, 1, dz), x = x0 + i * inv, z = z0 + j2 * inv;
@@ -14103,7 +14151,7 @@ function buildTerrain(map, tiles0, f2 = {}, lazy = false) {
         near(tx - 1, tz, fx);
         near(tx + 1, tz, 1 - fx);
       }
-      const steep = 1 / l, mat = heightWalls ? h2 > 0.14 ? wm : 0 : h2 > 0.42 && (kind === "world" || land) ? 13 : land && steep < 0.86 && h2 > 0.05 && raw(Math.floor(x), Math.floor(z)) !== "." ? 13 : h2 < -0.02 && steep < 0.5 && h2 > -0.9 ? 13 : 0;
+      const steep = 1 / l, hb = land ? h2 - U3(x, z) : h2, mat = heightWalls ? h2 > 0.14 ? wm : 0 : hb > 0.42 && (kind === "world" || land) ? 13 : land && steep < 0.8 && hb > 0.05 && raw(Math.floor(x), Math.floor(z)) !== "." ? 13 : h2 < -0.02 && steep < 0.5 && h2 > -0.9 ? 13 : 0;
       ids[j2 * nx + i] = b.vert(x, h2, z, dx / l, 1 / l, dz / l, 1 / (1 + oc * 1.5), mat);
     }
     for (let j2 = 0; j2 < nz - 1; j2++) for (let i = 0; i < nx - 1; i++) {
@@ -14179,8 +14227,9 @@ function buildTerrain(map, tiles0, f2 = {}, lazy = false) {
       const ch = raw(x, y), r = (k) => hash2(x, y, k), reg = kind === "world" || land ? map.regionAt?.(clamp(x, 0, W2 - 1), clamp(y, 0, D7 - 1)) || "cape" : theme, th = T6[reg] || T6.cape, big = kind === "world" ? 0.82 : 1.05;
       if (!inside6(x, y) && ch !== "T" && ch !== "R") continue;
       if ((map.k || land) && ch === "T" && r(50) > (land ? 0.72 : 0.5) && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => raw(x + a, y + b) === "T")) continue;
-      const gy = (a, b) => Math.max(H4(a, b), -0.02);
-      if (out && inside6(x, y) && (ch === "." || ch === '"' || ch === "," || ch === "T" || ch === "t") && reg !== "salt" && reg !== "suna") for (let k = 0; k < (ch === "T" || ch === "t" ? 1 : 3); k++) { const px = x + (k * 0.33 + r(70 + k) * 0.36), pz = y + r(74 + k), s = 0.85 + r(78 + k) * 0.5; put("lawn", px, gy(px, pz) - 0.01, pz, r(82 + k) * 6.28, s, s * (0.7 + 0.8 * vnoise(px * 0.5, pz * 0.5, 4)), 1, r(86 + k)); }
+      const gy = (a, b) => Math.max(HU(a, b), -0.02);
+      { const w9 = vnoise(x * 0.21, y * 0.21, 61); if (out && ch === "." && w9 > 0.6 && reg !== "snow" && reg !== "yuki" && reg !== "hono") for (let k = 0; k < (w9 > 0.7 ? 2 : 1); k++) { const px = x + r(301 + k), pz = y + r(303 + k); put("flower", px, gy(px, pz), pz, r(305 + k) * 6.28, 0.9 + r(307 + k) * 0.4, 0.9 + r(309 + k) * 0.5, 1, clamp(vnoise(x * 0.13, y * 0.13, 63) + r(311 + k) * 0.12, 0, 1)); } }
+      if (out && inside6(x, y) && (ch === "." || ch === '"' || ch === "," || ch === "T" || ch === "t") && reg !== "salt" && reg !== "suna" && reg !== "yuki" && reg !== "snow") for (let k = 0; k < (ch === "T" || ch === "t" ? 1 : 7); k++) { const px = x + (k % 3 * 0.33 + r(70 + k) * 0.36), pz = y + r(174 + k), s = 0.85 + r(278 + k) * 0.5; put(k < 3 ? "lawn" : "lawnN", px, gy(px, pz) - 0.01, pz, r(182 + k) * 6.28, s, s * (0.7 + 0.8 * vnoise(px * 0.5, pz * 0.5, 4)), 1, r(286 + k)); }
       if (ch === "T") {
         const px = x + 0.5 + (r(1) - 0.5) * 0.34, pz = y + 0.5 + (r(2) - 0.5) * 0.3, s = big * (0.82 + r(3) * 0.4);
         put(r(4) < 0.72 ? th[0] : th[1], px, gy(px, pz), pz, r(5) * 6.28, s, s * (0.9 + r(6) * 0.25), 0.6, r(7));
@@ -14196,7 +14245,7 @@ function buildTerrain(map, tiles0, f2 = {}, lazy = false) {
         const s = (kind === "world" ? 0.85 : 1) * (0.85 + r(3) * 0.35);
         put(reg === "salt" ? "salt_pile" : "rock", x + 0.5, gy(x + 0.5, y + 0.5), y + 0.5, r(5) * 6.28, s, s, 0, r(7));
       } else if (ch === "%") {
-        if (out) for (let k = 0; k < 2; k++) put("bush", x + 0.28 + k * 0.44, 0, y + 0.5 + (r(k) - 0.5) * 0.2, r(k + 3) * 6, 0.85 + r(k + 5) * 0.25, 0.8 + r(k + 6) * 0.3, 0.3, r(k + 7));
+        if (out) for (let k = 0; k < 2; k++) put("bush", x + 0.28 + k * 0.44, gy(x + 0.28 + k * 0.44, y + 0.5), y + 0.5 + (r(k) - 0.5) * 0.2, r(k + 3) * 6, 0.85 + r(k + 5) * 0.25, 0.8 + r(k + 6) * 0.3, 0.3, r(k + 7));
         else if (kind === "interior") put("cupboard", x + 0.5, 0, y + 0.5, 0, 1, 1, 0, r(1));
         else put("rubble", x + 0.5, 0, y + 0.5, r(5) * 6, 1, 1, 0, r(1));
       } else if (land && ch === ",") {
@@ -14234,9 +14283,9 @@ function buildTerrain(map, tiles0, f2 = {}, lazy = false) {
     if (ch === "_" && isOver(Math.floor(x), Math.floor(z))) return 0.02;
     if (bridge(ch)) return -0.05;
     const h2 = H4(x, z);
-    return heightWalls ? Math.min(h2, 0.1) : Math.max(Math.min(h2, 0.5), -0.24);
+    return heightWalls ? Math.min(h2, 0.1) : Math.max(Math.min(h2, 0.5), -0.24) + U3(x, z);
   };
-  return { chunks, tex: tex2, W: W2, D: D7, plants, water, ground, H: H4, make: make2 };
+  return { chunks, tex: tex2, W: W2, D: D7, plants, water, ground, H: HU, hT, U3, raw, make: make2 };
 }
 
 // js/engine/themes.js
@@ -15851,7 +15900,7 @@ var ZONES = {
 init_yori();
 var PPU = 32;
 var TILT = 0;
-var HRES = 1.5;
+var HRES = 2;
 var CH2 = 16;
 var quiet = (e) => {
   if (!e?.interrupt) window.__err?.(e);
@@ -16250,7 +16299,7 @@ var FieldScene = class {
       }
       this.sl = null;
     }
-    let d = I.dir();
+    let d = this.turn(I.dir());
     if (d) this.auto = null;
     else if (this.auto) {
       if (this.auto.p.length) d = this.auto.p.shift();
@@ -16456,6 +16505,7 @@ var FieldScene = class {
         this.cam.z = h2.z;
       }
     }
+    this.orbit(dt);
     this.stream(false);
     if (this.tn) {
       this.tb = Math.min(1, this.tb + dt * 0.8);
@@ -17574,7 +17624,7 @@ Renderer.prototype._folMesh = function(id, lod) {
   const m = FOL.DEF[id](lod), b = (d, t = gl.ARRAY_BUFFER) => { gl.bindVertexArray(null); const x = gl.createBuffer(); gl.bindBuffer(t, x); gl.bufferData(t, d, gl.STATIC_DRAW); return x; };
   return this.folG[k] = { v: b(m.v), n: b(m.n), c: b(m.c), u: b(m.u), i: b(m.idx, gl.ELEMENT_ARRAY_BUFFER), count: m.idx.length, type: m.idx instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, top: m.top, rad: m.rad };
 };
-var GRASSY = new Set(["grass", "lawn", "kusa", "flower"]);
+var GRASSY = new Set(["grass", "lawn", "lawnN", "kusa", "flower"]);
 Renderer.prototype.fol = function(id, list) {
   const gl = this.gl; if (!this.folG) this._folInit();
   const grass = GRASSY.has(id), C = grass ? 8 : 16, by = new Map(), M = [0, 1, 2].map((l) => this._folMesh(id, l));
@@ -17610,7 +17660,7 @@ Renderer.prototype._geom = function(sc, sk, ins, ter, vp, shadow) {
     }
     const I = L.insts || [];
     ins.use().set("uVP", vp).set("uT", sc.t).set("uWind", sc.wind ?? 1).set("uOff", off).set("uHole", hole);
-    if (!shadow) ins.set("uFade", 1).set("uFlash", 0, 0, 0, 0).set("uGlow", 1).set("uCut", sc.cut || NO4).set("uClip", clip);
+    if (!shadow) ins.set("uFr", this.frN || 0).set("uFade", 1).set("uFlash", 0, 0, 0, 0).set("uGlow", 1).set("uCut", sc.cut || NO4).set("uClip", clip);
     for (const i of I) {
       if (i.fol || shadow && i.noShadow) continue;
       let bound = false;
@@ -17625,15 +17675,15 @@ Renderer.prototype._geom = function(sc, sk, ins, ter, vp, shadow) {
     const F = I.filter((i) => i.fol); if (!F.length) return;
     const P = shadow ? this.P.dfol : this.P.fol;
     P.use().set("uVP", vp).set("uT", sc.t).set("uWind", sc.wind ?? 1).set("uOff", off).set("uHole", hole).set("uLeaf", this.leafT).set("uRange", range).set("uEyeP", fx[0], 0, fx[1]).set("uHero", sc.hero || [0, -99, 0]).set("uPal", L.pal || sc.pal);
-    if (!shadow) P.set("uCut", sc.cut || NO4);
-    gl.disable(gl.CULL_FACE);
+    if (!shadow) P.set("uCut", sc.cut || NO4).set("uCamP", c.eye).set("uFr", this.frN || 0);
+    gl.disable(gl.CULL_FACE); let lr = range;
     for (const i of F) {
       if (shadow && i.grass && i.fol !== "kusa" || i.noShadow && shadow) continue;
       if (!shadow) P.set("uCut", i.grass ? NO4 : sc.cut || NO4); P.set("uGrass", i.grass ? 1 : 0).set("uTint", i.tint);
       for (const q of i.ch) {
         if (!this.visible(q.min, q.max, m)) continue;
         const X = (q.min[0] + q.max[0]) / 2 + off[0], Z = (q.min[2] + q.max[2]) / 2 + off[2], d = Math.hypot(X - fx[0], Z - fx[1]);
-        if (i.grass && d > range + 6) continue;
+        if (i.grass && d > (i.fol === 'lawnN' ? 13 : range + 6)) continue; if (i.fol === 'lawnN' && d > 8 && sc.low) continue; const rg = i.fol === 'lawnN' ? 12 : range; if (rg !== lr) P.set('uRange', lr = rg);
         let l = d < (i.grass ? 7.5 : 11) ? 0 : d < (i.grass ? 14 : 24) ? 1 : 2; if (shadow) l = Math.min(2, l + 1); if (sc.low) l = Math.min(2, l + 1);
         const M = i.M[l]; gl.bindVertexArray(i.vaos[l]); gl.bindBuffer(gl.ARRAY_BUFFER, i.buf);
         gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 32, q.off); gl.vertexAttribPointer(5, 4, gl.FLOAT, false, 32, q.off + 16);
@@ -17644,7 +17694,7 @@ Renderer.prototype._geom = function(sc, sk, ins, ter, vp, shadow) {
   };
   layer(sc); if (sc.outer) layer(sc.outer);
   sk.use().set("uVP", vp);
-  if (!shadow) sk.set("uLift", 1e3).set("uKind", 0).set("uClip", NO4);
+  if (!shadow) sk.set("uFr", this.frN || 0).set("uLift", 1e3).set("uKind", 0).set("uClip", NO4);
   for (const s of sc.skins || []) {
     if (s.hide || shadow && s.noShadow) continue;
     sk.set("uM", s.m).set("uB", s.bones);
@@ -17700,7 +17750,8 @@ FP.load = async function() {
   this.trail = [[H.x, H.z]]; if (this.pal) { this.pal.x = H.x; this.pal.z = H.z; this.pal.fade = 0; } this.v.parts.clear(); this.hold = false;
   if (!land) this.ch.set("all", this.build(T.chunks, T.plants, F.objs));
   if (land || outer) this.stream(true); else this.flat();
-  if (seam && outer) { this.liftI = this.houseInst(outer.r, outer.off); this.open = 0; } else if (seam && land && prev) { this.liftI = this.houseInst(prev.r, NO3); this.open = 0; const r = prev.r; this.hole = [r.x + r.w / 2, r.y + r.h / 2 - 0.1, r.w / 2 - 0.2, r.h / 2 - 0.1]; }
+  if (seam && outer) { this.liftI = this.houseInst(outer.r, outer.off); this.open = 0; this.yawTo = 0; } else if (seam && land && prev) { this.liftI = this.houseInst(prev.r, NO3); this.open = 0; const r = prev.r; this.hole = [r.x + r.w / 2, r.y + r.h / 2 - 0.1, r.w / 2 - 0.2, r.h / 2 - 0.1]; }
+  if (!seam) { this.yaw = outer ? 0 : { n: 0, s: Math.PI, e: -Math.PI / 2, w: Math.PI / 2 }[h.dir] ?? 0; this.camY = H.y; this.camD = null; this.R.cut3 = true; }
   this.theme(true); this.sync(); idleBake(this.nearby());
 };
 // 屋根が上から消えて部屋がひらく。出るときは逆に閉じる
@@ -17730,31 +17781,67 @@ FP.flat = function() {
   const s = this.sc; if (!s) return;
   s.terr = []; this.plants = []; this.lights = []; this.oT = []; this.oI = []; const o = this.outer?.off;
   const put = (m, terr, ins, x) => { for (const c of m.values()) { terr.push(...c.terr); ins.push(...c.insts); for (const l of c.lamps) this.lights.push({ ...l, x: l.x + (x ? x[0] : 0), z: l.z + (x ? x[2] : 0), ph: hash2(l.x * 3, l.z * 5) * 20, c: [0, 0, 0] }); } };
-  if (this.land) put(this.lc, s.terr, this.plants); else { put(this.ch, s.terr, this.plants); if (o) put(this.lc, this.oT, this.oI, o); }
+  if (this.land) { put(this.lc, s.terr, this.plants); for (const [k, c] of this.far()) if (!this.lc.has(k)) s.terr.push(c); } else { put(this.ch, s.terr, this.plants); if (o) { put(this.lc, this.oT, this.oI, o); for (const [k, c] of this.far()) if (!this.lc.has(k)) this.oT.push(c); } }
   for (const q of this.dynL) if (q.lamp) this.lights.push({ ...q.lamp, ph: 0, c: [0, 0, 0] });
 };
-// 見下ろす角度と近さ。つまんで寄ると、目の高さが下がって地平まで見える
+// 肩ごしのカメラ。縮尺が大きいほど近く低く、小さいほど上から見下ろす
+FP.yaw = 0; FP.pit = 0;
 FP.lens = function() {
-  const R = this.R, a = R.w / R.h, need = this.lift3 || 0, k = clamp((this.v.zoom - 0.45) / 1.05, 0, 1), inn = this.F.map?.kind === "interior", D0 = Math.max(4.4, 28.5 * Math.exp(-2.45 * k)) * (inn ? 0.86 : 1), D = lerp(D0, Math.max(D0, 11.5), clamp(need / 0.8, 0, 1)), pitch = Math.max(Math.max(13, (inn ? 66 : 63) - 62 * k) * Math.PI / 180, need), fov = clamp(0.62 * Math.pow(1.78 / a, 0.34), 0.5, 1.02);
-  return { D, pitch, fov, a, H: D * Math.sin(pitch), back: D * Math.cos(pitch) };
+  const R = this.R, a = R.w / R.h, k = clamp((this.v.zoom - 0.45) / 1.05, 0, 1), room = this.F.map?.kind !== "land", D = Math.max(3.2, 28.5 * Math.exp(-2.9 * k)) * (room ? 1.28 : 1), pitch = clamp(Math.max(room ? 40 : 11, (room ? 74 : 64) - (room ? 62 : 94) * k) + this.pit, room ? 26 : 3, 74) * Math.PI / 180, fov = clamp(0.8 * Math.pow(1.78 / a, 0.26), 0.62, 1.12);
+  return { D, pitch, fov, a, k, H: D * Math.sin(pitch), back: D * Math.cos(pitch) };
+};
+FP.look3 = function(dx, dy) {
+  this.lookT = 2.2; this.yawTo = null; this.yaw -= dx * 0.0062; if (this.F.map.kind === "interior") this.yaw = clamp(Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw)), -0.6, 0.6);
+  this.pit = clamp(this.pit + dy * 0.16, -26, 46);
+};
+// 画面から見た向きを、地図の向きに直す。押しつづける間は向きを変えない
+FP.turn = function(d) {
+  if (!d) { this.held3 = null; return null; }
+  const L = this.held3, q = Math.round(this.yaw / (Math.PI / 2)); if (L && L.d === d && (!(this.lookT > 1.9) || q === L.q)) return L.w;
+  const O = "nesw", w = O[(((O.indexOf(d) - q) % 4) + 4) % 4]; this.held3 = { d, w, q }; return w;
+};
+FP.orbit = function(dt) {
+  this.lookT = Math.max(0, (this.lookT || 0) - dt); const m = this.move, kind = this.F.map.kind, near = (t, s) => { let d = t - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw += d * (1 - Math.exp(-dt * s)); return Math.abs(d); };
+  if (this.yawTo != null) { if (near(this.yawTo, 5) < 0.01) this.yawTo = null; return; }
+  if (kind === "interior") { if (!this.lookT) near(0, 2); return; }
+  // 進む向きの後ろへ、ゆっくり回りこむ（手前へ歩くときは回らない）
+  if (m && !this.lookT && this.v.zoom > 0.75 && this.held3?.d !== "s") { const t = Math.atan2(-(m.x1 - m.x0), -(m.z1 - m.z0)); let d = Math.atan2(Math.sin(t - this.yaw), Math.cos(t - this.yaw)); if (Math.abs(d) < 2.4) near(t, 1.5); }
+  if (m && !this.lookT) this.pit = damp(this.pit, 0, 0.8, dt);
+};
+// 家・崖・壁に当たるところまでカメラを寄せる
+FP.clear = function(q, x, y, z) {
+  const s = Math.sin(this.yaw), c = Math.cos(this.yaw), cp = Math.cos(q.pitch), sp3 = Math.sin(q.pitch); let D = q.D;
+  if (this.land) for (let t = 0.8; t < q.D + 0.3; t += 0.22) { const X = x + s * cp * t, Z = z + c * cp * t, Y = y + sp3 * t; let hit = Y < this.landT.H(X, Z) + 0.32; if (!hit && Y < 3.3) for (const r of this.F.objs) if (r.t === "house" && X > r.x - 0.35 && X < r.x + r.w + 0.35 && Z > r.y - 0.2 && Z < r.y + r.h + 0.35 && Y < 1.7 + 1.7 * (1 - Math.abs(Z - r.y - r.h / 2) / (r.h / 2 + 0.3))) { hit = true; break; } if (hit) { D = Math.max(1.5, t - 0.35); break; } }
+  const o = this.camD ?? D; return this.camD = D < o ? damp(o, D, 16, 1 / 60) : damp(o, D, 3, 1 / 60);
 };
 FP.stream = function(now) {
   if (!this.land && !this.outer || !this.sc || this.hold) return;
-  const o = this.outer?.off || NO3, x = this.cam.x - o[0], z = this.cam.z - o[2], q = this.lens(), top = q.pitch - q.fov / 2, bot = Math.min(1.5, q.pitch + q.fov / 2), far = top < 0.1 ? 46 : Math.min(46, q.H / Math.tan(top) - q.back), near = q.back - q.H / Math.tan(bot), th = Math.tan(q.fov / 2) * q.a, zn = z + near + 5, zf = z - far - 2, eye = z + q.back;
-  const inV = (i, j, m) => { const X = (i + 0.5) * CH2, Z0 = j * CH2, Z1 = Z0 + CH2; if (Z0 > zn + m || Z1 < zf - m) return false; const w = Math.hypot(Math.max(eye - Z0, 0), q.H) * th; return Math.abs(X - x) < w + CH2 / 2 + 1.5 + m; };
-  const W = Math.hypot(eye - zf, q.H) * th + 3, want = [];
-  for (let j = Math.floor(zf / CH2) - 1; j <= Math.floor(zn / CH2) + 1; j++) for (let i = Math.floor((x - W) / CH2) - 1; i <= Math.floor((x + W) / CH2) + 1; i++) { const k = i + "," + j; if (this.lc.has(k)) continue; const v = inV(i, j, 0); if (v || inV(i, j, 7)) want.push([v ? 0 : 1, Math.hypot((i + 0.5) * CH2 - x, (j + 0.5) * CH2 - z), i, j, k]); }
+  const o = this.outer?.off || NO3, x = this.cam.x - o[0], z = this.cam.z - o[2], q = this.lens(), low = q.pitch < 0.62, far = this.v.game.state.opt.gfx === 0 ? 30 : low ? 42 : 34, fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), ha = Math.atan(Math.tan(q.fov / 2) * q.a) + 0.12, want = [];
+  const see = (i, j) => { const X = (i + 0.5) * CH2 - x, Z = (j + 0.5) * CH2 - z, d = Math.hypot(X, Z); if (d < 15) return 0; if (d > far + 11) return 9; const a = Math.acos(clamp((X * fx + Z * fz) / d, -1, 1)); return a < ha + 11 / d ? 1 : d < 27 ? 2 : 9; };
+  const n = Math.ceil((far + 11) / CH2), ci = Math.floor(x / CH2), cj = Math.floor(z / CH2);
+  for (let j = cj - n; j <= cj + n; j++) for (let i = ci - n; i <= ci + n; i++) { const k = i + "," + j; if (this.lc.has(k)) continue; const p = see(i, j); if (p < 9) want.push([p, Math.hypot((i + 0.5) * CH2 - x, (j + 0.5) * CH2 - z), i, j, k]); }
   want.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   if (!this.byC) { this.byC = new Map(); for (const r of landObjs()) { const k = Math.floor(r.x / CH2) + "," + Math.floor(r.y / CH2); if (!this.byC.has(k)) this.byC.set(k, []); this.byC.get(k).push(r); } }
-  let made = 0, cut = false;
-  for (const [f, , i, j, k] of want) { if (now ? f : made >= 1) break; const g = this.landT.make(i, j); this.lc.set(k, this.build(g.chunks, g.plants, this.byC.get(k) || [])); made++; }
-  for (const [k, c] of this.lc) { const [i, j] = k.split(",").map(Number); if (!inV(i, j, 22)) { this.drop(c); this.lc.delete(k); cut = true; } }
+  let made = 0, cut = false; this.sk = ((this.sk || 0) + 1) % 2;
+  for (const [f, , i, j, k] of want) { if (now ? f > 1 : made >= 1 || f && this.sk) break; const g = this.landT.make(i, j); this.lc.set(k, this.build(g.chunks, g.plants, this.byC.get(k) || [])); made++; }
+  for (const [k, c] of this.lc) { const [i, j] = k.split(",").map(Number); if (Math.hypot((i + 0.5) * CH2 - x, (j + 0.5) * CH2 - z) > far + 26) { this.drop(c); this.lc.delete(k); cut = true; } }
   if (made || cut || now) this.flat();
+};
+// 遠景：島ぜんたいを粗い形で一度だけ作る。近くが読みこまれたら、そこだけ差しかわる
+FP.far = function() {
+  if (this.farM) return this.farM; const T = this.landT, M = this.farM = new Map(), N = CH2, L = [], K = [];
+  const h = (x, z) => { const a = T.raw(x, z), t = [a, T.raw(x - 1, z), T.raw(x, z - 1), T.raw(x - 1, z - 1)], n = t.filter((c) => c === "T").length, b = Math.max(...t.map((_, i) => T.hT(x - (i & 1), z - (i >> 1)))), lo = Math.min(...t.map((_, i) => T.hT(x - (i & 1), z - (i >> 1)))); return [(lo < 0 ? lo : b) + T.U3(x, z) - 0.12 + (n === 4 ? 2.3 + 1.5 * hash2(x, z, 9) : n >= 2 && lo >= 0 ? 1.1 * hash2(x, z, 9) : 0), n >= 3 ? 40 : b > 0.5 ? 13 : 0]; };
+  for (let j = -1; j < Math.ceil(T.D / N) + 1; j++) for (let i = -1; i < Math.ceil(T.W / N) + 1; i++) {
+    const g = [], b = new Buf(); let sea = true; for (let y = -1; y <= N + 1; y++) for (let x = -1; x <= N + 1; x++) { const q = h(i * N + x, j * N + y); g.push(q); if (q[0] > -1) sea = false; } if (sea) continue;
+    const at = (x, y) => g[(y + 1) * (N + 3) + x + 1], id = []; for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) { const p = at(x, y), dx = (at(x - 1, y)[0] - at(x + 1, y)[0]) / 2, dz = (at(x, y - 1)[0] - at(x, y + 1)[0]) / 2, l = Math.hypot(dx, 1, dz); id.push(b.vert(i * N + x, p[0], j * N + y, dx / l, 1 / l, dz / l, 0.95, p[1])); }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = y * (N + 1) + x; b.quad(id[a], id[a + N + 1], id[a + N + 2], id[a + 1]); } const o = b.out(); if (o) { L.push(o); K.push(i + "," + j); }
+  }
+  this.R.terrain(L).forEach((c, i) => M.set(K[i], c)); return M;
 };
 FP.tap = function(cx, cy) {
   const g = this.v.game, F = this.F, R = this.R, c = R.cam; if (g.busy || !c || this.move) { this.auto = null; return; }
   const u = cx * 2 - 1, v = 1 - cy * 2, m = R.ivp, P = [0, 1, 2].map((i) => m[i] * u + m[4 + i] * v + m[8 + i] + m[12 + i]), w = m[3] * u + m[7] * v + m[11] + m[15], d = P.map((p, i) => p / w - c.eye[i]);
-  if (d[1] > -1e-4) return; const at = (h) => { const k = (h - c.eye[1]) / d[1]; return [Math.floor(c.eye[0] + d[0] * k), Math.floor(c.eye[2] + d[2] * k)]; };
+  if (d[1] > -1e-4) return; const hy = this.hero.y, at = (h) => { const k = (h + hy - c.eye[1]) / d[1]; return [Math.floor(c.eye[0] + d[0] * k), Math.floor(c.eye[2] + d[2] * k)]; };
   const hit = (a, b) => { const r = F.at(a, b); return r && !/prop|gate|block/.test(r.t) ? r : F.objs.find((q) => q.on && q.t === "look" && q.x === a && q.y === b) || r || null; };
   // 立っているものは、足もと・胴・頭の高さで当たりを見る
   let [x, y] = at(0), r = hit(x, y);
@@ -17771,36 +17858,32 @@ FP.draw = function() {
   const v = this.v, R = this.R, sc = this.sc, th = this.th, t = v.T, h = this.hero, g = v.game;
   if (g?.state && h && this.F?.map) (this.mini ||= new Mini()).draw(g, g.state.opt.mini !== 0, h.x, h.z, this.F.hero.dir);
   if (!sc || !h || !g.state) return;
-  { // 手前に家があるときは、屋根ごしに見えるよう目の高さを上げる
-    let n = 0; if (this.land) for (const r of this.F.objs) if (r.t === "house" && r.y > h.z - 0.5 && r.y < h.z + 9 && h.x > r.x - 1.6 && h.x < r.x + r.w + 1.6) n = Math.max(n, Math.atan2(2.5, Math.max(0.6, r.y + r.h * 0.5 - h.z)) + 0.06);
-    this.lift3 = damp(this.lift3 || 0, n, 5, 1 / 60);
-  }
-  const q = this.lens(), o = this.outer, off = o?.off || NO3, kind = this.F.map.kind, sx = (v.shx || 0) * 0.02, sy = (v.shy || 0) * 0.02, tx = this.cam.x + sx, tz = this.cam.z + sy + 0.25, ty = 0.75;
-  R.camPersp([tx, ty + q.H, tz + q.back], [tx, ty, tz], q.fov, 0, v.offY || 0, 0.4, 420);
+  const q = this.lens(), o = this.outer, off = o?.off || NO3, kind = this.F.map.kind, sx = (v.shx || 0) * 0.02, sy = (v.shy || 0) * 0.02, tx = this.cam.x + sx, tz = this.cam.z + sy, ty = (this.camY = damp(this.camY ?? h.y, h.y, 6, 1 / 60)) + 1.02, fw = [-Math.sin(this.yaw), -Math.cos(this.yaw)], D = this.clear(q, tx, ty, tz);
+  R.camPersp([tx - fw[0] * D * Math.cos(q.pitch), ty + D * Math.sin(q.pitch), tz - fw[1] * D * Math.cos(q.pitch)], [tx, ty, tz], q.fov, 0, v.offY || 0, 0.25, 420);
   const open = this.land || !!o; let L = th;
   if (o) { const a = MAPS.land.areaAt?.(o.r.x, o.r.y + o.r.h), id = a?.theme || (a?.forest ? "mori" : "asa"); L = dayTheme(id, "land", 0); }
   const sunC = L.sun.c, dim = open ? 1 : 0.9;
-  Object.assign(sc, { t, wind: L.wind ?? 1, pal: th.pal, sun: open ? { d: SUN3, c: [sunC[0] * 1.02, sunC[1] * 1.09, sunC[2] * 1.32] } : { d: SUN3, c: th.sun.c.map((x) => x * 1.5) }, ambU: L.ambU.map((x) => x * dim), ambD: L.ambD.map((x) => x * dim), rim: L.rim, fog: L.fog, water: open ? L.water : this.T.water ? th.water : null, void: th.void, sky: open ? { a: [0.27, 0.5, 0.86], b: [0.78, 0.87, 0.95] } : th.sky, star: open ? [0, 0, 2.7, 3] : NO4, mist: open ? [0.7, 0.8, 0.88, 24] : [0.02, 0.02, 0.03, 300] });
+  Object.assign(sc, { t, wind: L.wind ?? 1, pal: th.pal, sun: open ? { d: SUN3, c: [sunC[0] * 1.02, sunC[1] * 1.09, sunC[2] * 1.32] } : { d: SUN3, c: th.sun.c.map((x) => x * 1.5) }, ambU: L.ambU.map((x) => x * dim), ambD: L.ambD.map((x) => x * dim), rim: L.rim, fog: L.fog, water: open ? L.water : this.T.water ? th.water : null, void: th.void, sky: open ? { a: [0.27, 0.5, 0.86], b: [0.78, 0.87, 0.95] } : th.sky, star: open ? [0, 0, 2.7, 3] : NO4, mist: open ? [0.7, 0.8, 0.88, 30] : [0.02, 0.02, 0.03, 300] });
   const y0 = h.y, mo = this.F.surf ? this.mount : null;
   if (this.F.surf && !mo && !this.mw) { this.mw = true; const m = g.can("surf"); this.mountUp(m ? sp(m).model : "t_kujira").finally(() => { this.mw = false; }); }
   h.y += (h.hop || 0) + (mo ? 0.3 + Math.sin(t * 2.4) * 0.03 : 0); h.pose(t); h.y = y0; const A = [h];
   if (mo) { mo.x = h.x; mo.z = h.z - 0.04; mo.y = -0.24 + Math.sin(t * 2.4) * 0.03; mo.yaw = h.yaw; mo.st.move = h.st.move; mo.st.phase = h.st.phase; mo.pose(t); A.push(mo); }
   if (this.pal && !h.hide && !mo && this.pal.fade > 0.02) { this.pal.pose(t); A.push(this.pal); }
   for (const a of this.actors.values()) { a.pose(t); A.push(a); }
-  sc.skins = A; sc.insts = [...this.plants, ...this.dynI]; sc.hero = [h.x, h.y, h.z]; sc.focus = [tx, tz - 1.5]; sc.range = g.state.opt.gfx === 0 ? 11 : 18; sc.low = g.state.opt.gfx === 0;
+  sc.skins = A; sc.insts = [...this.plants, ...this.dynI]; sc.hero = [h.x, h.y, h.z]; sc.focus = [tx + fw[0] * 2, tz + fw[1] * 2]; sc.range = g.state.opt.gfx === 0 ? 13 : 30; sc.low = g.state.opt.gfx === 0;
   sc.outer = null; sc.clip = null; sc.hole = this.hole || null; const k = this.open;
   if (this.liftI) { this.liftI.noShadow = true; this.liftI.lift = 0.02 + 4.6 * (o ? 1 - k : k); sc.insts.push(this.liftI); }
   if (o) {
-    const [x0, z0, x1, z1] = o.rect, r = o.r, a = [r.x + off[0] + 0.25, r.y + off[2] + 0.3, r.x + r.w + off[0] - 0.25, r.y + r.h + off[2] - 0.1], b = [x0 - 0.24, z0 - 0.24, x1 + 0.24, z1 + 0.24], e = a.map((x, i) => lerp(x, b[i], k)), rc = [(e[0] + e[2]) / 2, (e[1] + e[3]) / 2, (e[2] - e[0]) / 2, (e[3] - e[1]) / 2];
-    if (k < 1) sc.clip = rc; sc.outer = { terr: this.oT, insts: this.oI, off, hole: rc, pal: L.pal, tileTex: this.landTex, tw: this.landT.W, th: this.landT.D, stage: -1 };
+    const [x0, z0, x1, z1] = o.rect, r = o.r, a = [r.x + off[0] + 0.25, r.y + off[2] + 0.3, r.x + r.w + off[0] - 0.25, r.y + r.h + off[2] - 0.1], b = [x0 - 0.2, z0 - 0.2, x1 + 0.2, z1 + 0.18], e = a.map((x, i) => lerp(x, b[i], k)), rc = [(e[0] + e[2]) / 2, (e[1] + e[3]) / 2, (e[2] - e[0]) / 2, (e[3] - e[1]) / 2];
+    if (k < 1) sc.clip = [rc[0], rc[1], rc[2] + 0.12, rc[3] + 0.12]; sc.outer = { terr: this.oT, insts: this.oI, off, hole: rc, pal: L.pal, tileTex: this.landTex, tw: this.landT.W, th: this.landT.D, stage: -1 };
   }
   if (this.land) { sc.tileTex = sc.tileTex || this.landTex; }
-  const s = R.project(h.x, 0.6, h.z), M = R.vp, wz = h.z + 0.55, cw = M[3] * h.x + M[7] * 0.4 + M[11] * wz + M[15];
-  sc.cut = [s[0] * R.ow / R.scale + 1, (1 - s[1]) * R.oh / R.scale + 1, R.cam.ppu / q.D * (1.55 + (this.lift3 || 0) * 1.1), ((M[2] * h.x + M[6] * 0.4 + M[10] * wz + M[14]) / cw) * 0.5 + 0.5];
+  const s = R.project(h.x, h.y + 0.6, h.z), M = R.vp, wz = h.z - fw[1] * 0.6, wx = h.x - fw[0] * 0.6, cw = M[3] * wx + M[7] * (h.y + 0.5) + M[11] * wz + M[15];
+  sc.cut = [s[0] * R.ow / R.scale + 1, (1 - s[1]) * R.oh / R.scale + 1, R.cam.ppu / D * 1.15, ((M[2] * wx + M[6] * (h.y + 0.5) + M[10] * wz + M[14]) / cw) * 0.5 + 0.5];
   sc.lights = this.lights.map((l) => { const n = l.k * (open ? 0.75 : 1) * (0.95 + 0.05 * Math.sin(t * 8 + l.ph)); l.c = [1.25 * n, 0.8 * n, 0.42 * n]; return l; });
-  sc.shR = clamp(q.D * 0.95, 9, 21); sc.shC = [tx, tz - q.D * 0.16]; sc.spec = 0.4; sc.ao = 0.55;
-  if (this.mark) { const m = this.mark, n = m.t / 0.5, r = 0.2 + n * 0.35, c = m.no ? [1, 0.4, 0.3] : [1, 1, 0.8]; for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283, b = (i + 1) / 20 * 6.283; v.beams.line(m.x + 0.5 + Math.cos(a) * r, 0.07, m.y + 0.5 + Math.sin(a) * r, m.x + 0.5 + Math.cos(b) * r, 0.07, m.y + 0.5 + Math.sin(b) * r, 0.05, c, (1 - n) * 0.9); } }
-  R.render(sc, { ...v.post, bloom: 0.32, bloomTh: 1.15, vig: 0.2, sat: 1.06, dof: q.D * 1.5 + 12, expo: open ? 0.86 : 1.05 });
+  { const S = clamp(9 + 17 * (1 - q.pitch / 1.1) + q.D * 0.4, 11, 27); sc.shR = S; sc.shC = [tx + fw[0] * S * 0.62, tz + fw[1] * S * 0.62]; } sc.spec = 0.4; sc.ao = 0.55;
+  if (this.mark) { const m = this.mark, my = this.T.ground(m.x + 0.5, m.y + 0.5) + 0.12, n = m.t / 0.5, r = 0.2 + n * 0.35, c = m.no ? [1, 0.4, 0.3] : [1, 1, 0.8]; for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283, b = (i + 1) / 20 * 6.283; v.beams.line(m.x + 0.5 + Math.cos(a) * r, my, m.y + 0.5 + Math.sin(a) * r, m.x + 0.5 + Math.cos(b) * r, my, m.y + 0.5 + Math.sin(b) * r, 0.05, c, (1 - n) * 0.9); } }
+  R.render(sc, { ...v.post, bloom: 0.26, bloomTh: 2.1, vig: 0.2, sat: 1.06, dof: 0, expo: open ? 0.92 : 1.05 });
 };
 
 // js/view/battle.js
@@ -18981,7 +19064,7 @@ var UI = class {
     this.v.opt.fine = [640, 1e3, 1300][o.gfx] || 1e3;
     this.v.opt.hi = [480, 760, 1e3][o.gfx] || 760;
     if (this.v.scene) this.v.resize();
-    this.v.setZoom(o.zoom || ZOOM0);
+    this.v.setZoom(o.z3 || 1);
   }
   open(cls, onKey, o = {}) {
     const e = h("div", "layer " + cls + (o.dim ? " dim" : ""));
@@ -21836,7 +21919,7 @@ U.options = function(title2) {
     P6.x.addEventListener("click", out);
     const O = [["text", "文字の速さ", ["おそい", "ふつう", "はやい", "すぐ出る"]], ["anim", "戦いの動き", ["はやい", "じっくり見る"]], ["spd", "戦いの速さ", ["1倍", "2倍", "3倍"]], ["shift", "戦いのルール", ["かちぬき", "いれかえ"]], ["bgm", "音楽", [0, 0.35, 0.7, 1], ["なし", "小", "中", "大"]], ["se", "効果音", [0, 0.4, 0.8, 1], ["なし", "小", "中", "大"]], ["font", "文字の形", ["ドット", "まるみ"]], ["gfx", "絵の細かさ", ["軽い", "ふつう", "細かい"]], ["zoom", "歩く画面の縮尺", ZSTEP], ["mini", "小さな地図", ["なし", "あり"]], ["mz", "小さな地図の縮尺", ["ふつう", "広い", "とても広い", "近い"]], ["camp", "戦いの画角", ["ふつう", "近く", "遠く", "横から", "見下ろす", "じぶんで決めた"]], ...S8.flags.sekai ? [["wcalm", "世界：野生のヨリビ", ["会う", "会わない"]], ["wfree", "世界：買い物", ["ふつう", "無料"]], ["wcrit", "世界：味方の技の急所", ["ふつう", "かならず"]], ["wsuper", "世界：味方の技の効果", ["ふつう", "すべて効果抜群"]]] : []];
     for (const o of O) if (S8.opt[o[0]] === void 0) S8.opt[o[0]] = o[0] === "mini" ? 1 : o[0] === "zoom" ? ZOOM0 : 0;
-    const val = (o) => o[0] === "zoom" ? zName(S8.opt.zoom) : o[3] ? o[3][o[2].indexOf(S8.opt[o[0]])] ?? "中" : o[2][+S8.opt[o[0]]];
+    const val = (o) => o[0] === "zoom" ? zName((S8.opt.z3 ??= 1)) : o[3] ? o[3][o[2].indexOf(S8.opt[o[0]])] ?? "中" : o[2][+S8.opt[o[0]]];
     let ls;
     const li = h("div", "ilist");
     P6.body.append(li);
@@ -21845,7 +21928,7 @@ U.options = function(title2) {
       ls = this.list(li, [...O.map((o) => ({ label: o[1], sub: val(o) })), { label: "後ろをついて歩くヨリビ", sub: S8.flags.hidepal ? "なし" : "あり" }, { label: "記録を書き出す", sub: "" }, ...window.__top ? [{ label: "ゲームをえらぶ画面へ", sub: "" }] : []], { sel: i, onPick: async (j2) => {
         if (j2 < O.length) {
           const o = O[j2], n = o[2].length;
-          if (o[0] === "zoom") S8.opt.zoom = ZSTEP.find((q) => q > S8.opt.zoom + 0.01) ?? ZSTEP[0];
+          if (o[0] === "zoom") S8.opt.z3 = ZSTEP.find((q) => q > S8.opt.z3 + 0.01) ?? ZSTEP[0];
           else if (o[3]) S8.opt[o[0]] = o[2][(Math.max(0, o[2].indexOf(S8.opt[o[0]])) + 1) % n];
           else S8.opt[o[0]] = (+S8.opt[o[0]] + 1) % n;
           if (o[0] === "camp") {
@@ -22906,7 +22989,7 @@ var Input = class {
       }
       if (this.layers.length) return;
       canvas.setPointerCapture?.(e.pointerId);
-      this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), d: null, on: false, dx: 0, dy: 0 };
+      this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), d: null, on: false, dx: 0, dy: 0, look: this.lookOk?.() && (e.pointerType !== "touch" || e.clientX > innerWidth * 0.55) };
     });
     canvas.addEventListener("pointermove", (e) => {
       const fg = fingers.get(e.pointerId);
@@ -22921,7 +23004,8 @@ var Input = class {
       const s = this.stick;
       if (!s || s.id !== e.pointerId) return;
       const dx = e.clientX - s.x, dy = e.clientY - s.y, l = Math.hypot(dx, dy), ax = Math.abs(dx), ay = Math.abs(dy);
-      if (l > 14) s.on = true;
+      if (l > 14 || s.look && l > 6) s.on = true;
+      if (s.look) { if (s.on) { this.onLook?.(dx, dy); s.x = e.clientX; s.y = e.clientY; } return; }
       if (s.on && l > 9) {
         const want = ax > ay ? dx > 0 ? "e" : "w" : dy > 0 ? "s" : "n", hor = s.d === "e" || s.d === "w", keep4 = s.d && (hor ? ax > ay * 0.72 && dx > 0 === (s.d === "e") : ay > ax * 0.72 && dy > 0 === (s.d === "s"));
         if (!keep4) s.d = want;
@@ -27212,6 +27296,7 @@ async function start2() {
     if (document.hidden) game.auto();
   });
   addEventListener("pagehide", () => game.auto());
+  input.lookOk = () => view.scene === view.field && !ui.modal; input.onLook = (dx, dy) => view.field.look3(dx, dy); addEventListener("keydown", (e) => { if (input.lookOk() && !/INPUT|TEXTAREA/.test(e.target.tagName) && (e.code === "KeyQ" || e.code === "KeyE")) view.field.look3(e.code === "KeyQ" ? -46 : 46, 0); });
   input.onTap = (x, y) => {
     if (view.scene === view.field) view.field.tap(x, y);
   };
@@ -27223,8 +27308,8 @@ async function start2() {
     let z0 = 1, off = 0;
     const can = () => view.scene === view.field && !ui.modal && game.state, set = (z) => {
       const o = game.state.opt;
-      o.zoom = view.setZoom(z);
-      tag.textContent = `縮尺 ${Math.round(o.zoom / ZOOM0 * 100)}%`;
+      o.z3 = view.setZoom(z);
+      tag.textContent = `近さ ${Math.round(o.z3 * 100)}%`;
       tag.classList.remove("off");
       clearTimeout(off);
       off = setTimeout(() => tag.classList.add("off"), 900);
@@ -27543,7 +27628,7 @@ export {
 };
 </script>
 <script>(()=>{ // 更新のボタン：題の画面にはいつも、遊んでいる間は新しい版があるときだけ手帳に出す。版は ver.json（公開のたびに変わる）
-const K={"title": "#ui .title", "menu": "#ui .menu", "pos": "right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top))", "get": ["./"], "keep": [["./", "yoribi3d-"]]},V='93311bbc7964',T='12/31 19:57';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
+const K={"title": "#ui .title", "menu": "#ui .menu", "pos": "right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top))", "get": ["./"], "keep": [["./", "yoribi3d-"]]},V='fec2ac5fe26e',T='12/31 22:05';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
 const st=document.createElement('style');st.textContent='#upd{position:fixed;'+K.pos+';z-index:60;padding:7px 14px;min-height:36px;white-space:nowrap;max-width:94vw;border:1px solid rgba(255,255,255,.4);border-radius:99px;background:rgba(12,20,30,.82);color:#f4efe4;font:600 13px/1.4 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;touch-action:manipulation;cursor:pointer}#upd[hidden]{display:none}#upd.nw{background:#ffd27a;color:#2a1c04;border-color:#ffd27a}';document.head.append(st);
 const say=(t)=>{b.textContent=t},rest=()=>{b.classList.toggle('nw',!!nw);say(nw?'新しい版に更新':'更新を確認')};
 const get=async()=>{const r=await fetch('ver.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r.json()};

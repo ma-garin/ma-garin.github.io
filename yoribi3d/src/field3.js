@@ -11,7 +11,7 @@ Renderer.prototype._folMesh = function(id, lod) {
   const m = FOL.DEF[id](lod), b = (d, t = gl.ARRAY_BUFFER) => { gl.bindVertexArray(null); const x = gl.createBuffer(); gl.bindBuffer(t, x); gl.bufferData(t, d, gl.STATIC_DRAW); return x; };
   return this.folG[k] = { v: b(m.v), n: b(m.n), c: b(m.c), u: b(m.u), i: b(m.idx, gl.ELEMENT_ARRAY_BUFFER), count: m.idx.length, type: m.idx instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, top: m.top, rad: m.rad };
 };
-var GRASSY = new Set(["grass", "lawn", "kusa", "flower"]);
+var GRASSY = new Set(["grass", "lawn", "lawnN", "kusa", "flower"]);
 Renderer.prototype.fol = function(id, list) {
   const gl = this.gl; if (!this.folG) this._folInit();
   const grass = GRASSY.has(id), C = grass ? 8 : 16, by = new Map(), M = [0, 1, 2].map((l) => this._folMesh(id, l));
@@ -47,7 +47,7 @@ Renderer.prototype._geom = function(sc, sk, ins, ter, vp, shadow) {
     }
     const I = L.insts || [];
     ins.use().set("uVP", vp).set("uT", sc.t).set("uWind", sc.wind ?? 1).set("uOff", off).set("uHole", hole);
-    if (!shadow) ins.set("uFade", 1).set("uFlash", 0, 0, 0, 0).set("uGlow", 1).set("uCut", sc.cut || NO4).set("uClip", clip);
+    if (!shadow) ins.set("uFr", this.frN || 0).set("uFade", 1).set("uFlash", 0, 0, 0, 0).set("uGlow", 1).set("uCut", sc.cut || NO4).set("uClip", clip);
     for (const i of I) {
       if (i.fol || shadow && i.noShadow) continue;
       let bound = false;
@@ -62,15 +62,15 @@ Renderer.prototype._geom = function(sc, sk, ins, ter, vp, shadow) {
     const F = I.filter((i) => i.fol); if (!F.length) return;
     const P = shadow ? this.P.dfol : this.P.fol;
     P.use().set("uVP", vp).set("uT", sc.t).set("uWind", sc.wind ?? 1).set("uOff", off).set("uHole", hole).set("uLeaf", this.leafT).set("uRange", range).set("uEyeP", fx[0], 0, fx[1]).set("uHero", sc.hero || [0, -99, 0]).set("uPal", L.pal || sc.pal);
-    if (!shadow) P.set("uCut", sc.cut || NO4);
-    gl.disable(gl.CULL_FACE);
+    if (!shadow) P.set("uCut", sc.cut || NO4).set("uCamP", c.eye).set("uFr", this.frN || 0);
+    gl.disable(gl.CULL_FACE); let lr = range;
     for (const i of F) {
       if (shadow && i.grass && i.fol !== "kusa" || i.noShadow && shadow) continue;
       if (!shadow) P.set("uCut", i.grass ? NO4 : sc.cut || NO4); P.set("uGrass", i.grass ? 1 : 0).set("uTint", i.tint);
       for (const q of i.ch) {
         if (!this.visible(q.min, q.max, m)) continue;
         const X = (q.min[0] + q.max[0]) / 2 + off[0], Z = (q.min[2] + q.max[2]) / 2 + off[2], d = Math.hypot(X - fx[0], Z - fx[1]);
-        if (i.grass && d > range + 6) continue;
+        if (i.grass && d > (i.fol === 'lawnN' ? 13 : range + 6)) continue; if (i.fol === 'lawnN' && d > 8 && sc.low) continue; const rg = i.fol === 'lawnN' ? 12 : range; if (rg !== lr) P.set('uRange', lr = rg);
         let l = d < (i.grass ? 7.5 : 11) ? 0 : d < (i.grass ? 14 : 24) ? 1 : 2; if (shadow) l = Math.min(2, l + 1); if (sc.low) l = Math.min(2, l + 1);
         const M = i.M[l]; gl.bindVertexArray(i.vaos[l]); gl.bindBuffer(gl.ARRAY_BUFFER, i.buf);
         gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 32, q.off); gl.vertexAttribPointer(5, 4, gl.FLOAT, false, 32, q.off + 16);
@@ -81,7 +81,7 @@ Renderer.prototype._geom = function(sc, sk, ins, ter, vp, shadow) {
   };
   layer(sc); if (sc.outer) layer(sc.outer);
   sk.use().set("uVP", vp);
-  if (!shadow) sk.set("uLift", 1e3).set("uKind", 0).set("uClip", NO4);
+  if (!shadow) sk.set("uFr", this.frN || 0).set("uLift", 1e3).set("uKind", 0).set("uClip", NO4);
   for (const s of sc.skins || []) {
     if (s.hide || shadow && s.noShadow) continue;
     sk.set("uM", s.m).set("uB", s.bones);
@@ -137,7 +137,8 @@ FP.load = async function() {
   this.trail = [[H.x, H.z]]; if (this.pal) { this.pal.x = H.x; this.pal.z = H.z; this.pal.fade = 0; } this.v.parts.clear(); this.hold = false;
   if (!land) this.ch.set("all", this.build(T.chunks, T.plants, F.objs));
   if (land || outer) this.stream(true); else this.flat();
-  if (seam && outer) { this.liftI = this.houseInst(outer.r, outer.off); this.open = 0; } else if (seam && land && prev) { this.liftI = this.houseInst(prev.r, NO3); this.open = 0; const r = prev.r; this.hole = [r.x + r.w / 2, r.y + r.h / 2 - 0.1, r.w / 2 - 0.2, r.h / 2 - 0.1]; }
+  if (seam && outer) { this.liftI = this.houseInst(outer.r, outer.off); this.open = 0; this.yawTo = 0; } else if (seam && land && prev) { this.liftI = this.houseInst(prev.r, NO3); this.open = 0; const r = prev.r; this.hole = [r.x + r.w / 2, r.y + r.h / 2 - 0.1, r.w / 2 - 0.2, r.h / 2 - 0.1]; }
+  if (!seam) { this.yaw = outer ? 0 : { n: 0, s: Math.PI, e: -Math.PI / 2, w: Math.PI / 2 }[h.dir] ?? 0; this.camY = H.y; this.camD = null; this.R.cut3 = true; }
   this.theme(true); this.sync(); idleBake(this.nearby());
 };
 // 屋根が上から消えて部屋がひらく。出るときは逆に閉じる
@@ -167,31 +168,67 @@ FP.flat = function() {
   const s = this.sc; if (!s) return;
   s.terr = []; this.plants = []; this.lights = []; this.oT = []; this.oI = []; const o = this.outer?.off;
   const put = (m, terr, ins, x) => { for (const c of m.values()) { terr.push(...c.terr); ins.push(...c.insts); for (const l of c.lamps) this.lights.push({ ...l, x: l.x + (x ? x[0] : 0), z: l.z + (x ? x[2] : 0), ph: hash2(l.x * 3, l.z * 5) * 20, c: [0, 0, 0] }); } };
-  if (this.land) put(this.lc, s.terr, this.plants); else { put(this.ch, s.terr, this.plants); if (o) put(this.lc, this.oT, this.oI, o); }
+  if (this.land) { put(this.lc, s.terr, this.plants); for (const [k, c] of this.far()) if (!this.lc.has(k)) s.terr.push(c); } else { put(this.ch, s.terr, this.plants); if (o) { put(this.lc, this.oT, this.oI, o); for (const [k, c] of this.far()) if (!this.lc.has(k)) this.oT.push(c); } }
   for (const q of this.dynL) if (q.lamp) this.lights.push({ ...q.lamp, ph: 0, c: [0, 0, 0] });
 };
-// 見下ろす角度と近さ。つまんで寄ると、目の高さが下がって地平まで見える
+// 肩ごしのカメラ。縮尺が大きいほど近く低く、小さいほど上から見下ろす
+FP.yaw = 0; FP.pit = 0;
 FP.lens = function() {
-  const R = this.R, a = R.w / R.h, need = this.lift3 || 0, k = clamp((this.v.zoom - 0.45) / 1.05, 0, 1), inn = this.F.map?.kind === "interior", D0 = Math.max(4.4, 28.5 * Math.exp(-2.45 * k)) * (inn ? 0.86 : 1), D = lerp(D0, Math.max(D0, 11.5), clamp(need / 0.8, 0, 1)), pitch = Math.max(Math.max(13, (inn ? 66 : 63) - 62 * k) * Math.PI / 180, need), fov = clamp(0.62 * Math.pow(1.78 / a, 0.34), 0.5, 1.02);
-  return { D, pitch, fov, a, H: D * Math.sin(pitch), back: D * Math.cos(pitch) };
+  const R = this.R, a = R.w / R.h, k = clamp((this.v.zoom - 0.45) / 1.05, 0, 1), room = this.F.map?.kind !== "land", D = Math.max(3.2, 28.5 * Math.exp(-2.9 * k)) * (room ? 1.28 : 1), pitch = clamp(Math.max(room ? 40 : 11, (room ? 74 : 64) - (room ? 62 : 94) * k) + this.pit, room ? 26 : 3, 74) * Math.PI / 180, fov = clamp(0.8 * Math.pow(1.78 / a, 0.26), 0.62, 1.12);
+  return { D, pitch, fov, a, k, H: D * Math.sin(pitch), back: D * Math.cos(pitch) };
+};
+FP.look3 = function(dx, dy) {
+  this.lookT = 2.2; this.yawTo = null; this.yaw -= dx * 0.0062; if (this.F.map.kind === "interior") this.yaw = clamp(Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw)), -0.6, 0.6);
+  this.pit = clamp(this.pit + dy * 0.16, -26, 46);
+};
+// 画面から見た向きを、地図の向きに直す。押しつづける間は向きを変えない
+FP.turn = function(d) {
+  if (!d) { this.held3 = null; return null; }
+  const L = this.held3, q = Math.round(this.yaw / (Math.PI / 2)); if (L && L.d === d && (!(this.lookT > 1.9) || q === L.q)) return L.w;
+  const O = "nesw", w = O[(((O.indexOf(d) - q) % 4) + 4) % 4]; this.held3 = { d, w, q }; return w;
+};
+FP.orbit = function(dt) {
+  this.lookT = Math.max(0, (this.lookT || 0) - dt); const m = this.move, kind = this.F.map.kind, near = (t, s) => { let d = t - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw += d * (1 - Math.exp(-dt * s)); return Math.abs(d); };
+  if (this.yawTo != null) { if (near(this.yawTo, 5) < 0.01) this.yawTo = null; return; }
+  if (kind === "interior") { if (!this.lookT) near(0, 2); return; }
+  // 進む向きの後ろへ、ゆっくり回りこむ（手前へ歩くときは回らない）
+  if (m && !this.lookT && this.v.zoom > 0.75 && this.held3?.d !== "s") { const t = Math.atan2(-(m.x1 - m.x0), -(m.z1 - m.z0)); let d = Math.atan2(Math.sin(t - this.yaw), Math.cos(t - this.yaw)); if (Math.abs(d) < 2.4) near(t, 1.5); }
+  if (m && !this.lookT) this.pit = damp(this.pit, 0, 0.8, dt);
+};
+// 家・崖・壁に当たるところまでカメラを寄せる
+FP.clear = function(q, x, y, z) {
+  const s = Math.sin(this.yaw), c = Math.cos(this.yaw), cp = Math.cos(q.pitch), sp3 = Math.sin(q.pitch); let D = q.D;
+  if (this.land) for (let t = 0.8; t < q.D + 0.3; t += 0.22) { const X = x + s * cp * t, Z = z + c * cp * t, Y = y + sp3 * t; let hit = Y < this.landT.H(X, Z) + 0.32; if (!hit && Y < 3.3) for (const r of this.F.objs) if (r.t === "house" && X > r.x - 0.35 && X < r.x + r.w + 0.35 && Z > r.y - 0.2 && Z < r.y + r.h + 0.35 && Y < 1.7 + 1.7 * (1 - Math.abs(Z - r.y - r.h / 2) / (r.h / 2 + 0.3))) { hit = true; break; } if (hit) { D = Math.max(1.5, t - 0.35); break; } }
+  const o = this.camD ?? D; return this.camD = D < o ? damp(o, D, 16, 1 / 60) : damp(o, D, 3, 1 / 60);
 };
 FP.stream = function(now) {
   if (!this.land && !this.outer || !this.sc || this.hold) return;
-  const o = this.outer?.off || NO3, x = this.cam.x - o[0], z = this.cam.z - o[2], q = this.lens(), top = q.pitch - q.fov / 2, bot = Math.min(1.5, q.pitch + q.fov / 2), far = top < 0.1 ? 46 : Math.min(46, q.H / Math.tan(top) - q.back), near = q.back - q.H / Math.tan(bot), th = Math.tan(q.fov / 2) * q.a, zn = z + near + 5, zf = z - far - 2, eye = z + q.back;
-  const inV = (i, j, m) => { const X = (i + 0.5) * CH2, Z0 = j * CH2, Z1 = Z0 + CH2; if (Z0 > zn + m || Z1 < zf - m) return false; const w = Math.hypot(Math.max(eye - Z0, 0), q.H) * th; return Math.abs(X - x) < w + CH2 / 2 + 1.5 + m; };
-  const W = Math.hypot(eye - zf, q.H) * th + 3, want = [];
-  for (let j = Math.floor(zf / CH2) - 1; j <= Math.floor(zn / CH2) + 1; j++) for (let i = Math.floor((x - W) / CH2) - 1; i <= Math.floor((x + W) / CH2) + 1; i++) { const k = i + "," + j; if (this.lc.has(k)) continue; const v = inV(i, j, 0); if (v || inV(i, j, 7)) want.push([v ? 0 : 1, Math.hypot((i + 0.5) * CH2 - x, (j + 0.5) * CH2 - z), i, j, k]); }
+  const o = this.outer?.off || NO3, x = this.cam.x - o[0], z = this.cam.z - o[2], q = this.lens(), low = q.pitch < 0.62, far = this.v.game.state.opt.gfx === 0 ? 30 : low ? 42 : 34, fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), ha = Math.atan(Math.tan(q.fov / 2) * q.a) + 0.12, want = [];
+  const see = (i, j) => { const X = (i + 0.5) * CH2 - x, Z = (j + 0.5) * CH2 - z, d = Math.hypot(X, Z); if (d < 15) return 0; if (d > far + 11) return 9; const a = Math.acos(clamp((X * fx + Z * fz) / d, -1, 1)); return a < ha + 11 / d ? 1 : d < 27 ? 2 : 9; };
+  const n = Math.ceil((far + 11) / CH2), ci = Math.floor(x / CH2), cj = Math.floor(z / CH2);
+  for (let j = cj - n; j <= cj + n; j++) for (let i = ci - n; i <= ci + n; i++) { const k = i + "," + j; if (this.lc.has(k)) continue; const p = see(i, j); if (p < 9) want.push([p, Math.hypot((i + 0.5) * CH2 - x, (j + 0.5) * CH2 - z), i, j, k]); }
   want.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   if (!this.byC) { this.byC = new Map(); for (const r of landObjs()) { const k = Math.floor(r.x / CH2) + "," + Math.floor(r.y / CH2); if (!this.byC.has(k)) this.byC.set(k, []); this.byC.get(k).push(r); } }
-  let made = 0, cut = false;
-  for (const [f, , i, j, k] of want) { if (now ? f : made >= 1) break; const g = this.landT.make(i, j); this.lc.set(k, this.build(g.chunks, g.plants, this.byC.get(k) || [])); made++; }
-  for (const [k, c] of this.lc) { const [i, j] = k.split(",").map(Number); if (!inV(i, j, 22)) { this.drop(c); this.lc.delete(k); cut = true; } }
+  let made = 0, cut = false; this.sk = ((this.sk || 0) + 1) % 2;
+  for (const [f, , i, j, k] of want) { if (now ? f > 1 : made >= 1 || f && this.sk) break; const g = this.landT.make(i, j); this.lc.set(k, this.build(g.chunks, g.plants, this.byC.get(k) || [])); made++; }
+  for (const [k, c] of this.lc) { const [i, j] = k.split(",").map(Number); if (Math.hypot((i + 0.5) * CH2 - x, (j + 0.5) * CH2 - z) > far + 26) { this.drop(c); this.lc.delete(k); cut = true; } }
   if (made || cut || now) this.flat();
+};
+// 遠景：島ぜんたいを粗い形で一度だけ作る。近くが読みこまれたら、そこだけ差しかわる
+FP.far = function() {
+  if (this.farM) return this.farM; const T = this.landT, M = this.farM = new Map(), N = CH2, L = [], K = [];
+  const h = (x, z) => { const a = T.raw(x, z), t = [a, T.raw(x - 1, z), T.raw(x, z - 1), T.raw(x - 1, z - 1)], n = t.filter((c) => c === "T").length, b = Math.max(...t.map((_, i) => T.hT(x - (i & 1), z - (i >> 1)))), lo = Math.min(...t.map((_, i) => T.hT(x - (i & 1), z - (i >> 1)))); return [(lo < 0 ? lo : b) + T.U3(x, z) - 0.12 + (n === 4 ? 2.3 + 1.5 * hash2(x, z, 9) : n >= 2 && lo >= 0 ? 1.1 * hash2(x, z, 9) : 0), n >= 3 ? 40 : b > 0.5 ? 13 : 0]; };
+  for (let j = -1; j < Math.ceil(T.D / N) + 1; j++) for (let i = -1; i < Math.ceil(T.W / N) + 1; i++) {
+    const g = [], b = new Buf(); let sea = true; for (let y = -1; y <= N + 1; y++) for (let x = -1; x <= N + 1; x++) { const q = h(i * N + x, j * N + y); g.push(q); if (q[0] > -1) sea = false; } if (sea) continue;
+    const at = (x, y) => g[(y + 1) * (N + 3) + x + 1], id = []; for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) { const p = at(x, y), dx = (at(x - 1, y)[0] - at(x + 1, y)[0]) / 2, dz = (at(x, y - 1)[0] - at(x, y + 1)[0]) / 2, l = Math.hypot(dx, 1, dz); id.push(b.vert(i * N + x, p[0], j * N + y, dx / l, 1 / l, dz / l, 0.95, p[1])); }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = y * (N + 1) + x; b.quad(id[a], id[a + N + 1], id[a + N + 2], id[a + 1]); } const o = b.out(); if (o) { L.push(o); K.push(i + "," + j); }
+  }
+  this.R.terrain(L).forEach((c, i) => M.set(K[i], c)); return M;
 };
 FP.tap = function(cx, cy) {
   const g = this.v.game, F = this.F, R = this.R, c = R.cam; if (g.busy || !c || this.move) { this.auto = null; return; }
   const u = cx * 2 - 1, v = 1 - cy * 2, m = R.ivp, P = [0, 1, 2].map((i) => m[i] * u + m[4 + i] * v + m[8 + i] + m[12 + i]), w = m[3] * u + m[7] * v + m[11] + m[15], d = P.map((p, i) => p / w - c.eye[i]);
-  if (d[1] > -1e-4) return; const at = (h) => { const k = (h - c.eye[1]) / d[1]; return [Math.floor(c.eye[0] + d[0] * k), Math.floor(c.eye[2] + d[2] * k)]; };
+  if (d[1] > -1e-4) return; const hy = this.hero.y, at = (h) => { const k = (h + hy - c.eye[1]) / d[1]; return [Math.floor(c.eye[0] + d[0] * k), Math.floor(c.eye[2] + d[2] * k)]; };
   const hit = (a, b) => { const r = F.at(a, b); return r && !/prop|gate|block/.test(r.t) ? r : F.objs.find((q) => q.on && q.t === "look" && q.x === a && q.y === b) || r || null; };
   // 立っているものは、足もと・胴・頭の高さで当たりを見る
   let [x, y] = at(0), r = hit(x, y);
@@ -208,34 +245,30 @@ FP.draw = function() {
   const v = this.v, R = this.R, sc = this.sc, th = this.th, t = v.T, h = this.hero, g = v.game;
   if (g?.state && h && this.F?.map) (this.mini ||= new Mini()).draw(g, g.state.opt.mini !== 0, h.x, h.z, this.F.hero.dir);
   if (!sc || !h || !g.state) return;
-  { // 手前に家があるときは、屋根ごしに見えるよう目の高さを上げる
-    let n = 0; if (this.land) for (const r of this.F.objs) if (r.t === "house" && r.y > h.z - 0.5 && r.y < h.z + 9 && h.x > r.x - 1.6 && h.x < r.x + r.w + 1.6) n = Math.max(n, Math.atan2(2.5, Math.max(0.6, r.y + r.h * 0.5 - h.z)) + 0.06);
-    this.lift3 = damp(this.lift3 || 0, n, 5, 1 / 60);
-  }
-  const q = this.lens(), o = this.outer, off = o?.off || NO3, kind = this.F.map.kind, sx = (v.shx || 0) * 0.02, sy = (v.shy || 0) * 0.02, tx = this.cam.x + sx, tz = this.cam.z + sy + 0.25, ty = 0.75;
-  R.camPersp([tx, ty + q.H, tz + q.back], [tx, ty, tz], q.fov, 0, v.offY || 0, 0.4, 420);
+  const q = this.lens(), o = this.outer, off = o?.off || NO3, kind = this.F.map.kind, sx = (v.shx || 0) * 0.02, sy = (v.shy || 0) * 0.02, tx = this.cam.x + sx, tz = this.cam.z + sy, ty = (this.camY = damp(this.camY ?? h.y, h.y, 6, 1 / 60)) + 1.02, fw = [-Math.sin(this.yaw), -Math.cos(this.yaw)], D = this.clear(q, tx, ty, tz);
+  R.camPersp([tx - fw[0] * D * Math.cos(q.pitch), ty + D * Math.sin(q.pitch), tz - fw[1] * D * Math.cos(q.pitch)], [tx, ty, tz], q.fov, 0, v.offY || 0, 0.25, 420);
   const open = this.land || !!o; let L = th;
   if (o) { const a = MAPS.land.areaAt?.(o.r.x, o.r.y + o.r.h), id = a?.theme || (a?.forest ? "mori" : "asa"); L = dayTheme(id, "land", 0); }
   const sunC = L.sun.c, dim = open ? 1 : 0.9;
-  Object.assign(sc, { t, wind: L.wind ?? 1, pal: th.pal, sun: open ? { d: SUN3, c: [sunC[0] * 1.02, sunC[1] * 1.09, sunC[2] * 1.32] } : { d: SUN3, c: th.sun.c.map((x) => x * 1.5) }, ambU: L.ambU.map((x) => x * dim), ambD: L.ambD.map((x) => x * dim), rim: L.rim, fog: L.fog, water: open ? L.water : this.T.water ? th.water : null, void: th.void, sky: open ? { a: [0.27, 0.5, 0.86], b: [0.78, 0.87, 0.95] } : th.sky, star: open ? [0, 0, 2.7, 3] : NO4, mist: open ? [0.7, 0.8, 0.88, 24] : [0.02, 0.02, 0.03, 300] });
+  Object.assign(sc, { t, wind: L.wind ?? 1, pal: th.pal, sun: open ? { d: SUN3, c: [sunC[0] * 1.02, sunC[1] * 1.09, sunC[2] * 1.32] } : { d: SUN3, c: th.sun.c.map((x) => x * 1.5) }, ambU: L.ambU.map((x) => x * dim), ambD: L.ambD.map((x) => x * dim), rim: L.rim, fog: L.fog, water: open ? L.water : this.T.water ? th.water : null, void: th.void, sky: open ? { a: [0.27, 0.5, 0.86], b: [0.78, 0.87, 0.95] } : th.sky, star: open ? [0, 0, 2.7, 3] : NO4, mist: open ? [0.7, 0.8, 0.88, 30] : [0.02, 0.02, 0.03, 300] });
   const y0 = h.y, mo = this.F.surf ? this.mount : null;
   if (this.F.surf && !mo && !this.mw) { this.mw = true; const m = g.can("surf"); this.mountUp(m ? sp(m).model : "t_kujira").finally(() => { this.mw = false; }); }
   h.y += (h.hop || 0) + (mo ? 0.3 + Math.sin(t * 2.4) * 0.03 : 0); h.pose(t); h.y = y0; const A = [h];
   if (mo) { mo.x = h.x; mo.z = h.z - 0.04; mo.y = -0.24 + Math.sin(t * 2.4) * 0.03; mo.yaw = h.yaw; mo.st.move = h.st.move; mo.st.phase = h.st.phase; mo.pose(t); A.push(mo); }
   if (this.pal && !h.hide && !mo && this.pal.fade > 0.02) { this.pal.pose(t); A.push(this.pal); }
   for (const a of this.actors.values()) { a.pose(t); A.push(a); }
-  sc.skins = A; sc.insts = [...this.plants, ...this.dynI]; sc.hero = [h.x, h.y, h.z]; sc.focus = [tx, tz - 1.5]; sc.range = g.state.opt.gfx === 0 ? 11 : 18; sc.low = g.state.opt.gfx === 0;
+  sc.skins = A; sc.insts = [...this.plants, ...this.dynI]; sc.hero = [h.x, h.y, h.z]; sc.focus = [tx + fw[0] * 2, tz + fw[1] * 2]; sc.range = g.state.opt.gfx === 0 ? 13 : 30; sc.low = g.state.opt.gfx === 0;
   sc.outer = null; sc.clip = null; sc.hole = this.hole || null; const k = this.open;
   if (this.liftI) { this.liftI.noShadow = true; this.liftI.lift = 0.02 + 4.6 * (o ? 1 - k : k); sc.insts.push(this.liftI); }
   if (o) {
-    const [x0, z0, x1, z1] = o.rect, r = o.r, a = [r.x + off[0] + 0.25, r.y + off[2] + 0.3, r.x + r.w + off[0] - 0.25, r.y + r.h + off[2] - 0.1], b = [x0 - 0.24, z0 - 0.24, x1 + 0.24, z1 + 0.24], e = a.map((x, i) => lerp(x, b[i], k)), rc = [(e[0] + e[2]) / 2, (e[1] + e[3]) / 2, (e[2] - e[0]) / 2, (e[3] - e[1]) / 2];
-    if (k < 1) sc.clip = rc; sc.outer = { terr: this.oT, insts: this.oI, off, hole: rc, pal: L.pal, tileTex: this.landTex, tw: this.landT.W, th: this.landT.D, stage: -1 };
+    const [x0, z0, x1, z1] = o.rect, r = o.r, a = [r.x + off[0] + 0.25, r.y + off[2] + 0.3, r.x + r.w + off[0] - 0.25, r.y + r.h + off[2] - 0.1], b = [x0 - 0.2, z0 - 0.2, x1 + 0.2, z1 + 0.18], e = a.map((x, i) => lerp(x, b[i], k)), rc = [(e[0] + e[2]) / 2, (e[1] + e[3]) / 2, (e[2] - e[0]) / 2, (e[3] - e[1]) / 2];
+    if (k < 1) sc.clip = [rc[0], rc[1], rc[2] + 0.12, rc[3] + 0.12]; sc.outer = { terr: this.oT, insts: this.oI, off, hole: rc, pal: L.pal, tileTex: this.landTex, tw: this.landT.W, th: this.landT.D, stage: -1 };
   }
   if (this.land) { sc.tileTex = sc.tileTex || this.landTex; }
-  const s = R.project(h.x, 0.6, h.z), M = R.vp, wz = h.z + 0.55, cw = M[3] * h.x + M[7] * 0.4 + M[11] * wz + M[15];
-  sc.cut = [s[0] * R.ow / R.scale + 1, (1 - s[1]) * R.oh / R.scale + 1, R.cam.ppu / q.D * (1.55 + (this.lift3 || 0) * 1.1), ((M[2] * h.x + M[6] * 0.4 + M[10] * wz + M[14]) / cw) * 0.5 + 0.5];
+  const s = R.project(h.x, h.y + 0.6, h.z), M = R.vp, wz = h.z - fw[1] * 0.6, wx = h.x - fw[0] * 0.6, cw = M[3] * wx + M[7] * (h.y + 0.5) + M[11] * wz + M[15];
+  sc.cut = [s[0] * R.ow / R.scale + 1, (1 - s[1]) * R.oh / R.scale + 1, R.cam.ppu / D * 1.15, ((M[2] * wx + M[6] * (h.y + 0.5) + M[10] * wz + M[14]) / cw) * 0.5 + 0.5];
   sc.lights = this.lights.map((l) => { const n = l.k * (open ? 0.75 : 1) * (0.95 + 0.05 * Math.sin(t * 8 + l.ph)); l.c = [1.25 * n, 0.8 * n, 0.42 * n]; return l; });
-  sc.shR = clamp(q.D * 0.95, 9, 21); sc.shC = [tx, tz - q.D * 0.16]; sc.spec = 0.4; sc.ao = 0.55;
-  if (this.mark) { const m = this.mark, n = m.t / 0.5, r = 0.2 + n * 0.35, c = m.no ? [1, 0.4, 0.3] : [1, 1, 0.8]; for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283, b = (i + 1) / 20 * 6.283; v.beams.line(m.x + 0.5 + Math.cos(a) * r, 0.07, m.y + 0.5 + Math.sin(a) * r, m.x + 0.5 + Math.cos(b) * r, 0.07, m.y + 0.5 + Math.sin(b) * r, 0.05, c, (1 - n) * 0.9); } }
-  R.render(sc, { ...v.post, bloom: 0.32, bloomTh: 1.15, vig: 0.2, sat: 1.06, dof: q.D * 1.5 + 12, expo: open ? 0.86 : 1.05 });
+  { const S = clamp(9 + 17 * (1 - q.pitch / 1.1) + q.D * 0.4, 11, 27); sc.shR = S; sc.shC = [tx + fw[0] * S * 0.62, tz + fw[1] * S * 0.62]; } sc.spec = 0.4; sc.ao = 0.55;
+  if (this.mark) { const m = this.mark, my = this.T.ground(m.x + 0.5, m.y + 0.5) + 0.12, n = m.t / 0.5, r = 0.2 + n * 0.35, c = m.no ? [1, 0.4, 0.3] : [1, 1, 0.8]; for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283, b = (i + 1) / 20 * 6.283; v.beams.line(m.x + 0.5 + Math.cos(a) * r, my, m.y + 0.5 + Math.sin(a) * r, m.x + 0.5 + Math.cos(b) * r, my, m.y + 0.5 + Math.sin(b) * r, 0.05, c, (1 - n) * 0.9); } }
+  R.render(sc, { ...v.post, bloom: 0.26, bloomTh: 2.1, vig: 0.2, sat: 1.06, dof: 0, expo: open ? 0.92 : 1.05 });
 };
