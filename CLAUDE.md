@@ -17,6 +17,7 @@ node tools/guard.mjs check  # 全部に入っていれば 0 で終わる
 | `tools/bake-guard.js` | 形を作る裏の処理が止まったとき、戦闘の前で暗いまま動かなくなる（くじら・ヨリビ） |
 | `tools/save-guard.js` | 記録がこわれたり、保存に失敗したりしても、知らせが出ない |
 | `tools/draw-guard.js` | スマホが描画を取り上げたとき、固まった画面のまま何も出ない |
+| `tools/offline-guard.js` | 通信がないと、ハコニワギアを始められない |
 
 部品を直すときは `tools/` の中を直し、`guard.mjs` をもう一度実行する。
 新しいゲームを足すときは、`tools/guard.mjs` の一覧（`G`）に1行足す。
