@@ -68,12 +68,12 @@
     for (let r = -1; r < E.H + 1; r++) for (let x = 0; x < E.W; x++) {
       const p = r < 0 ? q.next[x] : q.grid[r][x]; if (!p) continue;
       let px = x * u, py = yOf(q, r, u), sx = 1, sy = 1;
-      const el = p.s === E.MATCH ? p.T - p.t : -1, blink = el >= 0 && el < C.flash && (calm || Math.floor(el / 2) % 2 === 0), popped = el >= C.flash + C.face + p.n * C.pop, gray = lost && r < dead / 2.5;
+      const el = p.s === E.MATCH ? p.T - p.t : -1, blink = el >= 0 && el < C.flash && (calm || Math.floor(el / 2) % 2 === 0), popped = el >= C.flash + C.face + (p.n + 1) * C.pop, gray = lost && r < dead / 2.5;
       if (p.gb) { if (popped && p.yo === 0) cx.drawImage(art.dim[p.nc], px, py, u, u); else A.garbage(cx, px, py, u, p, blink); if (gray) { cx.fillStyle = 'rgba(40,44,58,.6)'; cx.fillRect(px, py, u, u); } continue; }
       let img = art[r < 0 ? 'dim' : gray ? 'gray' : 'normal'][p.c];
       if (p.s === E.SWAP) px += p.d * u * p.t / E.SWAP_T;
-      if (el >= 0) { if (popped) continue; if (el < C.flash) { if (blink) img = art.flash[p.c]; } else { img = art.face[p.c]; const k = C.flash + C.face + p.n * C.pop - el; if (k < 5 && !calm) sx = sy = 1 + (5 - k) * .04; } }
-      if (p.land > 0 && !calm) { const k = Math.sin(p.land / E.LAND_T * Math.PI) * .16; sx = 1 + k * .5; sy = 1 - k; }
+      if (el >= 0) { if (popped) continue; if (el < C.flash) { if (blink) img = art.flash[p.c]; } else { img = art.face[p.c]; const k = C.flash + C.face + (p.n + 1) * C.pop - el; if (k < 5 && !calm) sx = sy = 1 + (5 - k) * .04; } }
+      if (p.s === E.LAND && !calm) { const k = Math.sin(p.t / E.LAND_T * Math.PI) * .16; sx = 1 + k * .5; sy = 1 - k; }
       else if (!lost && high && p.s === E.IDLE && r >= 0 && !calm && q.grid[E.H - 3][x]) { const k = Math.abs(Math.sin(q.tick / 8)) * .14; sy = 1 - k; sx = 1 + k * .4; } // 天井が近い列は弾む
       cx.drawImage(img, px + u * (1 - sx) / 2, py + u * (1 - sy) / (sx === sy ? 2 : 1), u * sx, u * sy);
       if (mine && drag && drag.id === p.id) { cx.strokeStyle = '#fff'; cx.lineWidth = 3; cx.beginPath(); cx.roundRect(px + 2, py + 2, u - 4, u - 4, u * .19); cx.stroke(); }
@@ -123,7 +123,7 @@
   function events(q, i) {
     const F = fx[i], me = i === 0 || ses.kind === 'p2', to = i ? g : o; let landed = false;
     for (const e of q.ev) {
-      if (e.e === 'attack') { if (to && !demo) { E.send(to, { w: e.w, h: e.h, m: e.m }); const s = F.at || [3, 6]; if (!calm) orbs.push({ a: screen(i, s[0], s[1]), b: screen(1 - i, 3, .4), t: 0, h: 60 + Math.random() * 50, s: Math.min(11, 4 + e.w * e.h * .3), c: e.m ? '#c9d2e4' : HEAT[Math.min(7, 2 + e.h)] }); if (me) S.play('send'); } }
+      if (e.e === 'attack') { if (to && !demo) { E.send(to, { w: e.w, h: e.h, m: e.m, k: !!e.k }); const s = F.at || [3, 6]; if (!calm) orbs.push({ a: screen(i, s[0], s[1]), b: screen(1 - i, 3, .4), t: 0, h: 60 + Math.random() * 50, s: Math.min(11, 4 + e.w * e.h * .3), c: e.m ? '#c9d2e4' : HEAT[Math.min(7, 2 + e.h)] }); if (me) S.play('send'); } }
       else if (e.e === 'row') { if (i && ai) AI.rowUp(ai); for (const w of pl[i].sw) w.r++; if (!i || ses.kind === 'p2') continue; }
       else if (e.e === 'pop') {
         if (me) S.play('pop', e.n, e.chain);
@@ -154,13 +154,13 @@
     if (q.mode !== 'puzzle' || demo) return E.swap(q, r, x);
     q.ev.length = 0; const s = JSON.stringify(q); if (!E.swap(q, r, x)) return false; undo.push(s); return true;
   }
-  function back1() { if (g.mode !== 'puzzle' || !undo.length) return; g = JSON.parse(undo.pop()); g.ev = []; S.play('undo'); }
-  const DAS = 15, fingers = new Map(); // 指の番号 → いま受け持っている部品
+  function back1() { if (g.mode !== 'puzzle' || !undo.length) return; g = E.adopt(JSON.parse(undo.pop())); g.ev = []; S.play('undo'); }
+  const DAS = 20, KEY_DAS = 10, fingers = new Map(); // 指の番号 → いま受け持っている部品
   function control(q, P) {
     const k = P.keys, x = q.cx, y = q.cy, go = n => { if (n === 'L') q.cx = Math.max(0, q.cx - 1); else if (n === 'R') q.cx = Math.min(E.W - 2, q.cx + 1); else if (n === 'U') q.cy = Math.min(E.H - 1, q.cy + 1); else if (n === 'D') q.cy = Math.max(0, q.cy - 1); };
     // 押した順に処理する。入れ替えは、押したときの枠の位置で行う
     while (P.q.length) { const n = P.q.shift(); if (n === 'S') { if (P.sw.length < 2) P.sw.push({ r: q.cy, x: q.cx, t: 10 }); } else { go(n); break; } }
-    for (const n in k) { const t = ++k[n]; if (t > DAS && t % (touch ? 4 : 2) === 0) go(n); }
+    for (const n in k) { const t = ++k[n]; if (t > (touch ? DAS : KEY_DAS)) go(n); } // 押し続けると、待ちのあとは1コマに1マス進む
     if (x !== q.cx || y !== q.cy) S.play('move');
     if (P.sw.length && doSwap(q, P.sw[0].r, P.sw[0].x)) P.sw.shift(); // すぐ入れ替えられないときは少しだけ待つ。溜めすぎると遅れて動くので、2回ぶん・10コマで捨てる
     P.sw = P.sw.filter(w => --w.t > 0);
@@ -172,7 +172,7 @@
     const t = Math.max(0, Math.min(E.W - 1, Math.floor(drag.x / view[0].u))), d = Math.sign(t - at[1]), x = at[1] + (d < 0 ? -1 : 0);
     if (d && doSwap(g, at[0], x)) { g.cy = at[0]; g.cx = x; }
   }
-  const quiet = q => q.grid.every(r => r.every(p => !p || p.s === E.IDLE));
+  const quiet = q => E.idle(q) && q.grid.every(r => r.every(p => !p || p.s === E.IDLE));
   function play1() { // お手本を1コマ進める
     const D = demo, s = D.steps[D.i]; if (!s) { if (!D.done) { D.done = true; if (D.end) D.end(); } return; }
     D.t++; let ok = false;
@@ -267,12 +267,13 @@
   const again = () => ses.kind === 'solo' ? start.solo(ses.m) : ses.kind === 'stage' ? start.stage(ses.n) : ses.kind === 'puzzle' ? start.puzzle(ses.n) : ses.kind === 'ladder' ? start.ladder(ses.diff, ses.n, ses.cont) : start[ses.kind]();
   const NAME = { stage: 'ステージクリア', puzzle: 'パズル', ladder: '勝ち抜き対戦', free: '1回対戦' };
   const label1 = s => (NAME[s.ses.kind] || s.ses.name) + (s.ses.kind === 'ladder' ? ` ${s.ses.n + 1}人目` : s.ses.kind === 'stage' || s.ses.kind === 'puzzle' ? ' ' + s.ses.name : '');
-  const sound1 = q => !!q && Array.isArray(q.grid) && q.grid.length === E.ROWS && q.grid.every(r => Array.isArray(r) && r.length === E.W) && Array.isArray(q.next) && q.next.length === E.W && Array.isArray(q.inc) && ['off', 'score', 'stop', 'tick', 'chain', 'speed', 'seed', 'nid', 'count'].every(k => Number.isFinite(q[k])) && q.cx >= 0 && q.cx < E.W - 1 && q.cy >= 0 && q.cy < E.H && [0, 1, 2].includes(q.diff);
+  const sound1 = q => !!q && Array.isArray(q.grid) && q.grid.length === E.ROWS && q.grid.every(r => Array.isArray(r) && r.length === E.W) && Array.isArray(q.next) && q.next.length === E.W && Array.isArray(q.inc) && ['off', 'score', 'stop', 'tick', 'chain', 'speed', 'seed', 'nid', 'count'].every(k => Number.isFinite(q[k])) && q.cx >= 0 && q.cx < E.W - 1 && q.cy >= 0 && q.cy < E.H && [0, 1, 2].includes(q.diff) && (q.v !== 3 || (Array.isArray(q.air) && q.air.length === E.ROWS && q.air.every(r => Array.isArray(r) && r.length === E.W) && ['sub', 'rt', 'pre', 'act', 'actP'].every(k => Number.isFinite(q[k]))));
   const intact = s => { try { const k = s.ses.kind, vs = k === 'ladder' || k === 'free'; return sound1(s.g) && (vs ? sound1(s.o) && Array.isArray(s.ai.to) : !s.o) && (vs || k === 'solo' || (k === 'stage' && !!K.STAGES[s.ses.n]) || (k === 'puzzle' && !!PZ[s.ses.n])); } catch (e) { return false; } };
   function saved() {
     let s = load('game', null);
     if (s && s.v === 2 && s.g) s = { v: 3, g: s.g, o: s.o, ai: s.ai, ses: s.g.mode === 'vs' ? { kind: 'free', cpu: s.g.diff, theme: 6, song: 'battle' } : { kind: 'solo', m: s.g.mode, name: s.g.mode === 'score' ? 'スコアアタック' : 'エンドレス' } };
     if (s && !(s.v === 3 && s.g && s.ses && !s.g.over && intact(s))) { save('game', null); s = null; }
+    if (s) { E.adopt(s.g); if (s.o) E.adopt(s.o); }
     return s;
   }
   function title() {
@@ -312,7 +313,7 @@
       Object.assign(pick('a', [0, 1, 2], i => { setOpt({ snd: i }); S.set(i); settings(b); }), pick('p', [0, 1], i => { setOpt({ pad: !i }); resize(); settings(b); }), opt.pad ? Object.assign(pick('b', [0, 1, 2], i => { setOpt({ big: i }); resize(); settings(b); }), pick('h', [0, 1], i => { setOpt({ hand: i }); resize(); settings(b); })) : {}, mode === 'title' ? { upd: update } : {}, { bk: b }), b);
   }
   function help(b) {
-    show(`<h2>遊び方</h2><ul><li>白い枠の中の2枚を、左右に入れ替えます</li><li>同じ絵柄が縦か横に3枚以上並ぶと消えます</li><li>消えたあとに落ちたパネルがまたそろうと連鎖です。消えている間も、ほかのパネルを動かせます</li><li>4枚以上の同時消しと連鎖のあとは、せり上がりがしばらく止まります</li><li>一番上に届いたまま少したつと終了です</li><li>対戦では、同時消しと連鎖でおじゃまパネルを送ります。「！」を3枚消すと鉄のおじゃまです</li></ul><p>画面：十字キーで枠を動かし、「入れ替え」を押します。盤面のパネルを横になぞっても動きます</p><p>キーボード：矢印、スペースかZで入れ替え、Shift でせり上げ、P で一時停止</p>${btn('bk', '戻る', 'main')}`, { bk: b }, b);
+    show(`<h2>遊び方</h2><ul><li>白い枠の中の2枚を、左右に入れ替えます</li><li>同じ絵柄が縦か横に3枚以上並ぶと消えます</li><li>消えたあとに落ちたパネルがまたそろうと連鎖です。消えている間も、ほかのパネルを動かせます</li><li>4枚以上の同時消しと連鎖のあとは、せり上がりがしばらく止まります</li><li>パネルが一番上に届き、止まる時間もなくなると終了です。対戦では、そのあと少しだけ猶予があります</li><li>対戦では、同時消しと連鎖でおじゃまパネルを送ります。「！」を3枚消すと鉄のおじゃまです</li></ul><p>画面：十字キーで枠を動かし、「入れ替え」を押します。盤面のパネルを横になぞっても動きます</p><p>キーボード：矢印、スペースかZで入れ替え、Shift でせり上げ、P で一時停止</p>${btn('bk', '戻る', 'main')}`, { bk: b }, b);
   }
   function runDemo(name, q, steps, theme, end) { demo = { steps, i: 0, t: 0, end }; begin({ kind: 'demo', name, theme, song: 'think' }, q); }
   function lesson(n) {
@@ -416,7 +417,7 @@
     if (!on) { if (near(e, 28)) { only('pad'); const f = { z: 'pad', dir: null }; fingers.set(id, f); aim(f, e); } return; }
     const r = Math.floor((u * E.H - y) / u - g.off), c = Math.floor(x / u); if (r < 0 || r >= E.H || c < 0 || c >= E.W) return;
     only('cv'); fingers.set(id, { z: 'cv' }); g.cy = r; g.cx = Math.max(0, Math.min(E.W - 2, x / u - c < .5 ? c - 1 : c));
-    const p = g.grid[r][c]; if (p && !p.gb && (p.s === E.IDLE || p.s === E.SWAP)) drag = { id: p.id, x };
+    const p = g.grid[r][c]; if (p && !p.gb && (p.s === E.IDLE || p.s === E.LAND || p.s === E.SWAP)) drag = { id: p.id, x };
   }
   function move(id, e) { const f = fingers.get(id); if (!f) return; if (f.z === 'pad') aim(f, e); else if (f.z === 'cv' && drag) drag.x = local(e)[0]; }
   function up(id, e) {

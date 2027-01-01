@@ -119,7 +119,7 @@
     if (E.swap(g, r, x)) { a.to.shift(); a.mt = 0; a.wait = a.hot && a.lv > 2 ? Math.min(4, L.rest) : L.rest; } else if (++a.miss > 20) { a.to = []; a.wait = 5; }
     return false;
   }
-  function rowUp(a) { for (const t of a.to) t[0]++; if (a.d) { a.d = null; a.wait = 2; } if (a.to.some(t => t[0] >= H)) a.to = []; }
+  function rowUp(a) { for (const t of a.to) t[0]++; if (a.d) { a.d = null; a.wait = 2; } if (a.to.some(t => t[0] >= H - 1)) a.to = []; }
   root.AI = { create, tick, rowUp };
   if (typeof module !== 'undefined') module.exports = root.AI;
 })(typeof window !== 'undefined' ? window : globalThis);
