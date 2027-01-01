@@ -126,7 +126,7 @@ FP.smooth = FP.fine = true;
     if (ex(X, Y) || Object.values(DIRS).some(([u, v]) => ex(X + u, Y + v) && way(X + u, Y + v) < 2)) { this.hero.dir = d; return "blocked"; } }
   return mv0.call(this, d); }; }
 var landObjs = () => LANDOBJ ||= MAPS.land.objects.map((o, i) => { const s = SIZE[o.p] || [1, 1]; return { o, land: 1, key: o.id || o.t + i, t: o.t, x: o.x, y: o.y, w: o.w || (o.t === "prop" ? s[0] : 1), h: o.h || (o.t === "prop" ? s[1] : 1), on: true }; });
-var roomRect = (m) => { let x0 = 99, x1 = 0, y0 = 99, y1 = 0; m.tiles.forEach((r, y) => { const f = [...r].map((c, x) => c !== "#" && c !== " " ? x : -1).filter((x) => x >= 0); if (f.length < 3) return; x0 = Math.min(x0, f[0]); x1 = Math.max(x1, f[f.length - 1] + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }); return [x0, y0, x1, y1]; };
+var roomRect = (m) => { let x0 = 99, x1 = 0, y0 = 99, y1 = 0; m.tiles.forEach((r, y) => { const f = [...r].map((c, x) => c !== "#" && c !== " " ? x : -1).filter((x) => x >= 0); if (f.length < 3 || m.slim?.has(y)) return; x0 = Math.min(x0, f[0]); x1 = Math.max(x1, f[f.length - 1] + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }); return [x0, y0, x1, y1]; };
 // この部屋は、島のどの家の中か
 FP.outerOf = function(id) {
   const m = MAPS[id]; if (!m || m.kind !== "interior" || m.tiles.length > 15 || m.tiles[0].length > 18) return null;

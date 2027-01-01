@@ -1104,21 +1104,21 @@
       DOORC = [4164240, 11884095, 5993640, 9855550, 6263908];
       PANE = [7321792, 8833476, 6267832, 8369364, 7321792, 9686964, 14722396, 13598604, 15126406];
       houseDims = (v) => {
-        const w = v.w || 4, h = v.h || 3, hw = w / 2, dr = v.door ?? 1, zf = -0.1, zb = -h + 0.08, over = 0.1, eave = 1.14, rise = Math.min(1.2, 0.45 + h * 0.2), run = (zf - zb) / 2 + over, zr = (zf + zb) / 2, dx = -hw + dr + 0.5;
+        const w = v.w || 4, h = v.h || 3, hw = w / 2, dr = v.door ?? 1, zf = -0.1, zb = -h + 0.08, over = 0.1, eave = 1.14, rise = Math.min(1.2, 0.45 + h * 0.2), run = (zf - zb) / 2 + over, zr = (zf + zb) / 2, dw = v.dc === void 0 ? 0 : 1, dx = dw ? -hw + v.dc : -hw + dr + 0.5;
         let sd = 7 + w * 31 + h * 17 + dr * 101;
         for (const c of (v.roof || "") + (v.wall || "") + (v.sign || "") + (v.n || "")) sd = (sd * 33 + c.charCodeAt(0)) % 99991;
-        const side = dr + 1 < w ? 1 : -1, W2 = 0.97, sx = v.sign ? dx + side * 0.7 : 99, can = (q) => Math.abs(q - dx) > W2 + 0.34 && Math.abs(q - sx) > W2 + 0.3, L2 = [-side, side].map((q) => q * (hw - W2 - 0.02)).filter(can);
+        const side = dr + 1 < w ? 1 : -1, W2 = 0.97, sx = v.sign ? dx + side * (dw ? 1.05 : 0.7) : 99, can = (q) => Math.abs(q - dx) > W2 + (dw ? 0.72 : 0.34) && Math.abs(q - sx) > W2 + 0.3, L2 = [-side, side].map((q) => q * (hw - W2 - 0.02)).filter(can);
         let type = w >= 7 ? 1 : w >= 5 ? [1, 1, 2, 1, 3, 2, 1, 2, 3, 2][sd % 10] : w === 4 ? [1, 0, 0, 1, 0][sd % 5] : 0;
         if (type === 2 && !L2.length) type = 1;
-        const wing = type === 1 || type === 2, ww = type === 2 ? W2 : 0.68, wx = type === 2 ? L2[0] : Math.max(-hw + ww + 0.04, Math.min(hw - ww - 0.04, dx));
-        return { w, h, hw, dr, zf, zb, over, eave, rise, ridge: eave + rise, run, zr, dx, sd, type, wing, ww, wx, zw: 0.07, zd: type === 1 ? 0.07 : zf, side, cx: (type === 2 ? wx > 0 : dx > 0) ? -hw + 0.7 : hw - 0.7 };
+        const wing = type === 1 || type === 2, ww = type === 2 ? W2 : dw ? 0.98 : 0.68, wx = type === 2 ? L2[0] : Math.max(-hw + ww + 0.04, Math.min(hw - ww - 0.04, dx));
+        return { w, h, hw, dr, zf, zb, over, eave, rise, ridge: eave + rise, run, zr, dx, dw, sd, type, wing, ww, wx, zw: 0.07, zd: type === 1 ? 0.07 : zf, side, cx: (type === 2 ? wx > 0 : dx > 0) ? -hw + 0.7 : hw - 0.7 };
       };
       houseSpots = (v) => {
         const d = houseDims(v || {});
-        return { chimney: v?.chimney ? [d.cx, d.ridge + 0.55, d.zr - 0.1] : null, lamp: [d.dx - d.side * 0.4, 0.82, d.zd + 0.16], door: [d.dx, 0, d.zd] };
+        return { chimney: v?.chimney ? [d.cx, d.ridge + 0.55, d.zr - 0.1] : null, lamp: [d.dx - d.side * (d.dw ? 0.84 : 0.4), 0.82, d.zd + 0.16], door: [d.dx, 0, d.zd] };
       };
       HOUSE = prop("house", 54, (m, v) => {
-        const { w, h, hw, dr, zf, zb, over, eave, rise, ridge, run, zr, dx, sd, type, wing, ww, wx, zw, zd, side, cx } = houseDims(v), kind = ROOF[v.roof] ? v.roof : "red", R2 = ROOF[kind], wk = WALL[v.wall] ? v.wall : "plaster", W = WALL[wk], lit2 = v.lit, thatch = kind === "straw", cap2 = kind === "glass" ? 13212242 : kind === "white" ? 14258332 : R2[2];
+        const { w, h, hw, dr, zf, zb, over, eave, rise, ridge, run, zr, dx, dw, sd, type, wing, ww, wx, zw, zd, side, cx } = houseDims(v), kind = ROOF[v.roof] ? v.roof : "red", R2 = ROOF[kind], wk = WALL[v.wall] ? v.wall : "plaster", W = WALL[wk], lit2 = v.lit, thatch = kind === "straw", cap2 = kind === "glass" ? 13212242 : kind === "white" ? 14258332 : R2[2];
         HOUSE.opt.res = Math.round(1.12 * Math.max(w + 0.4, h + 0.3) / Math.sqrt((w * 6.2 + h * 3.4 + w * h * 1.35 + (type === 2 ? 8 : wing ? 5 : 0)) / (w > 6 ? 7150 : 7800)));
         const r = rng(sd), pick = (a) => a[Math.floor(r() * a.length)];
         const L = Math.hypot(run, rise), th = Math.atan2(rise, run), deg = th * 57.3, zc = zr, hd = (zf - zb) / 2, st = wk === "salt" ? 12890050 : 9082018;
@@ -1149,16 +1149,23 @@
             m.col(5219954).k(0.03).ell(wx - 0.3, 0.1, zw + 0.16, 0.2, 0.12, 0.1).ell(wx + 0.26, 0.09, zw + 0.16, 0.22, 0.11, 0.1).k(0);
           }
         }
-        m.col(W[2]).box(dx, 0.42, zd + 0.02, 0.3, 0.44, 0.06, 0.02).col(pick(DOORC)).box(dx, 0.39, zd + 0.05, 0.215, 0.38, 0.05, 0.03).col(16043890, 0.4).ball(dx - side * 0.12, 0.4, zd + 0.11, 0.045).col(st).box(dx, 0.035, zd + 0.13, 0.31, 0.05, 0.12, 0.02);
-        m.col(5915704).cap(dx - side * 0.4, 0.92, zd - 0.04, dx - side * 0.4, 0.92, zd + 0.16, 0.04).col(lit2 ? WARM : 4872824, lit2 ? 1 : 0.05).ell(dx - side * 0.4, 0.78, zd + 0.16, 0.065, 0.085, 0.065);
+        if (dw) {
+          const dc = pick(DOORC);
+          m.col(W[2]).box(dx, 0.44, zd + 0.02, 0.7, 0.47, 0.06, 0.02).col(st).box(dx, 0.035, zd + 0.15, 0.94, 0.05, 0.16, 0.02);
+          for (const q of [-1, 1]) m.col(dc).box(dx + q * 0.305, 0.42, zd + 0.05, 0.285, 0.4, 0.05, 0.03).col(16043890, 0.4).ball(dx + q * 0.085, 0.42, zd + 0.11, 0.045);
+          for (const q of v.sign ? [-side] : [-1, 1]) m.col(5915704).cap(dx + q * 0.84, 0.92, zd - 0.04, dx + q * 0.84, 0.92, zd + 0.16, 0.04).col(lit2 ? WARM : 4872824, lit2 ? 1 : 0.05).ell(dx + q * 0.84, 0.78, zd + 0.16, 0.065, 0.085, 0.065);
+        } else {
+          m.col(W[2]).box(dx, 0.42, zd + 0.02, 0.3, 0.44, 0.06, 0.02).col(pick(DOORC)).box(dx, 0.39, zd + 0.05, 0.215, 0.38, 0.05, 0.03).col(16043890, 0.4).ball(dx - side * 0.12, 0.4, zd + 0.11, 0.045).col(st).box(dx, 0.035, zd + 0.13, 0.31, 0.05, 0.12, 0.02);
+          m.col(5915704).cap(dx - side * 0.4, 0.92, zd - 0.04, dx - side * 0.4, 0.92, zd + 0.16, 0.04).col(lit2 ? WARM : 4872824, lit2 ? 1 : 0.05).ell(dx - side * 0.4, 0.78, zd + 0.16, 0.065, 0.085, 0.065);
+        }
         const fl = pick([16748422, 16765806, 16047352]);
         for (let i = 0; i < w; i++) {
-          if (i === dr || v.sign && i === dr + side) continue;
+          if (dw ? Math.abs(-hw + i + 0.5 - dx) < 0.95 || v.sign && Math.abs(-hw + i + 0.5 - dx - side * 1.05) < 0.5 : i === dr || v.sign && i === dr + side) continue;
           let X = -hw + i + 0.5 + (i === 0 ? 0.08 : i === w - 1 ? -0.08 : 0) + (i === dr - side ? -side * 0.12 : 0);
           const y = 0.62;
           if (type === 2 && Math.abs(X - wx) < ww + 0.14) continue;
           if (wing && Math.abs(X - wx) < ww + 0.27) X = wx + Math.sign(X - wx) * (ww + 0.27);
-          if (Math.abs(X - dx) < 0.5) continue;
+          if (Math.abs(X - dx) < (dw ? 0.94 : 0.5)) continue;
           if (Math.abs(X) > hw - 0.3) continue;
           m.col(W[2]).box(X, y, zf + 0.02, 0.26, 0.24, 0.055, 0.02).col(lit2 ? WARM : 4150648, lit2 ? 0.85 : 0.04).box(X - 0.1, y, zf + 0.055, 0.08, 0.17, 0.04, 0.01).box(X + 0.1, y, zf + 0.055, 0.08, 0.17, 0.04, 0.01);
           if (r() > 0.4) m.col(5219954).k(0.03).ell(X - 0.1, 0.1, zf + 0.19, 0.16, 0.12, 0.1).ell(X + 0.13, 0.09, zf + 0.19, 0.14, 0.1, 0.1).k(0).col(fl).ball(X - 0.17, 0.19, zf + 0.24, 0.055).ball(X + 0.02, 0.21, zf + 0.23, 0.055).ball(X + 0.2, 0.17, zf + 0.25, 0.055);
@@ -1218,7 +1225,7 @@
         }
         if (v.chimney) m.col(11564383).box(cx, ridge - 0.02, zr - 0.1, 0.17, 0.42, 0.17, 0.03, { rot: [0, 0, 3] }).col(13867644).box(cx - 0.02, ridge + 0.4, zr - 0.1, 0.22, 0.055, 0.22, 0.02, { rot: [0, 0, 3] }).col(2762288).cyl(cx - 0.02, ridge + 0.455, zr - 0.1, 0.12, 0.02, 5e-3);
         if (v.sign) {
-          const sx = dx + side * (type === 1 ? 0.74 : 0.66), z = zd + (type === 1 ? 0.22 : 0.3);
+          const sx = dx + side * ((type === 1 ? 0.74 : 0.66) + (dw ? 0.36 : 0)), z = zd + (type === 1 ? 0.22 : 0.3);
           m.col(5915704).cap(sx, 1, zf, sx, 1.04, z + 0.06, 0.045).cap(sx, 1, z, sx, 0.92, z, 0.03);
           signIcon(m, v.sign, sx, 0.68, z, 1);
         }
@@ -6703,15 +6710,15 @@
       DK = 3818064;
       base2 = (M4, v, wall, foot) => {
         const w = v.w || 6, h = v.h || 4, hw = w / 2;
-        return { w, h, hw, dx: -hw + (v.door ?? 2) + 0.5 };
+        return { w, h, hw, dw: v.dc === void 0 ? 0 : 1, dx: -hw + (v.dc ?? (v.door ?? 2) + 0.5) };
       };
       MISE = prop("mise_b", 60, (m, v) => {
-        const o = base2(m, v), { w, h, hw, dx } = o, BL = 2386120, B2 = 4163300, LB = 10473718, YE = 16765514;
+        const o = base2(m, v), { w, h, hw, dx, dw } = o, BL = 2386120, B2 = 4163300, LB = 10473718, YE = 16765514;
         MISE.opt.res = Math.round(Math.max(w + 0.5, h + 0.5) * 11.5);
         m.k(0).col(WH2).box(0, 0.64, -h / 2, hw - 0.08, 0.64, h / 2 - 0.06, 0.02).col(GR).box(0, 0.07, -h / 2 + 0.03, hw - 0.04, 0.08, h / 2 - 0.03, 0.02);
         for (let i = 0; i < w; i++) {
           const x = -hw + i + 0.5;
-          if (Math.abs(x - dx) < 0.4) continue;
+          if (Math.abs(x - dx) < (dw ? 0.9 : 0.4)) continue;
           m.col(16773320, 0.3).box(x, 0.52, -0.05, 0.42, 0.36, 0.04, 0.01);
           m.col([15231578, 5945482, 15906890, 6982368][i % 4], 0.35).box(x - 0.18, 0.36, -0.02, 0.11, 0.1, 0.035, 0.01).box(x + 0.14, 0.37, -0.02, 0.13, 0.11, 0.035, 0.01);
           m.col([15906890, 6982368, 15231578, 5945482][i % 4], 0.35).box(x, 0.62, -0.02, 0.2, 0.07, 0.035, 0.01);
@@ -6720,7 +6727,8 @@
         m.col(15330800);
         for (let i = 0; i <= w; i++) m.box(-hw + i + (i === 0 ? 0.1 : i === w ? -0.1 : 0), 0.52, -0, 0.035, 0.42, 0.05, 0.01);
         m.box(0, 0.13, 0, hw - 0.08, 0.035, 0.05, 0.01).box(0, 0.93, 0, hw - 0.08, 0.035, 0.05, 0.01);
-        m.col(12116722, 0.12).box(dx, 0.48, 0.01, 0.33, 0.4, 0.035, 0.01).col(DK).box(dx, 0.48, 0.045, 0.012, 0.4, 0.012, 4e-3).box(dx, 0.885, 0.03, 0.36, 0.025, 0.03, 0.01).col(B2).box(dx, 0.02, 0.2, 0.34, 0.018, 0.15, 0.01);
+        if (dw) m.col(12116722, 0.12).box(dx - 0.41, 0.48, 0.01, 0.385, 0.4, 0.035, 0.01).box(dx + 0.41, 0.48, 0.01, 0.385, 0.4, 0.035, 0.01).col(DK).box(dx, 0.48, 0.045, 0.016, 0.4, 0.012, 4e-3).box(dx - 0.82, 0.48, 0.04, 0.02, 0.42, 0.02, 4e-3).box(dx + 0.82, 0.48, 0.04, 0.02, 0.42, 0.02, 4e-3).box(dx, 0.885, 0.03, 0.85, 0.025, 0.03, 0.01).col(B2).box(dx, 0.02, 0.22, 0.94, 0.018, 0.18, 0.01);
+      else m.col(12116722, 0.12).box(dx, 0.48, 0.01, 0.33, 0.4, 0.035, 0.01).col(DK).box(dx, 0.48, 0.045, 0.012, 0.4, 0.012, 4e-3).box(dx, 0.885, 0.03, 0.36, 0.025, 0.03, 0.01).col(B2).box(dx, 0.02, 0.2, 0.34, 0.018, 0.15, 0.01);
         m.col(WH2, 0.2).box(0, 1.12, 0.06, hw - 0.02, 0.17, 0.07, 0.02).col(BL, 0.1).box(0, 1.21, 0.085, hw - 0.01, 0.045, 0.062, 0.01).col(LB, 0.1).box(0, 1.02, 0.085, hw - 0.01, 0.028, 0.062, 0.01);
         m.col(BL).box(0, 1.76, -0.04, 1.32, 0.27, 0.06, 0.03).col(WH2, 0.35).box(0, 1.76, 0.025, 1.24, 0.2, 0.02, 0.01).col(LB, 0.2).box(0, 1.6, 0.035, 1.24, 0.035, 0.02, 6e-3);
         for (const q of [-1, 1]) m.col(GR).box(q * 0.9, 1.48, -0.06, 0.05, 0.08, 0.04, 0.01);
@@ -6736,20 +6744,20 @@
         m.col(5945482).box(-s * (hw - 0.24), 0.16, 0.17, 0.1, 0.15, 0.08, 0.02).col(15906890).box(-s * (hw - 0.46), 0.16, 0.17, 0.1, 0.15, 0.08, 0.02).col(DK).box(-s * (hw - 0.35), 0.27, 0.25, 0.16, 0.02, 0.01, 4e-3);
       }, { h: 1.7 });
       YU = prop("yu_b", 60, (m, v) => {
-        const o = base2(m, v), { w, h, hw, dx } = o, RE = 14235694, R2 = 15489612, PK = 16766672;
+        const o = base2(m, v), { w, h, hw, dx, dw } = o, RE = 14235694, R2 = 15489612, PK = 16766672;
         YU.opt.res = Math.round(Math.max(w + 0.5, h + 0.5) * 11.5);
         m.k(0).col(WH2).box(0, 0.64, -h / 2, hw - 0.08, 0.64, h / 2 - 0.06, 0.03).col(14673128).box(0, 0.08, -h / 2 + 0.03, hw - 0.04, 0.09, h / 2 - 0.03, 0.02).col(RE).box(0, 0.22, -0.02, hw - 0.07, 0.022, 0.05, 6e-3);
         for (let i = 0; i < w; i++) {
           const x = -hw + i + 0.5;
-          if (Math.abs(x - dx) < 0.95 || Math.abs(x) > hw - 0.35) continue;
+          if (Math.abs(x - dx) < (dw ? 1.2 : 0.95) || Math.abs(x) > hw - 0.35) continue;
           m.col(14673128).box(x, 0.62, 0, 0.3, 0.25, 0.05, 0.02).col(16773580, 0.35).box(x, 0.62, 0.035, 0.25, 0.2, 0.035, 0.01).col(WH2).box(x - 0.17, 0.62, 0.06, 0.06, 0.19, 0.02, 0.01).box(x + 0.17, 0.62, 0.06, 0.06, 0.19, 0.02, 0.01).box(x, 0.62, 0.065, 0.012, 0.2, 0.012, 4e-3);
           m.col(5219954).k(0.03).ell(x - 0.1, 0.1, 0.1, 0.17, 0.1, 0.09).ell(x + 0.14, 0.09, 0.1, 0.15, 0.09, 0.09).k(0).col(16748422).ball(x - 0.12, 0.19, 0.15, 0.04).ball(x + 0.08, 0.18, 0.15, 0.04);
         }
-        m.col(12116722, 0.12).box(dx, 0.46, 0.02, 0.42, 0.4, 0.04, 0.01).col(10134702).box(dx, 0.46, 0.06, 0.014, 0.4, 0.014, 4e-3).box(dx - 0.44, 0.46, 0.03, 0.025, 0.42, 0.05, 6e-3).box(dx + 0.44, 0.46, 0.03, 0.025, 0.42, 0.05, 6e-3);
+        m.col(12116722, 0.12).box(dx, 0.46, 0.02, dw ? 0.84 : 0.42, 0.4, 0.04, 0.01).col(10134702).box(dx, 0.46, 0.06, 0.014, 0.4, 0.014, 4e-3).box(dx - (dw ? 0.86 : 0.44), 0.46, 0.03, 0.025, 0.42, 0.05, 6e-3).box(dx + (dw ? 0.86 : 0.44), 0.46, 0.03, 0.025, 0.42, 0.05, 6e-3);
         for (const q of [-1, 1]) m.col(RE).box(dx + q * 0.1, 0.46, 0.07, 0.014, 0.11, 0.014, 4e-3);
-        m.col(RE).box(dx, 0.98, 0.26, 0.68, 0.05, 0.3, 0.02).col(R2).box(dx, 1.035, 0.26, 0.6, 0.012, 0.25, 6e-3);
-        for (const q of [-1, 1]) m.col(WH2).cap(dx + q * 0.6, 0.04, 0.48, dx + q * 0.6, 0.95, 0.48, 0.035);
-        m.col(PK).box(dx, 0.02, 0.3, 0.42, 0.018, 0.24, 0.01);
+        m.col(RE).box(dx, 0.98, 0.26, dw ? 1.12 : 0.68, 0.05, 0.3, 0.02).col(R2).box(dx, 1.035, 0.26, dw ? 1.04 : 0.6, 0.012, 0.25, 6e-3);
+        for (const q of [-1, 1]) m.col(WH2).cap(dx + q * (dw ? 1.04 : 0.6), 0.04, 0.48, dx + q * (dw ? 1.04 : 0.6), 0.95, 0.48, 0.035);
+        m.col(PK).box(dx, 0.02, 0.3, dw ? 0.94 : 0.42, 0.018, 0.24, 0.01);
         const heart = (X, Y, Z, s, flat4) => {
           const p = (x, y, r) => flat4 ? m.ell(X + x * s, Z, Y - y * s, r * s, 0.035, r * s) : m.ell(X + x * s, Y + y * s, Z, r * s, r * s, 0.035);
           m.k(0.02).col(RE, 0.35);

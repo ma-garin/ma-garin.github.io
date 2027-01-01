@@ -19886,7 +19886,8 @@ var Battle = class {
     if (this.ab(1) === "kagefumi") return "影をつながれて、もどれない！";
     return "";
   }
-  swap(s, i) {
+  // quiet：場に出たときの効果と勝ち負けを、ここでは調べない（倒したあとの入れかえで使う）
+  swap(s, i, quiet = false) {
     const d = this.sd[s];
     if (alive(this.mon(s))) {
       this.say(s ? `${this.full()}は${nameOf(this.mon(s))}を引っこめた！` : `${nameOf(this.mon(0))}、もどれ！`, { q: 1 });
@@ -19906,6 +19907,7 @@ var Battle = class {
     }
     this.ev.push({ t: "send", s, ...this.snap(s) });
     this.say(s ? `${this.full()}は${nameOf(this.mon(1))}をくり出した！` : `ゆけっ！ ${nameOf(this.mon(0))}！`, { q: 1 });
+    if (quiet) return;
     this.enter(s);
     this.dead();
   }
@@ -20433,11 +20435,17 @@ var Battle = class {
     this.need = "act";
     this.swap(1, this.nf);
   }
+  // 「いれかえますか？」への答え。ここでは相手がまだ倒れたままなので、次の相手が出てから、効果と勝ち負けを調べる
+  // （先に調べると、もう一度「倒れた」になり、経験値も質問もくり返される）
   next(i) {
     if (this.need !== "shift") return [];
     this.need = "act";
-    if (i !== null && i !== void 0) this.swap(0, i);
-    if (!this.over && this.need === "act") this.send1();
+    const own1 = i !== null && i !== void 0;
+    if (own1) this.swap(0, i, true);
+    this.swap(1, this.nf, true);
+    if (own1) this.enter(0);
+    this.enter(1);
+    this.dead();
     return this.flush();
   }
   replace(i) {
@@ -27157,7 +27165,7 @@ export {
 };
 </script>
 <script>(()=>{ // 更新のボタン：題の画面にはいつも、遊んでいる間は新しい版があるときだけ手帳に出す。版は ver.json（公開のたびに変わる）
-const K={"title": "#ui .title", "menu": "#ui .menu", "pos": "right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top))", "get": ["./"], "keep": [["./", "torou-"]]},V='d38ee997c8f7',T='1/1 14:39';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
+const K={"title": "#ui .title", "menu": "#ui .menu", "pos": "right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top))", "get": ["./"], "keep": [["./", "torou-"]]},V='8dbaba28709c',T='1/2 07:49';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
 const st=document.createElement('style');st.textContent='#upd{position:fixed;'+K.pos+';z-index:60;padding:7px 14px;min-height:36px;white-space:nowrap;max-width:94vw;border:1px solid rgba(255,255,255,.4);border-radius:99px;background:rgba(12,20,30,.82);color:#f4efe4;font:600 13px/1.4 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;touch-action:manipulation;cursor:pointer}#upd[hidden]{display:none}#upd.nw{background:#ffd27a;color:#2a1c04;border-color:#ffd27a}';document.head.append(st);
 const say=(t)=>{b.textContent=t},rest=()=>{b.classList.toggle('nw',!!nw);say(nw?'新しい版に更新':'更新を確認')};
 const get=async()=>{const r=await fetch('ver.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r.json()};
