@@ -4,7 +4,7 @@
   const HG = g.HG, A = HG.Audio;
   const $ = s => document.querySelector(s);
   const app = $('#app'), ui = $('#ui'), pops = $('#popups'), load = $('#load');
-  const STORE = 'hakoniwa-gear-v1', PADH = 264, BUILD = '2.5';
+  const STORE = 'hakoniwa-gear-v1', PADH = 264, BUILD = '2.6';
 
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   const ICON = {
@@ -231,14 +231,20 @@
   }
   /* 勝った相手との再戦は、会話をはさまずに準備画面へ */
   function startAgain(i) { const b = HG.BATTLES[i], keep = b.intro; b.intro = []; try { startStory(i); } finally { b.intro = keep; } }
-  /* 町の会話: 下の窓に顔・名前・文。最後に選択肢を出せる */
+  /* 会話の立ち絵: ふつう・口を開けた絵・まばたきの3枚を重ねて切り替える */
+  function bust(side) {
+    const b = el('div', 'fbu ' + (side ? 'r' : 'l')), fr = [0, 1, 2].map(() => { const c = el('canvas'); c.width = 480; c.height = 600; b.appendChild(c); return c; }); let who = null, n = 0;
+    return { b, set(w) { if (w === who) return; who = w; const m = (HG.CAST[w] || {}).mouth, o = /open|grin|shout/.test(m) ? 'smile' : 'open'; HG.portrait(fr[0], w, false, 1, side); HG.portrait(fr[1], w, false, 1, side, o); HG.portrait(fr[2], w, false, 0, side); b.classList.remove('in'); void b.offsetWidth; b.classList.add('in'); },
+      tick(talk) { n++; const k = talk ? (n >> 2) & 1 : (n % 70) < 3 ? 2 : 0; fr.forEach((c, i) => { c.style.visibility = i === k ? 'visible' : 'hidden'; }); }, dim(v) { b.classList.toggle('dim', v); }, has: () => who };
+  }
+  /* 町の会話: 下の窓に名前・文、その後ろに立ち絵。最後に選択肢を出せる */
   function say2(lines, done, ask) {
-    const s = fd.s; fd.talk = 1; held.clear(); stick.x = stick.y = 0; s.classList.add('talking'); const w = el('div', 'fdw'), cv = el('canvas'), r = el('div'), nm = el('b'), tx = el('p'), sk = lines.length > 2 ? btn('スキップ', () => fin(), 'btn small fsk') : null; cv.width = cv.height = 192; r.append(nm, tx); w.append(cv, r, el('div', 'more')); let i = -1, k = 0, full = '', tm = 0, over = false, ch = null;
-    const clear = () => { clearInterval(tm); w.remove(); if (sk) sk.remove(); if (ch) ch.remove(); s.classList.remove('talking'); fd.talk = null; fd.next = null; edge.clear(); held.clear(); }, fin = y => { if (over) return; over = true; clear(); if (done) done(y); };
+    const s = fd.s; fd.talk = 1; held.clear(); stick.x = stick.y = 0; s.classList.add('talking'); const w = el('div', 'fdw'), cv = el('canvas'), r = el('div'), nm = el('b'), tx = el('p'), sk = lines.length > 2 ? btn('スキップ', () => fin(), 'btn small fsk') : null; cv.width = cv.height = 192; r.append(nm, tx); w.append(cv, r, el('div', 'more')); const bu = [bust(0), bust(1)]; let spk = -1; s.append(bu[0].b, bu[1].b); const bt2 = setInterval(() => bu.forEach((q, j) => { if (q.has()) q.tick(j === spk && k < full.length); }), 40); let i = -1, k = 0, full = '', tm = 0, over = false, ch = null;
+    const clear = () => { clearInterval(tm); clearInterval(bt2); bu.forEach(q => q.b.remove()); w.remove(); if (sk) sk.remove(); if (ch) ch.remove(); s.classList.remove('talking'); fd.talk = null; fd.next = null; edge.clear(); held.clear(); }, fin = y => { if (over) return; over = true; clear(); if (done) done(y); };
     const choice = () => { if (!ask || ch) return; ch = el('div', 'fcho'); ask.forEach((q, j) => ch.appendChild(btn(q, () => fin(j === 0), 'btn' + (j ? ' back' : ' primary')))); s.appendChild(ch); if (isKb()) ch.firstChild.focus(); };
     const next = () => {
       if (k < full.length) { k = full.length; tx.textContent = full; w.classList.add('end'); if (i === lines.length - 1) choice(); return; } if (ch) return; if (++i >= lines.length) return fin();
-      const [who, q] = lines[i], p = HG.PEOPLE[who]; full = NM(q); k = 0; tx.textContent = ''; w.classList.remove('end'); w.classList.toggle('nr', !p.name); nm.textContent = p.name ? NM(p.name) : ''; if (p.name) { if (p.plain) HG.face(cv, who); else HG.portrait(cv, who, true, 1); } fd.npc.forEach(e => { if (e.who === who && e.battle !== undefined) faceTo(e); });
+      const [who, q] = lines[i], p = HG.PEOPLE[who]; full = NM(q); k = 0; tx.textContent = ''; w.classList.remove('end'); w.classList.toggle('nr', !p.name); nm.textContent = p.name ? NM(p.name) : ''; spk = -1; const big = p.name && (HG.CAST[who] || who === 'argus'); w.classList.toggle('big', !!big); if (big) { spk = who === 'sora' ? 1 : 0; bu[spk].set(who); } else if (p.name) HG.face(cv, who); bu.forEach((q, j) => q.dim(j !== spk)); fd.npc.forEach(e => { if (e.who === who && e.battle !== undefined) faceTo(e); });
       clearInterval(tm); tm = setInterval(() => { if (k < full.length) tx.textContent = full.slice(0, ++k); if (k >= full.length) { clearInterval(tm); w.classList.add('end'); if (i === lines.length - 1) choice(); } }, [60, 40, 24, 13, 5][save.txt - 1]);
     };
     fd.next = () => { A.sfx('ui'); next(); }; w.addEventListener('click', () => { A.init(); fd.next && fd.next(); }); s.appendChild(w); if (sk) s.appendChild(sk); next();
@@ -313,10 +319,10 @@
       A.init(); if (k < full.length) { k = full.length; text.textContent = full; box.classList.add('end'); return; }
       if (++i >= lines.length) return finish();
       const [w, t] = lines[i], p = HG.PEOPLE[w]; full = NM(t); k = 0; box.classList.remove('end'); name.textContent = p.name; name.style.display = p.name ? '' : 'none'; box.classList.toggle('narr', !p.name);
-      if (p.name) { const sd = w === 'sora' ? 0 : 1, cv = sd ? R : L; if (who[sd] !== w) { who[sd] = w; HG.portrait(cv, w, false, 1); cv.classList.remove('in'); void cv.offsetWidth; cv.classList.add('in'); } name.classList.toggle('rt', !!sd); L.classList.toggle('dim', !!sd); R.classList.toggle('dim', !sd); } else { L.classList.add('dim'); R.classList.add('dim'); }
+      if (p.name) { const sd = w === 'sora' ? 0 : 1, cv = sd ? R : L; if (who[sd] !== w) { who[sd] = w; HG.portrait(cv, w, false, 1, sd); cv.classList.remove('in'); void cv.offsetWidth; cv.classList.add('in'); } name.classList.toggle('rt', !!sd); L.classList.toggle('dim', !!sd); R.classList.toggle('dim', !sd); } else { L.classList.add('dim'); R.classList.add('dim'); }
       clearInterval(timer); timer = setInterval(() => { if (k < full.length) text.textContent = full.slice(0, ++k); else { clearInterval(timer); box.classList.add('end'); } }, [60, 40, 24, 13, 5][save.txt - 1]);
     };
-    let at = 0; anim = dt => { at += dt; if (((at * 12) | 0) !== (((at - dt) * 12) | 0)) who.forEach((w, j) => { if (w && (w === 'argus' || (at % 3.7) < 0.2)) HG.portrait(j ? R : L, w, false, at); }); };
+    let at = 0; anim = dt => { at += dt; if (((at * 12) | 0) !== (((at - dt) * 12) | 0)) who.forEach((w, j) => { if (w && (w === 'argus' || (at % 3.7) < 0.2)) HG.portrait(j ? R : L, w, false, at, j); }); };
     s.addEventListener('click', () => { A.sfx('ui'); next(); }); const sk = btn('スキップ', finish, 'btn small skip'); sk.addEventListener('click', e => e.stopPropagation());
     s.append(L, R, sk, box); next();
   }
@@ -474,7 +480,7 @@
   /* 手に入れた部品を、機体に付けて1つずつ見せる */
   function rewards(r) {
     const L = []; Object.entries(r.reward).forEach(([k, ids]) => ids.forEach(id => L.push([k, id]))); let i = 0; const keep = last;
-    const show = () => { if (i >= L.length && r.done) return r.done(); if (i >= L.length) { last = keep; return busy(() => { view.drop(); last = null; result1(Object.assign({ shown: true }, r)); }); } const [k, id] = L[i++], p = HG.part(k, id); gar = { lo: Object.assign({}, save.lo, { [k]: id }), slot: k }; view.demo = false; const s = screen('reward', 'foei rw0'), w = win(HG.SLOT_NAMES[k]), c = el('div', 'chips'); chips(k, p).forEach(x => c.appendChild(el('i', '', x))); w.b.append(el('p', 'gt', '「' + p.name + '」を手に入れた！'), el('p', 'note', p.desc), c, btn(i < L.length ? '次へ（' + i + ' / ' + L.length + '）' : '閉じる', show, 'btn primary')); s.appendChild(w); A.sfx('reboot'); if (isKb()) w.querySelector('.primary').focus(); };
+    const show = () => { if (i >= L.length && r.done) return r.done(); if (i >= L.length) { last = keep; return busy(() => { view.drop(); last = null; result1(Object.assign({ shown: true }, r)); }); } const [k, id] = L[i++], p = HG.part(k, id); gar = { lo: Object.assign({}, save.lo, { [k]: id }), slot: k }; view.demo = false; const s = screen('reward', 'foei rw0'), w = win(HG.SLOT_NAMES[k]), c = el('div', 'chips'); chips(k, p).forEach(x => c.appendChild(el('i', '', x))); w.b.append(el('p', 'gt', '「' + p.name + '」を手に入れた！'), el('p', 'note', p.desc), c, btn(i < L.length ? '次へ（' + i + ' / ' + L.length + '）' : '閉じる', show, 'btn primary')); if (i === 1 && L.length > 3) w.b.append(btn('残りをまとめて受け取る', () => { i = L.length; show(); }, 'btn small')); s.appendChild(w); A.sfx('reboot'); if (isKb()) w.querySelector('.primary').focus(); };
     busy(show);
   }
   function result1(r) {
