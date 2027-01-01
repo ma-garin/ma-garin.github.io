@@ -4,7 +4,7 @@
   const HG = g.HG, A = HG.Audio;
   const $ = s => document.querySelector(s);
   const app = $('#app'), ui = $('#ui'), pops = $('#popups'), load = $('#load');
-  const STORE = 'hakoniwa-gear-v1', PADH = 264, BUILD = '3.1';
+  const STORE = 'hakoniwa-gear-v1', PADH = 264, BUILD = '3.2';
 
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   const ICON = {
@@ -21,9 +21,9 @@
     d = d || {};
     let pr = d.prog | 0; if (d.lo && !(d.v >= 2)) pr = HG.migrate(Math.max(0, Math.min(11, pr)));
     const prog = Math.max(0, Math.min(HG.BATTLES.length, pr)), cups = {}; HG.CUPS.forEach(c => { const q = d.cups && d.cups[c.id]; if (q > 0) cups[c.id] = Math.min(9999, q | 0); }); const u = HG.unlockedAt(prog, cups);
-    return { v: 2, prog, cups, lo: validLoadout(d.lo, u), freeLo: validLoadout(d.freeLo || d.lo), presets: [0, 1, 2].map(i => (d.presets && d.presets[i] ? validLoadout(d.presets[i]) : null)), lv: Math.max(1, Math.min(10, d.lv | 0 || 3)), auto: d.auto !== false, mute: !!d.mute, land: !!d.land, cam: [0, 1, 2].includes(d.cam) ? d.cam : 1, txt: Math.max(1, Math.min(5, d.txt | 0 || 3)), pop: !!d.pop, name: String(d.name || 'ソラ').slice(0, 6), used: !!d.used || prog > 0, foeLo: validLoadout(d.foeLo), mateLo: validLoadout(d.mateLo || HG.BATTLES[2].foe.loadout), foe2Lo: validLoadout(d.foe2Lo || HG.BATTLES[3].foe.loadout), tried: Array.isArray(d.tried) ? d.tried.filter(x => typeof x === 'string').slice(0, 400) : [], at: d.at && typeof d.at.m === 'string' ? { m: d.at.m, x: +d.at.x || 0, z: +d.at.z || 0 } : null, gq: ['auto', 'high', 'mid', 'low'].includes(d.gq) ? d.gq : 'auto' };
+    return { v: 2, prog, cups, lo: validLoadout(d.lo, u), freeLo: validLoadout(d.freeLo || d.lo), presets: [0, 1, 2].map(i => (d.presets && d.presets[i] ? validLoadout(d.presets[i]) : null)), lv: Math.max(1, Math.min(10, d.lv | 0 || 3)), afire: !!d.afire, mute: !!d.mute, land: !!d.land, cam: [0, 1, 2].includes(d.cam) ? d.cam : 1, txt: Math.max(1, Math.min(5, d.txt | 0 || 3)), pop: !!d.pop, name: String(d.name || 'ソラ').slice(0, 6), used: !!d.used || prog > 0, foeLo: validLoadout(d.foeLo), mateLo: validLoadout(d.mateLo || HG.BATTLES[2].foe.loadout), foe2Lo: validLoadout(d.foe2Lo || HG.BATTLES[3].foe.loadout), tried: Array.isArray(d.tried) ? d.tried.filter(x => typeof x === 'string').slice(0, 400) : [], at: d.at && typeof d.at.m === 'string' ? { m: d.at.m, x: +d.at.x || 0, z: +d.at.z || 0 } : null, gq: ['auto', 'high', 'mid', 'low'].includes(d.gq) ? d.gq : 'auto' };
   }
-  const mem = {}, KEEP = ['auto', 'mute', 'land', 'gq', 'cam', 'txt', 'pop'], skey = n => STORE + (n ? '-' + (n + 1) : '');
+  const mem = {}, KEEP = ['afire', 'mute', 'land', 'gq', 'cam', 'txt', 'pop'], skey = n => STORE + (n ? '-' + (n + 1) : '');
   const sget = k => { try { const r = localStorage.getItem(k); return r === null ? mem[k] || null : r; } catch (e) { return mem[k] || null; } }, sset = (k, v) => { mem[k] = v; try { localStorage.setItem(k, v); } catch (e) { /* 保存領域が使えない環境では、開いているあいだだけ覚える */ } };
   let slotNo = Math.max(0, Math.min(2, sget(STORE + '-slot') | 0));
   const readSlot = n => { try { const r = sget(skey(n)), d = r && sanitize(JSON.parse(r)); return d && d.used ? d : null; } catch (e) { return null; } };
@@ -81,7 +81,7 @@
   /* ---------- タイトル ---------- */
   function title() {
     fight = null; last = null; back = null;
-    const s = screen('title', 'title'), head = el('div', 'logo'); const lg = el('div', 'lg'); lg.append(el('b', '', 'ハコニワ'), el('i', '', 'ギア')); head.appendChild(lg); const ky = el('img', 'key'); ky.alt = ''; ky.src = 'cast/sora.webp?v=97e4d51d6502'; s.appendChild(ky); head.appendChild(el('p', '', '5つの部位を組み替える 箱庭バトルRPG'));
+    const s = screen('title', 'title'), head = el('div', 'logo'); const lg = el('div', 'lg'); lg.append(el('b', '', 'ハコニワ'), el('i', '', 'ギア')); head.appendChild(lg); const ky = el('img', 'key'); ky.alt = ''; ky.src = 'cast/sora.webp?v=39887ac339e2'; s.appendChild(ky); head.appendChild(el('p', '', '5つの部位を組み替える 箱庭バトルRPG'));
     const m = el('div', 'tstart'), st = el('button', 'push', isKb() ? 'PUSH ENTER' : 'TAP TO START'), sm = el('div', 'tsm'), stop = b => { b.addEventListener('click', e => e.stopPropagation()); return b; }; st.type = 'button';
     const snd = stop(btn(save.mute ? '音 OFF' : '音 ON', () => { save.mute = !save.mute; A.setMute(save.mute); persist(); snd.lastChild.textContent = save.mute ? '音 OFF' : '音 ON'; }, 'btn small', 'sound'));
     const q = document.querySelector('meta[name=build]'), ok = q && q.content === BUILD, lb = stop(landBtn()); lb.classList.add('small'); sm.append(snd, lb); m.append(st, sm, el('p', 'ver', ok ? 'Ver.' + BUILD : '古いファイルが残っています。ページを再読み込みしてください'));
@@ -140,7 +140,7 @@
   }
 
   /* ---------- ステージ選択 ---------- */
-  const photo = (e, k) => e.style.setProperty('--ph', 'url(cast/st_' + k + '.webp?v=97e4d51d6502)');
+  const photo = (e, k) => e.style.setProperty('--ph', 'url(cast/st_' + k + '.webp?v=39887ac339e2)');
   function stages(o) {
     let cur = HG.ARENAS[o.cur] ? o.cur : 'dojo'; const keys = Object.keys(HG.ARENAS);
     const draw = () => {
@@ -413,10 +413,10 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden && fight && !fight.paused) pause(); });
   /* 自動射撃: 射程内で見通せるときだけ撃つ。立ち止まる武器と突進する武器は手動 */
   function autoFire() {
-    if (!save.auto || !fight || Math.hypot(stick.x, stick.y) > 0.25 || ['up', 'down', 'left', 'right', 'sub'].some(k => held.has(k))) return false; const bt = fight.bt, a = bt.robots[0], e = bt.foe(0), w = a.p.main, t = bt.targetOf(a);
+    if (!save.afire || !fight || Math.hypot(stick.x, stick.y) > 0.25 || ['up', 'down', 'left', 'right', 'sub'].some(k => held.has(k))) return false; const bt = fight.bt, a = bt.robots[0], e = bt.foe(0), w = a.p.main, t = bt.targetOf(a);
     return !w.manual && w.type !== 'blade' && !bt.invincible(e) && Math.hypot(t.x - a.x, t.z - a.z) < HG.REACH[w.id] && (w.type === 'disc' || w.over || bt.los(a, t));
   }
-  function autoBtn() { const l = () => '自動射撃：' + (save.auto ? 'ON' : 'OFF'), b = btn(l(), () => { save.auto = !save.auto; persist(); b.lastChild.textContent = l(); b.classList.toggle('on', save.auto); }, 'btn' + (save.auto ? ' on' : '')); return b; }
+  function autoBtn() { const l = () => '自動射撃：' + (save.afire ? 'ON' : 'OFF'), b = btn(l(), () => { save.afire = !save.afire; persist(); b.lastChild.textContent = l(); b.classList.toggle('on', save.afire); }, 'btn' + (save.afire ? ' on' : '')); return b; }
   function readInput() {
     const sx = (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0) + stick.x, sy = (held.has('down') ? 1 : 0) - (held.has('up') ? 1 : 0) + stick.y, y = view.inputYaw === undefined ? view.yaw : view.inputYaw, fx = Math.sin(y), fz = Math.cos(y), has = a => held.has(a) || edge.has(a);
     /* 動けない一瞬に押した体当たりは、0.25秒だけ覚えておく */
