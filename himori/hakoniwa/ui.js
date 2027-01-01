@@ -4,7 +4,7 @@
   const HG = g.HG, A = HG.Audio;
   const $ = s => document.querySelector(s);
   const app = $('#app'), ui = $('#ui'), pops = $('#popups'), load = $('#load');
-  const STORE = 'hakoniwa-gear-v1', PADH = 264, BUILD = '2.3';
+  const STORE = 'hakoniwa-gear-v1', PADH = 264, BUILD = '2.4';
 
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   const ICON = {
@@ -327,7 +327,7 @@
   function spec(lo) { const P = {}; HG.SLOTS.forEach(s => { P[s] = HG.part(s, lo[s]); }); const b = P.body, l = P.legs; return [['HP', Math.round(b.hp * HG.HP_SCALE), 1700], ['装甲', Math.round(100 / b.def), 122], ['がまん', b.poise, 170], ['火力/秒', Math.round(DPS(P.main)), 330], ['地上速度', Math.round(l.speed * b.spd * 10), 172], ['跳躍', Math.round(l.jump * b.jmp * 10), 230], ['空中移動', Math.round((b.airDash ? (b.airDash + (l.plus ? 1 : 0)) * b.dsp * b.dt * l.dm * l.tm : (b.airJump + (l.plus ? 1 : 0)) * 6 * (b.drift || 1) * l.tm * l.air) * 5), 150]]; }
   function chips(slot, p) {
     const TR = { lob: '山なり', line: '直進', side: '回り込み', gemini: '左右／前後', delta: '三角', twin: '左右に設置', self: '自分の足元', up: '頭上' };
-    if (slot === 'body') return [p.kind, p.airDash ? '空中ダッシュ ' + p.airDash + '回' + (p.ang > 0 ? '（斜め下）' : p.ang < 0 ? '（斜め上）' : '') : '多段ジャンプ ' + p.airJump + '回', '装甲 ' + Math.round(100 / p.def), 'がまん ' + p.poise, '体当たり ' + HG.TACKLE[p.atk].name];
+    if (slot === 'body') return [p.kind + (p.style ? '・' + p.style : ''), p.airDash ? '空中ダッシュ ' + p.airDash + '回' + (p.ang > 0 ? '（斜め下）' : p.ang < 0 ? '（斜め上）' : '') : '多段ジャンプ ' + p.airJump + '回', '装甲 ' + Math.round(100 / p.def), 'がまん ' + p.poise, '体当たり ' + HG.TACKLE[p.atk].name];
     if (slot === 'main') return p.type === 'arm' ? ['威力 ' + p.dmg + '×' + p.cnt + (p.cntA !== p.cnt || p.a.dmg !== p.dmg ? '（空中 ' + p.a.dmg + '×' + p.cntA + '）' : ''), '射程 ' + (!p.rng ? '長い' : p.rng < 7 ? 'とても短い' : p.rng < 14 ? '短い' : '中'), 'リロード ' + p.cd.toFixed(2) + '秒', 'ダウン力 ' + rank(p.poise * p.cnt, [15, 32, 60, 95]), '追尾 ' + rank(p.homing, [0.1, 0.6, 1.4, 2.4])] : ['独自', '威力 ' + p.dmg, 'リロード ' + p.cd + '秒'];
     if (slot === 'sub') return p.type === 'arm' ? [TR[p.tr], '爆風 ' + HG.FX[p.fx].t, '威力 ' + p.dmg + (p.n > 1 || p.twice ? '×' + (p.twice ? 2 : p.n) : '') + (p.A && p.A.dmg !== p.dmg ? '（空中 ' + p.A.dmg + '）' : ''), 'リロード ' + p.cd.toFixed(1) + '秒'] : ['独自', '威力 ' + p.dmg, 'リロード ' + p.cd + '秒'];
     if (slot === 'back') return p.type === 'pod' ? ['同時に ' + p.max + '発まで', '爆風 ' + HG.FX[p.fx].t, '威力 ' + p.dmg] : ['独自', '再使用 ' + p.cd + '秒', p.dur ? '持続 ' + p.dur + '秒' : '即時'];
@@ -351,7 +351,7 @@
     /* 部位を選ぶと、持っている候補の窓が開く */
     const pick = k => {
       gar.slot = k; if (open) open.remove(); const w = open = win(HG.SLOT_NAMES[k] + 'を選ぶ', 'pk'), L = el('div', 'pl0'); panel.classList.add('picking');
-      HG.PARTS[k].forEach(p => { const y = why(k, p); if (y === 'hide') return; const h = have(k, p), ok = h && !y, c = btn('', () => { if (!ok) return; if (save[key][k] === p.id) return shut(); save[key][k] = p.id; persist(); refresh(); }, 'pi' + (ok ? '' : ' locked') + (ok && fresh(k, p) ? ' new' : '')); c.textContent = ''; c.dataset.id = ok ? p.id : ''; c.disabled = !ok; c.style.setProperty('--pc', '#' + hue(p)); c.append(el('b', '', h ? p.name : '？？？')); if (y) c.appendChild(el('small', '', '使用済み')); if (ok) c.addEventListener('focus', () => { if (isKb() && save[key][k] !== p.id) { save[key][k] = p.id; persist(); refresh(); } }); L.appendChild(c); });
+      let kd = ''; HG.PARTS[k].forEach(p => { const y = why(k, p); if (y === 'hide') return; if (k === 'body' && p.kind !== kd) { kd = p.kind; L.appendChild(el('h4', 'pk0', kd)); } const h = have(k, p), ok = h && !y, c = btn('', () => { if (!ok) return; if (save[key][k] === p.id) return shut(); save[key][k] = p.id; persist(); refresh(); }, 'pi' + (ok ? '' : ' locked') + (ok && fresh(k, p) ? ' new' : '')); c.textContent = ''; c.dataset.id = ok ? p.id : ''; c.disabled = !ok; c.style.setProperty('--pc', '#' + hue(p)); c.append(el('b', '', h ? p.name : '？？？')); if (h && p.style) c.appendChild(el('small', 'sty', p.style)); if (y) c.appendChild(el('small', '', '使用済み')); if (ok) c.addEventListener('focus', () => { if (isKb() && save[key][k] !== p.id) { save[key][k] = p.id; persist(); refresh(); } }); L.appendChild(c); });
       w.b.append(L, btn('決定', shut, 'btn primary')); rows.before(w); refresh(); const on = L.querySelector('.on'); if (on) { L.scrollTop = on.offsetTop - L.clientHeight / 2 + 18; if (isKb()) on.focus({ preventScroll: true }); }
     };
     const step = (label, get, set) => { const r = el('div', 'rw st0'), v = el('b', '', get()), mv = d => () => { set(d); persist(); v.textContent = get(); }; r.append(el('small', '', label), btn('◀', mv(-1), 'btn small'), v, btn('▶', mv(1), 'btn small')); return r; };

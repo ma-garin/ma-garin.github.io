@@ -578,7 +578,7 @@
         this.emit({ t: 'block', x: s.x, y: s.y, z: s.z });
         return end();
       }
-      const touches = a => { const k = (a.p && a.p.body.size) || 1; return Math.hypot(s.x - a.x, s.z - a.z) < RAD * k + s.r && s.y > a.y - s.r && s.y < a.y + HEIGHT * k + s.r; };
+      const touches = a => { const k = (a.p && a.p.body.hit) || 1; return Math.hypot(s.x - a.x, s.z - a.z) < RAD * k + s.r && s.y > a.y - s.r && s.y < a.y + HEIGHT * k + s.r; };
       if (!this.invincible(e) && !(e.p.body.trait === 'phase' && e.dashT > 0 && !isBomb) && touches(e)) {
         if (isBomb) this.detonate(s);
         else if (s.kind === 'arm') this.armHit(s, e); else this.damage(e, s.dmg, s.poise, s.owner, true);
