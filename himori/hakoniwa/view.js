@@ -89,7 +89,7 @@
     }
     setQuality(q) {
       const touch = g.matchMedia && g.matchMedia('(pointer:coarse)').matches;
-      this.auto = q === 'auto'; this.gfx.scale = 1; this.gfx.quality(this.auto ? (touch ? 'mid' : 'high') : q); this.adapt0();
+      this.auto = q === 'auto'; this.gfx.scale = 1; this.gfx.quality(this.auto ? (touch ? 'mid' : 'high') : q); if (this.auto) try { const k = JSON.parse(localStorage.getItem('hakoniwa-gq') || 'null'); if (k && HG.QUALITY[k[0]] && k[1] > 0.5 && k[1] <= 1) { this.gfx.quality(k[0]); this.gfx.scale = k[1]; } } catch (e) { /* 読めない端末 */ } this.adapt0();
       const s = this.gfx.q.shadow, S = this.sun.shadow; S.mapSize.set(s, s); if (S.map) { S.map.dispose(); S.map = null; }
     }
     adapt0() { this.aT = -1.2; this.aN = 0; }
@@ -99,10 +99,11 @@
       this.aT += dt; if (this.aT > 0) this.aN++;
       if (this.aT < 1.5) return;
       const fps = this.aN / this.aT, G = this.gfx; this.fps = fps; this.aT = 0; this.aN = 0;
-      if (fps >= 48) return;
+      /* 対戦の途中で画質が切り替わると画面がちらつくので、変えるのは始まる前か、ひどく重いときだけ。結果は端末に覚えておく */
+      if (fps >= 48 || (this.mode === 'battle' && !this.demo && this.calm && fps >= 24)) return;
       if (G.scale > 0.66) G.scale = Math.max(0.62, G.scale * (fps < 30 ? 0.74 : 0.86));
       else if (G.level === 'high') { G.scale = 0.85; G.quality('mid'); } else if (G.level === 'mid') { G.scale = 0.9; G.quality('low'); }
-      this.adapt0(); this.aT = -0.5;
+      this.adapt0(); this.aT = -0.5; try { localStorage.setItem('hakoniwa-gq', JSON.stringify([G.level, G.scale])); } catch (e) { /* 保存できない端末 */ }
     }
 
     useArena(key, A) {
@@ -368,14 +369,14 @@
     }
 
     finish(dt, focus) {
-      const P = this.arena.info.post, G = this.G; Object.assign(G, P); G.focus = focus; if (this.mode === 'battle' && !this.demo && !(this.show >= 0)) { G.dof *= 0.35; G.bloom *= 0.7; G.vig *= 0.6; } this.hitCa = Math.max(0, (this.hitCa || 0) - dt * 4); G.ca = 0.012 + this.hitCa * 0.05; G.fade = this.fade === undefined ? 1 : this.fade;
+      const P = this.arena.info.post, G = this.G; Object.assign(G, P); G.focus = focus; if (this.mode === 'battle' && !this.demo && !(this.show >= 0)) { G.dof *= 0.35; G.bloom *= 0.7; G.vig *= 0.6; } this.hitCa = Math.max(0, (this.hitCa || 0) - dt * 4); G.ca = 0; G.fade = this.fade === undefined ? 1 : this.fade;
       this.gfx.render(this.scene, this.cam, G, dt); this.adapt(dt);
     }
     draw(bt, dt, real) {
       this.t += dt; HG.shared.uTime.value = this.t;
       this.resize();
       this.fx.b.begin(); this.fx.f.begin();
-      this.sync(bt, dt); this.frame(bt, dt, false);
+      this.calm = bt.ready <= 0 && !bt.robots[0].cube; this.sync(bt, dt); this.frame(bt, dt, false);
       this.arena.update(dt, this.t, [bt.robots[0], bt.foe(0)], this);
       this.fx.update(dt); this.fx.b.end(); this.fx.f.end();
       this.finish(real || dt, this.focus);

@@ -4,7 +4,7 @@
   const HG = g.HG, A = HG.Audio;
   const $ = s => document.querySelector(s);
   const app = $('#app'), ui = $('#ui'), pops = $('#popups'), load = $('#load');
-  const STORE = 'hakoniwa-gear-v1', PADH = 264, BUILD = '2.2';
+  const STORE = 'hakoniwa-gear-v1', PADH = 264, BUILD = '2.3';
 
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   const ICON = {

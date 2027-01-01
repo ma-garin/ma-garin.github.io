@@ -350,14 +350,14 @@ void main(){vec2 u=vUv;
  if(uDof>0.){float k=z>uFo.x?smoothstep(uFo.x+uFo.y,uFo.x+uFo.z,z):1.-smoothstep(uFo.x*.12,uFo.x*.12+uFo.w*.35,z);k*=uDof;vec3 a=texture2D(tQ,u).rgb,b=texture2D(tE,u).rgb;c=k<.5?mix(c,a,smoothstep(0.,1.,k*2.)):mix(a,b,k*2.-1.);}
  c+=texture2D(tB,u).rgb*uBloom;c*=uExpo;c=aces(c*1.35);
  c=pow(c,vec3(.4545));float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,uSat);c=mix(vec3(.46),c,uCon);c+=uLo*(1.-l)*(1.-l);c*=mix(vec3(1.),uHi,l);
- c*=1.-uVig*smoothstep(.25,1.05,length(q*vec2(1.,.92))*1.35);c+=(h21(gl_FragCoord.xy+fract(uT)*61.)-.5)*.022;
+ c*=1.-uVig*smoothstep(.25,1.05,length(q*vec2(1.,.92))*1.35);c+=(h21(gl_FragCoord.xy)-.5)*.006;
  gl_FragColor=vec4(clamp(c*uFade,0.,1.),1.);}`, { tC: U(null), tB: U(null), tA: U(null), tQ: U(null), tE: U(null), tD: U(null), uW: U([new T.Vector4(), new T.Vector4(), new T.Vector4()]), uT: U(0), uAO: U(1), uExpo: U(1), uBloom: U(1), uSat: U(1), uCon: U(1), uVig: U(0.4), uCA: U(0), uDof: U(0), uAs: U(1), uN: U(0.5), uF: U(400), uFade: U(1), uFo: U(new T.Vector4(20, 10, 60, 10)), uLo: U(lin(0)), uHi: U(new T.Color(1, 1, 1)) });
       this.mFx = fsm(`uniform sampler2D t;uniform vec2 px;float lu(vec3 c){return dot(c,vec3(.299,.587,.114));}
 void main(){vec3 m=texture2D(t,vUv).rgb,a=texture2D(t,vUv+vec2(-1.,-1.)*px).rgb,b=texture2D(t,vUv+vec2(1.,-1.)*px).rgb,c=texture2D(t,vUv+vec2(-1.,1.)*px).rgb,d=texture2D(t,vUv+px).rgb;
  float M=lu(m),A=lu(a),B=lu(b),C=lu(c),D=lu(d),lo=min(M,min(min(A,B),min(C,D))),hi=max(M,max(max(A,B),max(C,D)));vec2 q=vec2(-((A+B)-(C+D)),(A+C)-(B+D));
  float rd=max((A+B+C+D)*.03125,.0078),k=1./(min(abs(q.x),abs(q.y))+rd);q=clamp(q*k,-8.,8.)*px;
  vec3 e=.5*(texture2D(t,vUv+q*(1./3.-.5)).rgb+texture2D(t,vUv+q*(2./3.-.5)).rgb),f=e*.5+.25*(texture2D(t,vUv-q*.5).rgb+texture2D(t,vUv+q*.5).rgb);float F=lu(f);vec3 r=(F<lo||F>hi)?e:f;
- if(hi-lo<max(.03,hi*.09))r=clamp(m+(m-(a+b+c+d)*.25)*.32,0.,1.);gl_FragColor=vec4(r,1.);}`, { t: U(null), px: U(V2()) });
+ if(hi-lo<max(.03,hi*.09))r=clamp(m+(m-(a+b+c+d)*.25)*.1,0.,1.);gl_FragColor=vec4(r,1.);}`, { t: U(null), px: U(V2()) });
     }
     quality(name) { this.q = HG.QUALITY[name]; this.level = name; this.key = ''; }
     size() {
