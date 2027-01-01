@@ -9,6 +9,7 @@ const G = {
   'himori/hakoniwa/index.html': { win: '#ui .modal,#ui .btn.back', title: '#app.m-title', live: '#app.m-battle,#app.m-field', app: '#app', top: '../', keys: ['hakoniwa-gear-v1', 'hakoniwa-gear-v1-2', 'hakoniwa-gear-v1-3'], sw: true },
   'panel-puzzle/index.html': { title: 'body', top: '../himori/', note: '遊んでいた盤面は、少し前の状態で残ります。', keys: ['panel-puzzle.game', 'panel-puzzle.prog', 'panel-puzzle.rec'] },
   'jstqb-al/index.html': { title: 'body', top: '../himori/#study', note: '学習の記録は残ります。', keys: ['jstqb-al.save'] },
+  'english/index.html': { title: 'body', top: '../himori/#study', note: '学習の記録は残ります。', keys: ['eigo-v1'] },
 };
 const min = (f) => rd(f).replace(/^\s*\/\/.*\n/gm, '').replace(/ \/\/ [^\n]*$/gm, '').replace(/\n\s*/g, '\n').trim(), src = min('tools/back-guard.js'), bk = min('tools/bake-guard.js'), sv = min('tools/save-guard.js'), dg = min('tools/draw-guard.js'), og = min('tools/offline-guard.js'), A = '<script>/*@back*/', Z = '/*back@*/</script>';
 const now = new Date(Date.now() + 9 * 36e5), T = `${now.getUTCMonth() + 1}/${now.getUTCDate()} ${String(now.getUTCHours()).padStart(2, 0)}:${String(now.getUTCMinutes()).padStart(2, 0)}`;
