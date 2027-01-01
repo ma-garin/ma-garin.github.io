@@ -2,8 +2,8 @@
 (function (root) {
   'use strict';
   const E = root.Engine || require('./engine.js'), W = E.W, H = E.H;
-  // 強さ0〜11。数が大きいほど、カーソルが速く、迷う時間が短い。8以上は2手先まで読む
-  const level = n => ({ move: Math.max(2, Math.round(14 - n * 1.1)), rest: Math.round(52 * Math.pow(.72, n)), deep: n >= 8, low: Math.round(17 + n * .65) });
+  // 強さ-4〜11。0より下は、手が遅く、同時消しや連鎖をねらわない。数が大きいほど、カーソルが速く、迷う時間が短い。8以上は2手先まで読む
+  const level = n => ({ move: Math.max(2, Math.round(14 - n * 1.1)), rest: Math.round(52 * Math.pow(.72, n)), deep: n >= 8, low: Math.round(17 + n * .65), aim: Math.max(0, Math.min(1, 1 + n / 3)) });
   const create = lv => ({ lv, to: [], mt: 0, wait: 40, up: 0, miss: 0, d: null, hot: false });
   function matrix(g) {
     const m = new Int8Array(W * H).fill(-1);
@@ -30,7 +30,7 @@
       if (!chain) first = n; total += n; chain++;
     }
   }
-  const value = q => q.chain ? q.total * 2 + (q.first > 3 ? (q.first - 3) * 14 : 0) + (q.chain - 1) * 45 + (q.garb ? 60 : 0) : 0;
+  const value = (q, k = 1) => q.chain ? 6 + k * (q.total * 2 - 6 + (q.first > 3 ? (q.first - 3) * 14 : 0) + (q.chain - 1) * 45) + (q.garb ? 60 : 0) : 0; // k：攻撃をねらう度合い
   const swapped = (m, r, x) => { const k = m.slice(), i = r * W + x, a = k[i]; k[i] = k[i + 1]; k[i + 1] = a; return k; };
   const legal = (m, r, x) => { const a = m[r * W + x], b = m[r * W + x + 1]; return a !== b && a !== 9 && b !== 9; };
   function gather(g, m, h, only) { // 同じ色を縦3段か横3枚に集める、いちばん手数の少ない一手
@@ -76,7 +76,7 @@
     const top = Math.max(...h), own = m.filter(c => c >= 0 && c !== 9).length;
     let best = null; a.hot = top >= 8;
     for (let r = 0; r < H; r++) for (let x = 0; x < W - 1; x++) if (legal(m, r, x) && E.canSwap(g, r, x)) {
-      const v = value(resolve(swapped(m, r, x)));
+      const v = value(resolve(swapped(m, r, x)), L.aim);
       if (v) { const s = v - (Math.abs(r - g.cy) + Math.abs(x - g.cx)) * .8; if (!best || s > best.s) best = { s, v, mv: [r, x] }; } else one.push([r, x]);
     }
     if (own < L.low && top < 7 && !g.inc.length && !m.includes(9)) { a.up = 17; return; }

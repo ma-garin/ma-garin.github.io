@@ -1,7 +1,7 @@
 /* 手元にそろえた版を先に出す（電波が弱くてもすぐ開く）。新しい版は裏で全ファイルをそろえてから入れ替えるので、新旧は混ざらない */
-const C = 'panel-puzzle-26a7bc03';
+const C = 'panel-puzzle-a865dab2';
 // ファイルごとの確認用の値。1つでも食い違えば入れ替えを取りやめ、いまの版で動き続ける
-const F = { 'ver.js': '0e0afb184864', './': '0442ef46454d', 'engine.js': '7be1a0040c6e', 'ai.js': 'e9413b8b4284', 'content.js': '5e78f6a45bfb', 'puzzles.js': '57a61ac05eb9', 'art.js': '39954adc62cb', 'audio.js': '9fb7d367b06c', 'game.js': '26366331df18', 'card.webp': '64df40784a13', 'manifest.webmanifest': '64205b44ae26', 'icon-180.png': '51d3ad234e37', 'icon-192.png': '2a951e804070', 'icon-512.png': '0382714961e2' };
+const F = { 'ver.js': '26e6f32041b7', './': '0442ef46454d', 'engine.js': '7be1a0040c6e', 'ai.js': 'd79bd003995b', 'content.js': '2b3cc5b8089d', 'puzzles.js': '57a61ac05eb9', 'art.js': '39954adc62cb', 'audio.js': '9fb7d367b06c', 'game.js': '0a8368a159bd', 'card.webp': '64df40784a13', 'manifest.webmanifest': '64205b44ae26', 'icon-180.png': '51d3ad234e37', 'icon-192.png': '2a951e804070', 'icon-512.png': '0382714961e2' };
 async function take(u) {
   const r = await fetch(new Request(u, { cache: 'reload' })); if (!r.ok) throw new Error(u);
   const b = await r.arrayBuffer(), h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].slice(0, 6).map(v => v.toString(16).padStart(2, '0')).join('');
