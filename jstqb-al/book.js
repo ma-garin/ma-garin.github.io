@@ -7,22 +7,23 @@ window.BookUI = ({ S, D, EX, LO, LQ, NODE, svg, I, power, go, back, sheet, close
   const part = b => [b.h && h('h3', {}, b.h), b.p && h('p', {}, b.p), b.l && h('ul', {}, b.l.map(t => h('li', {}, t))), b.t && table(b.t)];
   const dl = T => h('dl', {}, T.map(([a, b]) => [h('dt', {}, a), h('dd', {}, b)]));
   // 1ページ分。画面でも、戦いの途中に重ねる面でも同じものを使う
-  function leaf(l) {
-    const p = B[l], x = xOf(l), W = window.WEB.filter(w => w.lo.includes(l)), k = LQ[l][0].k;
-    return h('article', { class: 'leaf col' }, h('div', { class: 'meta' }, h('span', { class: 'k k' + k }, `K${k}・${k - 1}点`), h('span', {}, `${EX[x].code} ${EX[x].ver}`)), h('h2', {}, `${num(l)} ${LO[l]}`), h('p', { class: 'askb' }, p.ask), p.body.map(part),
-      h('section', { class: 'exb' }, h('h3', {}, '具体例'), h('p', {}, p.ex)), h('section', { class: 'trp' }, h('h3', {}, '間違えやすい点'), h('ul', {}, p.trap.map(t => h('li', {}, t)))), h('h3', {}, '用語'), dl(p.terms),
+  function leaf(l, full) {
+    const p = B[l], x = xOf(l), W = window.WEB.filter(w => w.lo.includes(l)), k = LQ[l][0].k, V = window.VIS?.[l], n = NODE[LQ[l][0].node], bg = EX[x].bg;
+    return h('article', { class: 'leaf col' }, h('div', { class: 'meta' }, h('span', { class: 'k k' + k }, `K${k}・${k - 1}点`), h('span', {}, `${EX[x].code} ${EX[x].ver}`)), h('h2', {}, `${num(l)} ${LO[l]}`), h('p', { class: 'askb' }, p.ask),
+      n?.raw && Pic.clip(V ? n.raw.slice(V.mv[0], V.mv[1] + 1) : n.raw, bg, full && (() => go(() => movie(n)))), V && Pic.reel(V.gif, bg), p.body.map((b, i) => [part(b), V?.pics.filter(q => q.at === i).map(q => Pic.one(q, bg))]),
+      h('section', { class: 'exb' }, h('h3', {}, '具体例'), V && Pic.manga(V.manga, bg), h('p', {}, p.ex)), h('section', { class: 'trp' }, h('h3', {}, '間違えやすい点'), h('ul', {}, p.trap.map(t => h('li', {}, t)))), h('h3', {}, '用語'), dl(p.terms),
       h('h3', {}, '原文を読む'), src(x, p.sec), W.length > 0 && h('h3', {}, '世の中の解説'), W.map(web), h('p', { class: 'fine' }, 'リンク先を開くには通信が必要です。このページは、原文を読んで要点を書き直したものです。表現は原文と違います。'));
   }
   const mark = l => { if (!isRead(l)) { (S().read ||= {})[l] = 1; Store.day(); Store.save(); } };
   const peekLeaf = l => { const s = sheet(h('div', { class: 'paper', style: 'border-radius:12px' }, leaf(l)), h('button', { class: 'main', onclick: () => closeSheet() }, '閉じる')); s.classList.add('read'); s.scrollTop = 0; s.addEventListener('scroll', () => { if (s.scrollTop + s.clientHeight > s.scrollHeight - 160) mark(l); }, { passive: true }); };
   function page(l) {
     const x = xOf(l), L = all(x), i = L.indexOf(l), jump = d => { const t = L[i + d]; if (t) { Snd.se('page'); go(() => page(t), true); } }; Snd.bgm('map');
-    const body = h('div', { class: 'scroll paper', tabindex: '-1' }, leaf(l)), n = NODE[LQ[l][0].node];
+    const body = h('div', { class: 'scroll paper', tabindex: '-1' }, leaf(l, true)), n = NODE[LQ[l][0].node];
     app.append(h('main', { class: 'scr' }, h('div', { class: 'col top' }, h('button', { class: 'ico', 'aria-label': '戻る', onclick: back }, svg(I.back)), h('h2', {}, '教本'), h('small', { class: 'pgn' }, `${i + 1} / ${L.length}`)), body,
       h('div', { class: 'foot row' }, h('button', { class: 'sub', disabled: i < 1, 'aria-label': '前のページ', onclick: () => jump(-1) }, '前'), h('button', { class: 'main', 'data-key': 'Enter', onclick: () => { mark(l); startLo(l); } }, '問題を解く'), h('button', { class: 'sub', disabled: i > L.length - 2, 'aria-label': '次のページ', onclick: () => jump(1) }, '次'))));
     body.addEventListener('scroll', () => { if (body.scrollTop + body.clientHeight > body.scrollHeight - 160) mark(l); }, { passive: true });
     setKeys(e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') body.scrollBy(0, e.key === 'ArrowDown' ? 110 : -110); else if (e.key === 'ArrowLeft') jump(-1); else if (e.key === 'ArrowRight') jump(1); else return false; return true; });
-    return { x };
+    return { x, off: () => Pic.stop() };
   }
   const st = { seg: 'lo', q: '', y: {} };
   const flat = l => { const p = B[l]; return [num(l), LO[l], p.ask, p.ex, ...p.trap, ...p.body.flatMap(b => [b.h, b.p, ...(b.l || []), ...(b.t || []).flat()]), ...p.terms.flat()].join('\n').toLowerCase(); };
