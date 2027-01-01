@@ -4,7 +4,7 @@
   const HG = g.HG, A = HG.Audio;
   const $ = s => document.querySelector(s);
   const app = $('#app'), ui = $('#ui'), pops = $('#popups'), load = $('#load');
-  const STORE = 'hakoniwa-gear-v1', PADH = 264, BUILD = '3.3';
+  const STORE = 'hakoniwa-gear-v1', PADH = 264, BUILD = '4.0';
 
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   const ICON = {
@@ -52,15 +52,17 @@
     const s = el('div', 'screen ' + (cls || '')); ui.appendChild(s); return s;
   }
   /* 重い準備の前に読み込み画面を出す */
-  function busy(fn) {
+  /* need=先に読み込んでおく機体の構成。通信が遅くても、12秒たったら先へ進む */
+  function busy(fn, need) {
     $('#tip').textContent = TIPS[(Math.random() * TIPS.length) | 0]; load.classList.add('on'); const keep = mode; mode = 'load';
-    g.requestAnimationFrame(() => g.requestAnimationFrame(() => { mode = keep; fn(); g.requestAnimationFrame(() => g.requestAnimationFrame(() => load.classList.remove('on'))); }));
+    const go = () => { mode = keep; fn(); g.requestAnimationFrame(() => g.requestAnimationFrame(() => load.classList.remove('on'))); };
+    g.requestAnimationFrame(() => g.requestAnimationFrame(() => { if (!need) return go(); let d = 0; const f = () => { if (!d) { d = 1; go(); } }; HG.RIG.warm(need).then(f); setTimeout(f, 12000); }));
   }
   const arenaKey = a => Object.keys(HG.ARENAS).find(k => HG.ARENAS[k] === a);
 
   function newDemo() {
-    const pick = a => a[Math.floor(Math.random() * a.length)], lo = () => Object.fromEntries(HG.SLOTS.map(s => [s, pick(HG.PARTS[s]).id]));
-    const key = demo ? demo.key : pick(['workshop', 'stadium', 'park']);
+    const pick = a => a[Math.floor(Math.random() * a.length)], L = (body, main, sub, back, legs) => ({ body, main, sub, back, legs }), lo = () => pick([L('goutetsu', 'giant', 'gigab', 'missile', 'crawler'), L('redline', 'sword', 'tomab', 'skypod', 'quick'), L('fenrir', 'dragon', 'pillar', 'beast', 'std'), L('valk2', 'rail', 'frost', 'speedpod', 'long')]);
+    const key = demo ? demo.key : pick(['orbit', 'stadium', 'core', 'factory']);
     demo = new HG.Battle({ arena: HG.ARENAS[key], a: { loadout: save.lo, level: 0.75, c: 0 }, b: { loadout: lo(), level: 0.75 }, seed: (Math.random() * 1e9) | 0, ready: 0.3 });
     demo.key = key; demo.overT = 0; view.demo = true; view.show = -1; view.setBattle(demo, key);
   }
@@ -81,7 +83,7 @@
   /* ---------- タイトル ---------- */
   function title() {
     fight = null; last = null; back = null;
-    const s = screen('title', 'title'), head = el('div', 'logo'); const lg = el('div', 'lg'); lg.append(el('b', '', 'ハコニワ'), el('i', '', 'ギア')); head.appendChild(lg); const ky = el('img', 'key'); ky.alt = ''; ky.src = 'cast/sora.webp?v=441320754314'; s.appendChild(ky); head.appendChild(el('p', '', '5つの部位を組み替える 箱庭バトルRPG'));
+    const s = screen('title', 'title'), head = el('div', 'logo'); const lg = el('div', 'lg'); lg.append(el('b', '', 'ハコニワ'), el('i', '', 'ギア')); head.appendChild(lg); const ky = el('img', 'key'); ky.alt = ''; ky.src = 'cast/sora.webp?v=9401d19bb9'; s.appendChild(ky); head.appendChild(el('p', '', '5つの部位を組み替える 箱庭バトルRPG'));
     const m = el('div', 'tstart'), st = el('button', 'push', isKb() ? 'PUSH ENTER' : 'TAP TO START'), sm = el('div', 'tsm'), stop = b => { b.addEventListener('click', e => e.stopPropagation()); return b; }; st.type = 'button';
     const snd = stop(btn(save.mute ? '音 OFF' : '音 ON', () => { save.mute = !save.mute; A.setMute(save.mute); persist(); snd.lastChild.textContent = save.mute ? '音 OFF' : '音 ON'; }, 'btn small', 'sound'));
     const q = document.querySelector('meta[name=build]'), ok = q && q.content === BUILD, lb = stop(landBtn()); lb.classList.add('small'); sm.append(snd, lb); m.append(st, sm, el('p', 'ver', ok ? 'Ver.' + BUILD : '古いファイルが残っています。ページを再読み込みしてください'));
@@ -131,7 +133,7 @@
     const go = () => { if (gone) return; gone = true; w.remove(); h.textContent = 'BATTLE!'; h.className = 'rdh go'; A.sfx('go'); setTimeout(() => o.go(), 620); };
     const foe = el('div', 'rdf'); foe.append(chip(o.foe.who || 'kuro', 96), el('b', '', NM(o.foe.name)), el('small', '', o.arena.name));
     w.b.append(foe, btn('カスタマイズ', () => busy(() => garage(Object.assign({}, o, { go: null, start: go, back: again }))), 'btn', 'garage'), btn('対戦相手の情報', () => busy(() => foeInfo(o, again)), 'btn', 'body'), btn('ステージの情報', () => textWin('ステージ', [[o.arena.name, o.arena.note || '仕掛けのない基本のステージです。'], ['広さ', o.arena.half > 20 ? '広い' : o.arena.half < 18 ? '狭い' : 'ふつう'], ['壊せる物', o.arena.obstacles.filter(q => !q.wall).length + '個'], ['壊せない壁', o.arena.obstacles.filter(q => q.wall).length + '個']]), 'btn', 'land'), btn('攻略アドバイス', advice, 'btn', 'help'), btn('バトル開始', go, 'btn primary big', 'dash'), btn('やめる', o.quit, 'btn back'));
-    s.append(h, w); A.music('title'); const f = w.querySelector('.primary'); if (isKb() && f) f.focus();
+    s.append(h, w); HG.RIG.warm([save.lo, o.foe.loadout]); /* 準備の画面を見ている間に、両方の機体を読み込んでおく */ A.music('title'); const f = w.querySelector('.primary'); if (isKb() && f) f.focus();
   }
   function foeInfo(o, ret) {
     const lo = o.foe.loadout, p = HG.part('body', lo.body); gar = { lo, slot: 'body' }; view.demo = false; const s = screen('foe', 'foei'), w = win('対戦相手');
@@ -140,11 +142,11 @@
   }
 
   /* ---------- ステージ選択 ---------- */
-  const photo = (e, k) => e.style.setProperty('--ph', 'url(cast/st_' + k + '.webp?v=441320754314)');
+  const photo = (e, k) => e.style.setProperty('--ph', 'url(cast/st_' + k + '.webp?v=9401d19bb9)');
   function stages(o) {
     let cur = HG.ARENAS[o.cur] ? o.cur : 'dojo'; const keys = Object.keys(HG.ARENAS);
     const draw = () => {
-      const A0 = HG.ARENAS[cur]; back = { key: cur, A: A0 }; view.demo = false; view.show = -1; view.stage(cur, A0, 0);
+      const A0 = HG.ARENAS[cur]; back = { key: cur, A: A0, up: 1 }; view.demo = false; view.show = -1; view.stage(cur, A0, 0, 1);
       const s = screen('stages', 'stgs'), w = win('ステージを選ぶ'), g3 = el('div', 'sgrid'), nm = el('div', 'sgn'), pick = () => o.pick(cur); nm.append(el('small', '', o.title), el('b', '', A0.name), el('span', '', A0.note || '仕掛けのない基本のステージ'));
       const set = k => { if (k === cur) return pick(); cur = k; busy(draw); };
       keys.forEach(k => { const b = btn(HG.ARENAS[k].name, () => set(k), 'btn tile ph ar-' + k + (k === cur ? ' on' : '')); photo(b, k); g3.appendChild(b); }); g3.appendChild(btn('おまかせ', () => { cur = keys[(Math.random() * keys.length) | 0]; pick(); }, 'btn tile'));
@@ -240,7 +242,7 @@
     const choice = () => { if (!ask || ch) return; ch = el('div', 'fcho'); ask.forEach((q, j) => ch.appendChild(btn(q, () => fin(j === 0), 'btn' + (j ? ' back' : ' primary')))); s.appendChild(ch); if (isKb()) ch.firstChild.focus(); };
     const next = () => {
       if (k < full.length) { k = full.length; tx.textContent = full; w.classList.add('end'); if (i === lines.length - 1) choice(); return; } if (ch) return; if (++i >= lines.length) return fin();
-      const [who, q] = lines[i], p = HG.PEOPLE[who]; full = NM(q); k = 0; tx.textContent = ''; w.classList.remove('end'); w.classList.toggle('nr', !p.name); nm.textContent = p.name ? NM(p.name) : ''; spk = -1; const big = p.name && HG.FIG[who]; w.classList.toggle('big', !!big); if (big) { spk = who === 'sora' ? 1 : 0; bu[spk].set(who); } else if (p.name) HG.face(cv, who); bu.forEach((q, j) => q.dim(j !== spk)); fd.npc.forEach(e => { if (e.who === who && e.battle !== undefined) faceTo(e); });
+      const [who, q] = lines[i], p = HG.PEOPLE[who]; full = NM(q); k = 0; tx.textContent = ''; w.classList.remove('end'); w.classList.toggle('nr', !p.name); nm.textContent = p.name ? NM(p.name) : ''; spk = -1; const big = p.name && HG.FIG[who]; w.classList.toggle('big', !!big); if (big) { spk = who === 'sora' ? 1 : 0; bu[spk].set(who, lines[i][2] || HG.mood(full)); } else if (p.name) HG.face(cv, who); bu.forEach((q, j) => q.dim(j !== spk)); fd.npc.forEach(e => { if (e.who === who && e.battle !== undefined) faceTo(e); });
       clearInterval(tm); tm = setInterval(() => { if (k < full.length) tx.textContent = full.slice(0, ++k); if (k >= full.length) { clearInterval(tm); w.classList.add('end'); if (i === lines.length - 1) choice(); } }, [60, 40, 24, 13, 5][save.txt - 1]);
     };
     lines.forEach(q => HG.castLoad(q[0]));
@@ -316,7 +318,7 @@
       A.init(); if (k < full.length) { k = full.length; text.textContent = full; box.classList.add('end'); return; }
       if (++i >= lines.length) return finish();
       const [w, t] = lines[i], p = HG.PEOPLE[w]; full = NM(t); k = 0; box.classList.remove('end'); name.textContent = p.name; name.style.display = p.name ? '' : 'none'; box.classList.toggle('narr', !p.name);
-      if (p.name) { const sd = w === 'sora' ? 1 : 0; spk = sd; (sd ? bR : bL).set(w); name.classList.toggle('rt', !!sd); L.classList.toggle('dim', !!sd); R.classList.toggle('dim', !sd); } else { L.classList.add('dim'); R.classList.add('dim'); }
+      if (p.name) { const sd = w === 'sora' ? 1 : 0; spk = sd; (sd ? bR : bL).set(w, lines[i][2] || HG.mood(full)); name.classList.toggle('rt', !!sd); L.classList.toggle('dim', !!sd); R.classList.toggle('dim', !sd); } else { L.classList.add('dim'); R.classList.add('dim'); }
       clearInterval(timer); timer = setInterval(() => { if (k < full.length) text.textContent = full.slice(0, ++k); else { clearInterval(timer); box.classList.add('end'); } }, [60, 40, 24, 13, 5][save.txt - 1]);
     };
     let at = 0; anim = dt => { at += dt; if (at < 0.04) return; at = 0; bL.tick(spk === 0 && k < full.length); bR.tick(spk === 1 && k < full.length); };
@@ -452,7 +454,7 @@
       view.demo = false; view.show = -1; view.pad = portraitUI() ? PADH / VH() : 0; view.camK = [0.84, 1, 1.22][save.cam]; view.dmg = save.pop || !!cfg.train; view.setBattle(bt, arenaKey(cfg.arena));
       const tp = cfg.train ? trainPanel(s, bt) : null;
       fight = { tp, bt, cfg, tags, clock, banner, ret, hurt, mash, stop: 0, buttons: ctl.buttons, keys: ctl.keys, paused: false, endT: 0, bannerT: 0, acc: 0 }; last = null; A.music(cfg.boss ? 'boss' : 'battle');
-    });
+    }, [cfg.loadout, cfg.foe, cfg.mate, cfg.foe2].filter(Boolean).map(q => q.loadout || q));
   }
   function trainPanel(s, bt) {
     const p = el('div', 'tpan'), row = el('div', 'tr1'), v = {}; [['c', '連続'], ['m', '最大'], ['s', '毎秒'], ['d', '距離']].forEach(([k, n]) => { const w = el('span'), b = el('b', '', '0'); w.append(el('small', '', n), b); row.appendChild(w); v[k] = b; });
@@ -526,10 +528,10 @@
     const dt = Math.min(0.05, (now - prev) / 1000 || 0.016); prev = now;
     if (mode === 'battle' && fight) updateFight(dt);
     else if (mode === 'garage' || mode === 'foe' || mode === 'reward') view.preview(gar.lo || save[gar.key], dt, gar.slot);
-    else if ((mode === 'ready' || mode === 'stages') && back) view.stage(back.key, back.A, dt);
+    else if ((mode === 'ready' || mode === 'stages') && back) view.stage(back.key, back.A, dt, back.up);
     else if (mode === 'field' || (mode === 'ready' && fd)) updateField(mode === 'field' ? dt : 0, dt);
     else if ((mode === 'title' || mode === 'menu') && demo) { demo.step(Math.min(dt, 1 / 30)); demo.events.forEach(e => { if (e.t !== 'hit' || Math.random() < 0.6) view.event(e, demo); }); demo.events.length = 0; pops.textContent = ''; view.draw(demo, dt); if (demo.over && (demo.overT += dt) > 2.4) newDemo(); }
-    else if (mode === 'talk' || mode === 'result') { if (anim) anim(dt); if (mode === 'talk' && back) view.stage(back.key, back.A, dt); else if (mode === 'result' && !last) view.preview(save.lo, dt, 'body'); else if (last) { last.step(1 / 60); last.events.length = 0; view.draw(last, dt); } }
+    else if (mode === 'talk' || mode === 'result') { if (anim) anim(dt); if (mode === 'talk' && back) view.stage(back.key, back.A, dt, back.up); else if (mode === 'result' && !last) view.preview(save.lo, dt, 'body'); else if (last) { last.step(1 / 60); last.events.length = 0; view.draw(last, dt); } }
     g.requestAnimationFrame(loop);
   }
   g.addEventListener('resize', fit);

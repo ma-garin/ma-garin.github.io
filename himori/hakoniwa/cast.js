@@ -1,16 +1,28 @@
-/* ハコニワギア : 登場人物の絵(立体で作って描き出したもの)。名前: [[口/まばたき, 左%, 上%, 幅%, 高さ%], …] */
+/* ハコニワギア : 登場人物の絵(立体で形を作り、線と影で描いたもの)。名前: [表情の位置 左%, 上%, 幅%, 高さ%, 表情の種類] */
 (function (g) {
   'use strict';
-  const HG = g.HG, T = HG.FIG = {"sora":[["_t",25.0,25.6,42.0,32.0],["_b",25.0,25.6,42.0,32.0]],"genji":[],"daichi":[["_t",26.0,25.6,41.0,32.0],["_b",26.0,25.6,41.0,32.0]],"shizuku":[["_t",24.0,25.6,23.5,32.0],["_b",24.0,25.6,35.5,32.0]],"minato":[["_t",26.0,25.6,41.0,32.0],["_b",26.0,25.6,41.0,32.0]],"kuro":[],"banshou":[["_t",24.0,25.6,43.0,32.0],["_b",24.0,25.6,43.0,32.0]],"tenma":[["_t",24.0,25.6,40.0,32.0],["_b",24.0,25.6,40.0,32.0]],"kaguya":[["_t",24.0,28.0,34.5,26.0],["_b",24.0,28.0,35.0,26.0]],"shiki":[["_t",25.5,28.0,36.0,26.8],["_b",25.5,28.0,36.0,26.8]],"argus":[],"nana":[["_t",24.5,27.6,38.0,27.2],["_b",24.5,27.6,38.0,27.2]],"riku":[["_t",29.5,28.0,33.0,26.4],["_b",29.5,28.0,33.0,26.4]],"gou":[["_t",24.0,28.0,38.5,26.8],["_b",24.0,28.0,38.5,26.8]],"yuki":[["_t",24.0,28.4,35.0,26.4],["_b",24.0,28.4,35.5,26.4]],"rin":[["_t",25.5,28.0,37.0,26.8],["_b",25.5,28.0,37.0,26.8]],"kai":[["_t",24.5,27.6,38.0,27.2],["_b",24.5,27.6,38.0,27.2]],"mei":[["_t",25.5,28.0,32.0,26.8],["_b",25.5,28.0,34.0,26.8]],"hakase":[["_t",24.5,27.6,38.0,27.2],["_b",24.5,27.6,38.0,27.2]],"boy":[["_t",27.0,28.0,35.5,26.8],["_b",27.0,28.0,35.5,26.8]],"girl":[["_t",24.5,28.0,33.0,26.0],["_b",24.5,28.0,35.0,26.0]],"girl2":[["_t",24.0,34.8,38.5,20.0],["_b",24.0,33.6,38.5,21.2]],"kid":[["_t",27.5,29.2,35.0,25.6],["_b",27.5,29.2,35.0,25.6]],"clerk":[["_t",26.0,28.4,36.5,26.4],["_b",26.0,28.4,36.5,26.4]],"mom":[["_t",25.5,27.6,37.0,27.2],["_b",25.5,27.6,37.0,27.2]],"man":[["_t",29.0,27.6,33.5,27.2],["_b",29.0,27.6,33.5,27.2]],"guard":[["_t",24.5,28.4,38.0,26.4],["_b",24.5,28.4,38.0,26.4]],"old":[["_t",29.0,28.0,33.5,26.8],["_b",29.0,28.0,33.5,26.8]],"cat":[]};
-  const V = '?v=441320754314', src = n => 'cast/' + n + '.webp' + V, got = {};
+  const HG = g.HG, T = HG.FIG = {"sora":[29.0,21.6,34.0,26.4,"bcdekt"],"genji":[38.0,24.8,33.0,13.6,"c"],"daichi":[37.0,21.6,35.0,26.4,"bcdekt"],"shizuku":[36.0,22.4,35.0,25.6,"bcdekt"],"minato":[37.0,22.4,34.0,25.6,"bcdekt"],"kuro":[0,0,0,0,""],"banshou":[38.0,26.4,32.0,23.2,"bcdekt"],"tenma":[38.0,27.2,32.0,24.8,"bcdekt"],"kaguya":[37.0,25.6,33.0,24.8,"bcdekt"],"shiki":[37.0,22.4,34.0,25.6,"bcdekt"],"argus":[0,0,0,0,""],"nana":[36.0,22.4,35.0,25.6,"bcdekt"],"riku":[37.0,22.4,34.0,25.6,"bcdekt"],"gou":[39.0,27.2,31.0,24.0,"bcdekt"],"yuki":[36.0,23.2,35.0,24.8,"bcdekt"],"rin":[38.0,28.8,32.0,24.8,"bcdekt"],"kai":[37.0,29.6,33.0,24.8,"bcdekt"],"mei":[36.0,25.6,35.0,25.6,"bcdekt"],"hakase":[47.0,40.0,17.0,13.6,"bcdet"],"boy":[35.0,21.6,37.0,26.4,"bcdekt"],"girl":[35.0,22.4,36.0,25.6,"bcdekt"],"girl2":[35.0,22.4,36.0,25.6,"bcdekt"],"kid":[33.0,30.4,39.0,27.2,"bcdekt"],"clerk":[36.0,23.2,35.0,24.8,"bcdekt"],"mom":[36.0,23.2,35.0,24.8,"bcdekt"],"man":[38.0,25.6,32.0,24.8,"bcdekt"],"guard":[37.0,25.6,33.0,24.8,"bcdekt"],"old":[38.0,24.8,33.0,23.2,"bcdet"],"cat":[0,0,0,0,""]};
+  const V = '?v=9401d19bb9', src = n => 'cast/' + n + '.webp' + V, got = {};
   /* 先に読み込んでおく */
-  HG.castLoad = who => { if (!T[who]) return Promise.resolve(); return got[who] || (got[who] = Promise.all([who].concat(T[who].map(q => who + q[0])).map(n => { const i = new Image(); i.src = src(n); return i.decode().catch(() => {}); }))); };
+  const pre = n => got[n] || (got[n] = new Promise(r => { const i = new Image(); i.onload = i.onerror = () => r(); i.src = src(n); }));
+  HG.castLoad = who => T[who] ? Promise.all([who].concat((T[who][4] || '').split('').map(q => who + '_' + q)).map(pre)) : Promise.resolve();
   HG.castIcon = (who, cls) => { const i = document.createElement('img'); i.className = cls || 'chip'; i.alt = ''; i.src = src((T[who] ? who : 'kuro') + '_i'); return i; };
-  /* 立ち絵。set(名前), tick(話しているか), dim(奥に下げる) */
+  /* せりふから表情を選ぶ: b強く言う c驚く d笑う e困る・沈む */
+  HG.mood = t => {
+    if (/！？|？！|えっ|えぇ|まさか|なんだって|なに！|なんだ、|うわ|ひゃ/.test(t)) return 'c';
+    if (/ちっ|くっ|ぐっ|すまな|すまん|ごめん|負けた|の負け|まいった|しまった|弱い|怖|こわ|わからな|分からな|奪|盗|泣|さびし|心配|無理|だめ|ダメ|悔し|くやし|やられ|取られ|壊され/.test(t) && !/！$/.test(t)) return 'e';
+    if (/はは|ふふ|へへ|えへ|にゃ|ようこそ|ありがと|おめでと|やった|うれし|嬉し|楽し|たのし|さすが|いいね|いい勝負|よかった|よし、|よく来た|よくやった|上手|すごい|最高|みごと|見事|おもしろ|面白|好き|お気に入り|まかせ|任せ/.test(t)) return 'd';
+    if (/^……/.test(t)) return 'e';
+    if (/！/.test(t)) return 'b';
+    return '';
+  };
+  /* 立ち絵。set(名前, 表情), tick(話しているか), dim(奥に下げる) */
   HG.bust = function (side) {
-    const b = document.createElement('div'), m = document.createElement('img'); b.className = 'fbu ' + (side ? 'r' : 'l'); m.alt = ''; b.appendChild(m); let who = null, n = (Math.random() * 60) | 0, P = {}, tok = 0;
+    const b = document.createElement('div'), m = document.createElement('img'); b.className = 'fbu ' + (side ? 'r' : 'l'); m.alt = ''; b.appendChild(m); let who = null, n = (Math.random() * 60) | 0, P = {}, tok = 0, ex = '';
+    const show = k => { for (const s in P) P[s].style.visibility = s === k ? 'visible' : 'hidden'; };
+    const mood = (k, t) => { const e = P[k] ? k : ''; if (e && t) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); } ex = e; show(ex); };
     return { b, has: () => who, dim(v) { b.classList.toggle('dim', v); },
-      set(w) { if (w === who) return; who = w; const k = ++tok; b.classList.remove('in'); HG.castLoad(w).then(() => { if (k !== tok) return; m.src = src(w); Object.keys(P).forEach(q => P[q].remove()); P = {}; T[w].forEach(([s, x, y, ww, h]) => { const i = document.createElement('img'); i.alt = ''; i.src = src(w + s); i.style.cssText = 'left:' + x + '%;top:' + y + '%;width:' + ww + '%;height:' + h + '%;visibility:hidden'; i.className = 'fp'; b.appendChild(i); P[s] = i; }); void b.offsetWidth; b.classList.add('in'); }); },
-      tick(talk) { n++; const k = talk && ((n >> 2) & 1) ? '_t' : !talk && n % 78 < 4 ? '_b' : ''; for (const s in P) P[s].style.visibility = s === k ? 'visible' : 'hidden'; } };
+      set(w, k) { k = k || ''; if (w === who) return mood(k, k !== ex); who = w; ex = ''; const c = ++tok; b.classList.remove('in', 'hit'); HG.castLoad(w).then(() => { if (c !== tok) return; m.src = src(w); Object.keys(P).forEach(q => P[q].remove()); P = {}; const [x, y, ww, h, E] = T[w]; (E || '').split('').forEach(s => { const i = document.createElement('img'); i.alt = ''; i.src = src(w + '_' + s); i.style.cssText = 'left:' + x + '%;top:' + y + '%;width:' + ww + '%;height:' + h + '%;visibility:hidden'; i.className = 'fp'; b.appendChild(i); P[s] = i; }); mood(k); void b.offsetWidth; b.classList.add('in'); }); this.nx = k; },
+      tick(talk) { n++; if (ex) return; show(talk && ((n >> 2) & 1) ? 't' : !talk && n % 78 < 4 ? 'k' : ''); } };
   };
 })(window);
