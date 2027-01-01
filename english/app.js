@@ -14,7 +14,9 @@ function en(t,cx=t){t=String(t??'');const ps=t.split(/(\s+)/),one=KEYS(t).length
   return rs.every(x=>x[0])?span(p,rs.map(x=>x[0]).join(' '),rs.map(x=>x[1]).join(' '),one):esc(p)}).join('')}
 const mix=t=>String(t??'').split(/([A-Za-z][A-Za-z'’]*)/).map((p,i)=>{const r=i%2&&(p.length>1||p=='I')?look(p):[];return r[0]?span(p,r[0]):esc(p)}).join('');
 const word=x=>x.raw?.kana?span(x.w,x.raw.kana):en(x.w);
-const YK={on:'いつも表示',ans:'答えの後だけ',off:'表示しない'},YI={all:'単語と文',one:'単語だけ',off:'表示しない'};
+const YK={on:'いつも表示',ans:'答えの後だけ',off:'表示しない'},YX={w:'単語だけ',all:'例文も使う'},YI={all:'単語と文',one:'単語だけ',off:'表示しない'};
+/* 単語の練習に例文を使うか。初めは単語だけ */
+const WX=()=>S.wx=='all',exBtn=(x,h)=>x.t=='w'&&!WX()?`<details class="exd"><summary>例文を見る</summary>${h}</details>`:h;
 const yomi=()=>{document.body.dataset.yk=S.yk||'on';document.body.dataset.yi=S.yi||'all'};
 let tab='home',kind='all',mode='en',cur=null,shown=false,again=[],last=null,ready=false,db=null,tts=null,sample=null,input=Date.now();
 const pad=n=>String(n).padStart(2,'0');
@@ -41,7 +43,7 @@ const hearOnly=x=>x.u=='聞くだけ';
 const pool=()=>items().filter(x=>(kind=='all'||(kind=='m'?x.mine:x.t==kind))&&!(mode=='ja'&&hearOnly(x)));
 const isNew=x=>box(x)<0,isDue=(x,t)=>{const p=P[x.id];return p&&p[0]>=0&&p[0]<KNOWN&&p[1]<=t};
 function fresh(po){const t=day();let used=0;for(const k in P)if(P[k][2]==t&&!/^(g:|k-)/.test(k))used++;const n=po.filter(isNew),todo=x=>box(x)==TODO?0:1;
- const own=n.filter(x=>x.mine),w=n.filter(x=>x.t=='w').sort((a,b)=>todo(a)-todo(b)),c=n.filter(x=>x.t=='c'&&!x.mine),m=[];let i=0,j=0;
+ const own=n.filter(x=>x.mine),w=n.filter(x=>x.t=='w').sort((a,b)=>todo(a)-todo(b)),c=n.filter(x=>x.t=='c'&&!x.mine&&(WX()||kind=='c')),m=[];let i=0,j=0;
  while(m.length<S.max&&(i<w.length||j<c.length)){if((m.length%4==3&&j<c.length)||i>=w.length)m.push(c[j++]);else m.push(w[i++])}
  return[...own,...m].slice(0,Math.max(0,S.max-used))}
 function queue(){const t=day(),po=pool(),ids=new Set(po.map(x=>x.id));return[...po.filter(x=>isDue(x,t)&&!again.includes(x.id)).sort((a,b)=>P[a.id][1]<P[b.id][1]?-1:P[a.id][1]>P[b.id][1]?1:0),...fresh(po),...again.filter(i=>ids.has(i)).map(i=>BY.get(i))]}
@@ -65,12 +67,12 @@ async function say(x,part,rate=1){if(x.t=='k')return sayT(x.e,rate);stopRun();hu
 function next(){cur=queue()[0]||null;shown=false;draw();if(cur&&au(cur))src(cur.f).catch(()=>{});if(cur&&mode=='ear'&&tab=='study')say(cur,'w')}
 const tag=x=>x.u?`<span class="tag ${x.u=='きつい'||x.u=='聞くだけ'?'x':''}">${esc(x.u=='聞くだけ'?'聞いてわかればよい':x.u)}</span>`:'';
 function draw(){const q=queue();$('left').textContent=cur?(isNew(cur)?'初めて':'復習')+'・残り'+q.length:'';$('undo').disabled=!last;
- $('ans').hidden=$('grade').hidden=!shown||!cur;$('show').hidden=shown||!cur;$('snd').hidden=!cur||(mode=='ja'&&!shown);$('playex').hidden=!shown||!cur?.e;$('mic').hidden=!(cur&&mode=='ja'&&!shown&&SR&&!srOff);$('said').hidden=true;
+ $('ans').hidden=$('grade').hidden=!shown||!cur;$('show').hidden=shown||!cur;$('snd').hidden=!cur||(mode=='ja'&&!shown);$('playex').hidden=!shown||!cur?.e||(cur.t=='w'&&!WX());$('mic').hidden=!(cur&&mode=='ja'&&!shown&&SR&&!srOff);$('said').hidden=true;
  const fr=$('front');if(!cur){fr.className='ja';fr.lang='ja';fr.textContent=kind=='m'&&!mine.length?'「登録」から表現を追加できます':kind=='k'?'コースで学んだチャンクが、ここに復習として出ます':'今日の分は終わりました';return}
  const jp=!shown&&mode!='en';fr.className=jp?'ja':shown?'':'pre';fr.lang=jp?'ja':'en';if(jp)fr.textContent=mode=='ja'?cur.j:'音声を聞いて意味を考える';else fr.innerHTML=word(cur);$('show').textContent=mode=='ja'?'声に出したら答えを見る':'答えを見る';
  const b=box(cur);$('nx').textContent=(b<0?GAP[5]:GAP[Math.min(7,b+1)])+'日後';
- $('ans').innerHTML=`<div class="ja">${esc(cur.j)}</div>${cur.e?`<div><b lang="en">${en(cur.e)}</b><br>${esc(cur.x)}</div>`:''}${cur.u||cur.n||cur.src?`<div class="sub">${tag(cur)} ${esc(cur.n)}${cur.src?'（'+esc(cur.src)+'）':''}</div>`:''}`}
-$('show').onclick=()=>{shown=true;draw();if(mode=='ja')say(cur,'w')};$('play').onclick=()=>cur&&say(cur,'w');$('slow').onclick=()=>cur&&say(cur,shown&&cur.e?'e':'w',.75);$('playex').onclick=()=>cur&&say(cur,'e');
+ $('ans').innerHTML=`<div class="ja">${esc(cur.j)}</div>${cur.e?exBtn(cur,`<div><b lang="en">${en(cur.e)}</b><br>${esc(cur.x)}${cur.t=='w'&&!WX()?`<br><button data-sayex="${esc(cur.id)}">例文の音声</button>`:''}</div>`):''}${cur.u||cur.n||cur.src?`<div class="sub">${tag(cur)} ${esc(cur.n)}${cur.src?'（'+esc(cur.src)+'）':''}</div>`:''}`}
+$('show').onclick=()=>{shown=true;draw();if(mode=='ja')say(cur,'w')};$('play').onclick=()=>cur&&say(cur,'w');$('slow').onclick=()=>cur&&say(cur,shown&&cur.e&&(cur.t!='w'||WX())?'e':'w',.75);$('playex').onclick=()=>cur&&say(cur,'e');
 $('grade').onclick=e=>{const b=e.target.closest('button');if(!b||!cur)return;const g=+b.dataset.g,o=P[cur.id],id=cur.id,nw=isNew(cur);last={b:[[id,o]],again:[...again]};again=again.filter(i=>i!=id);
  const n=g==0?0:g==1?1:nw?5:Math.min(7,o[0]+1);if(g==0)again.push(id);put(id,[n,day(GAP[n]),nw?day():o[2],Date.now()]);addDay(nw?'new':'rev',1);last.k=nw?'new':'rev';next()};
 function revert(l){for(const[id,o]of l.b)put(id,o?[o[0],o[1],o[2],Date.now()]:[NONE,'','',Date.now()])}
@@ -103,12 +105,12 @@ function lists(){const t=day(),L=[['today','今日の復習と新しい単語',(
  for(let s=1;s<=60;s++)L.push(['s'+s,'単語 '+((s-1)*50+1)+'〜'+s*50,()=>WORDS.filter(x=>x.s==s)]);return L}
 let lid='today',ll=[],li=0;
 function listenOpen(){const L=lists();if(!L.some(l=>l[0]==lid))lid='today';$('list').innerHTML=L.map(l=>`<option value="${l[0]}">${esc(l[1])}</option>`).join('');$('list').value=lid;if(!run){ll=L.find(l=>l[0]==lid)[2]();li=Math.min(li,Math.max(0,ll.length-1))}now();chip('rate',{'0.75':'0.75倍','1.00':'1倍','1.25':'1.25倍'},S.rate.toFixed(2),v=>{S.rate=+v;mark('settings/main',{rate:S.rate});A.playbackRate=S.rate;listenOpen()})}
-function now(){const x=ll[li];$('nw').innerHTML=x?word(x):'';$('nj').textContent=x?x.j:'この範囲には、まだ項目がありません';$('ne').innerHTML=en(x?.e||'');$('ni').textContent=x?(li+1)+' / '+ll.length:'';$('pp').textContent=run?'止める':'再生';$('pp').disabled=!x;
+function now(){const x=ll[li];$('nw').innerHTML=x?word(x):'';$('nj').textContent=x?x.j:'この範囲には、まだ項目がありません';$('ne').innerHTML=x?.t=='w'&&!WX()?'':en(x?.e||'');$('lmsg0').textContent=(WX()?'英語、意味、例文':'英語、意味')+'の順に流れます。外を歩くときは、周囲の音が聞こえる音量にしてください。';$('ni').textContent=x?(li+1)+' / '+ll.length:'';$('pp').textContent=run?'止める':'再生';$('pp').disabled=!x;
  if('mediaSession'in navigator&&x&&run){try{navigator.mediaSession.metadata=new MediaMetadata({title:x.w,artist:x.j,album:'英語の土台づくり'})}catch(e){}}}
 function stopRun(){if(run){run=null;now();try{navigator.mediaSession.playbackState='paused'}catch(e){}}}
 async function start(){hush();const me=run={};$('lmsg').textContent='';now();try{navigator.mediaSession.playbackState='playing'}catch(e){}let bad=0;
  while(run==me&&ll.length){const x=ll[li],a=au(x);now();if(a&&ll[li+1]&&ll[li+1].f!=x.f)src(ll[li+1].f).catch(()=>{});
-  try{const ok=a?await clip(x.f,a[0],a[4],S.rate):(await voice([{t:x.w,l:'en'},{t:x.j,l:'ja'},...(x.e?[{t:x.e,l:'en'}]:[])],S.rate),true);if(run!=me)return;if(!ok)break;bad=0}
+  try{const ok=a?(x.t=='w'&&!WX()?await clip(x.f,a[0],a[2]-.4,S.rate)&&run==me&&await clip(x.f,a[3]+.05,a[4],S.rate):await clip(x.f,a[0],a[4],S.rate)):(await voice([{t:x.w,l:'en'},{t:x.j,l:'ja'},...(x.e?[{t:x.e,l:'en'}]:[])],S.rate),true);if(run!=me)return;if(!ok)break;bad=0}
   catch(e){if(run!=me)return;if(++bad>2){$('lmsg').textContent='音声を再生できませんでした。通信を確認して、もう一度押してください。';break}}
   if(li+1<ll.length)li++;else if($('loop').checked)li=0;else break}
  if(run==me){run=null;A.pause();now()}}
@@ -128,11 +130,11 @@ function home(){const t=day(),m=mins(D[t]),sum=tot(D[t]),C=2*Math.PI*56,r=Math.m
  $('prog').innerHTML=`<i style="width:${kn/30}%"></i><i style="width:${le/30}%"></i>`;const rest=un+td,dd=new Date();dd.setDate(dd.getDate()+Math.ceil(rest/Math.max(1,S.max*.75)));
  $('progt').textContent=`定着 ${kn}語、学習中 ${le}語、これから ${rest}語。`+(S.est!=null?`診断では約${S.est}語を知っている見込みです（${S.estd.slice(5).replace('-','/')}）。`:'')+(rest?`今の設定なら、最後の単語に出会うのは${dd.getFullYear()}年${dd.getMonth()+1}月ごろです。`:'');
  const wk=[...Array(7)].map((_,i)=>day(i-6)),mx=Math.max(S.goal,...wk.map(d=>tot(D[d])));$('week').innerHTML=wk.map(d=>{const v=tot(D[d]),dt=new Date(d+'T00:00');return`<div><span>${v||''}</span><i style="height:${v/mx*82}%"></i><span>${d==t?'今日':'日月火水木金土'[dt.getDay()]}</span></div>`}).join('');
- yomi();for(const[i,o]of[['yk',YK],['yi',YI]]){$('set-'+i).innerHTML=Object.entries(o).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');$('set-'+i).value=document.body.dataset[i]}$('set-goal').value=S.goal;$('set-new').value=S.max}
+ yomi();document.body.dataset.wx=WX()?'all':'w';for(const[i,o]of[['wx',YX],['yk',YK],['yi',YI]]){$('set-'+i).innerHTML=Object.entries(o).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');$('set-'+i).value=document.body.dataset[i]}$('set-goal').value=S.goal;$('set-new').value=S.max}
 $('go').onclick=e=>{const k=e.target.closest('button')?.dataset.go;if(!k)return;if(k=='test')sortStart(true);else if(k=='sort')sortStart(false);else if(k=='en'||k=='ear'){mode=k;kind='all';go('study')}else go(k)};
 $('addt').innerHTML=[['drama',5],['drama',20],['listen',15],['other',10]].map(([k,n])=>`<button data-k="${k}" data-n="${n}">${SC[k]} +${n}分</button>`).join('')+'<button data-un="1" disabled>取り消す</button>';let lt=null;
 $('addt').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.un){if(lt)addDay(lt[0],-lt[1]);lt=null}else{const k=b.dataset.k,n=b.dataset.n*(k=='listen'?60:1);addDay(k,n);lt=[k,n]}$('addt').lastChild.disabled=!lt;home()};
-for(const i of['yk','yi'])$('set-'+i).onchange=e=>{S[i]=e.target.value;mark('settings/main',{[i]:S[i]});yomi()};$('set-goal').onchange=e=>{S.goal=+e.target.value;mark('settings/main',{goal:S.goal});home()};$('set-new').onchange=e=>{S.max=+e.target.value;mark('settings/main',{max:S.max});home()};
+for(const i of['wx','yk','yi'])$('set-'+i).onchange=e=>{S[i]=e.target.value;mark('settings/main',{[i]:S[i]});home()};$('set-goal').onchange=e=>{S.goal=+e.target.value;mark('settings/main',{goal:S.goal});home()};$('set-new').onchange=e=>{S.max=+e.target.value;mark('settings/main',{max:S.max});home()};
 
 /* 一覧 */
 let flt='all',lim=60;
@@ -148,7 +150,7 @@ let edit=null;const F=['en','kana','ja','note','u','ex','exja','src'];
 const own=x=>({id:x.id,t:'c',mine:true,w:x.en,j:x.ja,n:x.note,u:x.u,e:x.ex,x:x.exja,src:x.src,created:x.created,raw:x});
 function ownDraw(){$('mine').innerHTML=mine.map(x=>`<div class="item"><b lang="en">${word(x)}</b><span>${esc(x.j)}</span>${x.src?`<small>${esc(x.src)}</small>`:''}<div class="row"><button data-say="${esc(x.id)}">音声</button><button data-ed="${esc(x.id)}">直す</button><button data-del="${esc(x.id)}">削除</button></div></div>`).join('')||'<p class="sub">まだありません。登録した表現は、次の学習で最初に出ます。</p>'}
 async function phr(id,v){if(!db){mark('settings/main',{});return}try{v?await db.doc('phrases/'+id).set(v):await db.doc('phrases/'+id).delete()}catch(e){$('msg').textContent='保存できませんでした。通信を確認して、もう一度お試しください。'}}
-document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.say)say(BY.get(d.say),'w');if(d.back){put(d.back,[TODO,'','',Date.now()]);list()}
+document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.say)say(BY.get(d.say),'w');if(d.sayex)say(BY.get(d.sayex),'e');if(d.back){put(d.back,[TODO,'','',Date.now()]);list()}
  if(d.ed){const x=BY.get(d.ed);edit=x.id;for(const k of F)$(k).value=x.raw[k]||'';$('msg').textContent='内容を直して「復習に加える」を押すと上書きします。';$('en').focus()}
  if(d.del){if(b.textContent=='削除'){b.textContent='本当に削除する';return}mine=mine.filter(m=>m.id!=d.del);again=again.filter(i=>i!=d.del);if(edit==d.del)edit=null;last=null;if(P[d.del])put(d.del,[NONE,'','',Date.now()]);phr(d.del);reindex();ownDraw()}});
 $('f').onsubmit=e=>{e.preventDefault();const v={};for(const k of F)v[k]=$(k).value.trim();if(!v.en||!v.ja){$('msg').textContent='「聞いた表現」と「意味」を入れてください。';return}if(!ready){$('msg').textContent='記録の読み込み中です。数秒後にもう一度押してください。';return}
@@ -180,7 +182,7 @@ const ord=(en,ja,key)=>{const a=en.replace(/[.?!]$/,'').split(' ');return a.leng
 function lesStart(id){let s=[],x=[];if(id[0]=='g'){const g=GR.find(g=>g.id==id);s=[{t:'g',g},...g.c.map(c=>({t:'c',lab:'空所に入るものを選んでください',q:c[0].replace('___','＿＿＿'),ja:c[1],o:shuf([c[2],c[3],c[4]]),a:c[2],why:c[5],en:c[0].replace('___',c[2]),key:c[0]})),
    ...shuf(g.e.map(e=>ord(e[0],e[1],e[0])).filter(Boolean)).slice(0,2),{t:'c',ear:1,lab:'音声を聞いて意味を選んでください',en:g.e[2][0],o:shuf(g.e.map(e=>e[1])),a:g.e[2][1],key:'ear'}]}
  else if(id=='w'){x=nextW();s=[...x.map(w=>({t:'t',x:w})),...shuf(x).map(w=>({t:'c',lab:'意味を選んでください',q:w.w,o:shuf([w.j,...others(w,y=>y.j)]),a:w.j,x:w,key:w.id})),...shuf(x).map(w=>({t:'c',ear:1,lab:'音声を聞いて意味を選んでください',o:shuf([w.j,...others(w,y=>y.j)]),a:w.j,x:w,key:w.id})),
-   ...shuf(x).map(w=>{const m=w.o>=150&&w.e.match(new RegExp('\\b'+w.w.replace(/[^A-Za-z]/g,'.')+'(s|es|d|ed|ing)?\\b','i'));return m?{t:'c',lab:'空所に入る単語を選んでください',q:w.e.replace(m[0],'＿＿＿'),ja:w.x,o:shuf([m[0],...others(w,y=>y.w)]),a:m[0],en:w.e,x:w,ex:1,key:w.id}:{...ord(w.e,w.x,w.id),x:w,ex:1}}).filter(q=>q.t)]}
+   ...(!WX()?shuf(x).map(w=>({t:'c',lab:'意味に合う英単語を選んでください',q:w.j,jq:1,o:shuf([w.w,...others(w,y=>y.w)]),a:w.w,x:w,key:w.id})):shuf(x).map(w=>{const m=w.o>=150&&w.e.match(new RegExp('\\b'+w.w.replace(/[^A-Za-z]/g,'.')+'(s|es|d|ed|ing)?\\b','i'));return m?{t:'c',lab:'空所に入る単語を選んでください',q:w.e.replace(m[0],'＿＿＿'),ja:w.x,o:shuf([m[0],...others(w,y=>y.w)]),a:m[0],en:w.e,x:w,ex:1,key:w.id}:{...ord(w.e,w.x,w.id),x:w,ex:1}}).filter(q=>q.t))]}
  else{x=kl(+id.slice(1));s=[...x.map(k=>({t:'t',x:k})),...shuf(x).map(k=>{const e=k.ex[1];return{t:'c',lab:'空所に入るチャンクを選んでください',q:e[0].replace(k.s,'＿＿＿'),ja:e[1],o:shuf([k.s,...others(k,y=>y.s,2)]),a:k.s,en:e[0],key:k.id}}),...shuf(x).map(k=>ord(k.ex[2][0],k.ex[2][1],k.id)).filter(Boolean),...shuf(x).slice(0,3).map(k=>({t:'c',ear:1,lab:'音声を聞いて意味を選んでください',en:k.e,o:shuf([k.x,...others(k,y=>y.x,2)]),a:k.x,key:k.id}))]}
  L={id,x,s,i:0,n:s.filter(q=>q.t=='c'||q.t=='o').length,ok:0,miss:new Set(),pick:[],ans:null};go('lesson')}
 const qsay=q=>q.en?sayT(q.en):q.x&&say(q.x,q.ex?'e':'w');
@@ -188,8 +190,8 @@ const exs=l=>`<div class="exs">${l.map(e=>`<div><b lang="en">${en(e[0])}</b><spa
 function lesDraw(){if(!L){go('course');return}const q=L.s[L.i],b=$('lbody');$('lbar').firstChild.style.width=L.i/L.s.length*100+'%';$('lfb').innerHTML='';$('ln').disabled=false;$('ln').textContent='次へ';$('lx').textContent=q?'やめる':'コースへ';
  if(!q){lesEnd();return}
  if(q.t=='g'){b.innerHTML=`<h1>${esc(q.g.t)}</h1><p class="pt">${mix(q.g.p)}</p><p class="fm">${mix(q.g.f)}</p>${exs(q.g.e)}${sample?`<label>わからない点をClaudeに質問<input id="gq" autocomplete="off" placeholder="例：doとdoesはどう違いますか"></label><button id="ga">質問する</button><p id="gr" role="status" style="white-space:pre-wrap"></p>`:''}`;$('ln').textContent='問題へ進む'}
- else if(q.t=='t'){const x=q.x,k=x.t=='k';b.innerHTML=`<div class="big" lang="en">${word(x)}</div><p class="pt" style="text-align:center;font-size:20px;font-weight:700">${esc(x.j)}</p>${k?`<p>${mix(x.n)}。</p>`+exs(x.ex):`<button data-w="${esc(x.id)}">単語の音声</button>`+exs([[x.e,x.x]])}<p class="sub">音声の後に続けて、声に出すと覚えやすくなります。</p>`;say(x,'w')}
- else if(q.t=='c'){b.innerHTML=`<p class="sub">${q.lab}</p>${q.ear?'<button data-r="1" style="min-height:84px;font-size:19px">もう一度聞く</button>':`<div class="qq pre" lang="en">${en(q.q,q.en)}</div>`}${q.ja?`<p>${esc(q.ja)}</p>`:''}<div class="opt">${q.o.map((o,i)=>`<button data-o="${i}"${/[ぁ-んァ-ヶ一-龠]/.test(o)?'':' lang="en" class="pre"'}>${/[ぁ-んァ-ヶ一-龠]/.test(o)?esc(o):en(o,q.en)}</button>`).join('')}</div>`;$('ln').disabled=true;if(q.ear)qsay(q)}
+ else if(q.t=='t'){const x=q.x,k=x.t=='k';b.innerHTML=`<div class="big" lang="en">${word(x)}</div><p class="pt" style="text-align:center;font-size:20px;font-weight:700">${esc(x.j)}</p>${k?`<p>${mix(x.n)}。</p>`+exs(x.ex):`<button data-w="${esc(x.id)}">単語の音声</button>`+exBtn(x,exs([[x.e,x.x]]))}<p class="sub">音声の後に続けて、声に出すと覚えやすくなります。</p>`;say(x,'w')}
+ else if(q.t=='c'){b.innerHTML=`<p class="sub">${q.lab}</p>${q.ear?'<button data-r="1" style="min-height:84px;font-size:19px">もう一度聞く</button>':`<div class="qq pre" lang="${q.jq?'ja':'en'}">${q.jq?esc(q.q):en(q.q,q.en)}</div>`}${q.ja?`<p>${esc(q.ja)}</p>`:''}<div class="opt">${q.o.map((o,i)=>`<button data-o="${i}"${/[ぁ-んァ-ヶ一-龠]/.test(o)?'':' lang="en" class="pre"'}>${/[ぁ-んァ-ヶ一-龠]/.test(o)?esc(o):en(o,q.en)}</button>`).join('')}</div>`;$('ln').disabled=true;if(q.ear)qsay(q)}
  else{L.pick=[];L.mix??={};q.m??=shuf(q.a.map((_,i)=>i));if(q.m.every((v,i)=>v==i))q.m.reverse();b.innerHTML=`<p class="sub">単語を正しい順に並べてください</p><p class="qq">${esc(q.ja)}</p><div id="slot" class="toks"></div><div id="bank" class="toks"></div>`;$('ln').textContent='答え合わせ';toks()}}
 function toks(){const q=L.s[L.i],f=(i,a)=>`<button lang="en" class="pre" data-${a}="${i}">${en(q.a[i],q.en)}</button>`;$('slot').innerHTML=L.pick.map(i=>f(i,'x')).join('');$('bank').innerHTML=q.m.filter(i=>!L.pick.includes(i)).map(i=>f(i,'p')).join('');$('ln').disabled=L.pick.length<q.a.length}
 function judge(ok,q){const first=!q.again;if(first&&ok)L.ok++;if(!ok){L.miss.add(q.key);L.s.push({...q,again:1,m:null,o:q.o&&shuf(q.o)})}q.done=1;
@@ -213,7 +215,7 @@ $('bk').onclick=async()=>{const t='EIGO1:'+JSON.stringify({P,D,S,mine:mine.map(x
 $('br').onclick=()=>{if(!ready){$('bm').textContent='記録の読み込み中です。数秒後にもう一度押してください。';return}let o;try{o=JSON.parse($('bt').value.trim().replace(/^EIGO1:/,''));if(!o||typeof o.P!='object')throw 0}catch(e){$('bm').textContent='記録として読み取れませんでした。コピーした文字を、最初から最後まで貼ってください。';return}
  let n=0;for(const id in o.P){const v=o.P[id];if(Array.isArray(v)&&typeof v[0]=='number'&&(!P[id]||(v[3]||0)>(P[id][3]||0))){put(id,v);n++}}
  for(const d in o.D||{})if(/^\d{4}-\d\d-\d\d$/.test(d)){const l=D[d]??={},g={};for(const k in o.D[d])if(typeof o.D[d][k]=='number')g[k]=l[k]=Math.max(l[k]||0,o.D[d][k]);mark('days/'+d,g)}
- for(const k of['goal','max','rate','yk','yi','est','estd'])if(o.S?.[k]!=null&&(k.startsWith('est')||S.est==null)){S[k]=o.S[k];mark('settings/main',{[k]:S[k]})}
+ for(const k of['goal','max','rate','wx','yk','yi','est','estd'])if(o.S?.[k]!=null&&(k.startsWith('est')||S.est==null)){S[k]=o.S[k];mark('settings/main',{[k]:S[k]})}
  for(const x of o.mine||[])if(x?.id&&x.en&&!mine.some(m=>m.id==x.id)){const{id,...v}=x;mine.push(own(x));phr(id,v);n++}reindex();$('bt').value='';home();$('bm').textContent=n+'件の記録を読み込みました。'};
 if(WEB){$('web').hidden=!('caches'in self);$('up').hidden=$('dic').hidden=false;if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
 $('dic').onclick=()=>{const q=$('en').value.trim();if(!q){$('msg').textContent='先に聞いた表現を入れてください。';return}window.open('https://ejje.weblio.jp/content/'+encodeURIComponent(q.toLowerCase().replace(/[.?!]+$/,'')),'_blank','noopener');$('msg').textContent='辞書で確かめた意味を、下の欄に入れてください。'};
