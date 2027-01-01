@@ -31,7 +31,7 @@ window.BookUI = ({ S, D, EX, LO, LQ, NODE, svg, I, power, go, back, sheet, close
   function books() {
     const x = S().last, E = EX[x], L = all(x); Snd.bgm('map'); const list = h('div', { class: 'col bk' }), body = h('div', { class: 'scroll' }), key = () => x + st.seg;
     const T = {}; L.forEach(l => B[l].terms.forEach(([a, b]) => { (T[a] ||= { b, l: [] }).l.push(l); })); const W = window.WEB.filter(w => w.lo.some(l => l.toUpperCase().startsWith(x.toUpperCase())));
-    const own = w => w.lo.filter(l => LO[l] && xOf(l) === x); const row = l => h('button', { class: isRead(l) ? 'rd' : '', onclick: () => { Snd.se('pick'); go(() => page(l)); } }, h('i', {}, num(l)), h('span', {}, h('b', {}, LO[l]), h('small', {}, B[l].ask)), h('em', {}, isRead(l) ? '読了' : ''));
+    const own = w => w.lo.filter(l => LO[l] && xOf(l) === x); const row = l => h('button', { class: isRead(l) ? 'rd' : '', onclick: () => { Snd.se('pick'); go(() => page(l)); } }, window.VIS[l]?.manga?.[0]?.who ? window.Pic.thumb(window.VIS[l].manga[0]) : h('canvas', { class: 'th' }), h('span', {}, h('i', {}, num(l)), h('b', {}, LO[l]), h('small', {}, B[l].ask)), h('em', {}, isRead(l) ? '読了' : ''));
     const draw = () => {
       const q = st.q.trim(); let o;
       if (st.seg === 'lo') { const F = L.filter(l => !q || hit(cache[l] ||= flat(l), q)); o = q ? [h('p', { class: 'cnt' }, `${F.length}ページ見つかりました`), ...F.map(row)] : E.ch.flatMap((nm, i) => { const C = L.filter(l => +num(l)[0] === i + 1); return C.length ? [h('h3', {}, `${i + 1}章　${nm}`, h('span', {}, `読了 ${C.filter(isRead).length} / ${C.length}`)), ...C.map(row)] : []; }); }
