@@ -4,7 +4,7 @@
   const HG = g.HG, A = HG.Audio;
   const $ = s => document.querySelector(s);
   const app = $('#app'), ui = $('#ui'), pops = $('#popups'), load = $('#load');
-  const STORE = 'hakoniwa-gear-v1', PADH = 264, BUILD = '2.7';
+  const STORE = 'hakoniwa-gear-v1', PADH = 264, BUILD = '3.0';
 
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   const ICON = {
@@ -13,7 +13,7 @@
   };
   function icon(n) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ic'); p.setAttribute('d', ICON[n]); p.setAttribute('fill-rule', 'evenodd'); s.appendChild(p); return s; }
   function btn(label, fn, cls, ic) { const b = el('button', cls || 'btn'); b.type = 'button'; if (ic) b.appendChild(icon(ic)); if (label) b.appendChild(el('span', '', label)); b.addEventListener('click', () => { A.init(); A.sfx('ui'); fn(); }); return b; }
-  function chip(who, size, cls) { const c = el('canvas', cls || 'chip'); c.width = c.height = size; HG.portrait(c, who, true, 1); return c; }
+  const chip = (who, size, cls) => HG.castIcon(who, cls);
 
   /* ---------- セーブ ---------- */
   function validLoadout(lo, unlocked) { const out = {}; HG.SLOTS.forEach(s => { const id = lo && lo[s]; out[s] = HG.PARTS[s].some(p => p.id === id) && (!unlocked || unlocked[s].includes(id)) ? id : HG.START_LOADOUT[s]; }); return out; }
@@ -81,7 +81,7 @@
   /* ---------- タイトル ---------- */
   function title() {
     fight = null; last = null; back = null;
-    const s = screen('title', 'title'), head = el('div', 'logo'); head.appendChild($('#logo').content.cloneNode(true)); head.appendChild(el('p', '', '5つの部位を組み替える 箱庭バトルRPG'));
+    const s = screen('title', 'title'), head = el('div', 'logo'); const lg = el('div', 'lg'); lg.append(el('b', '', 'ハコニワ'), el('i', '', 'ギア')); head.appendChild(lg); const ky = el('img', 'key'); ky.alt = ''; ky.src = 'cast/sora.webp?v=b266af5f14a1'; s.appendChild(ky); head.appendChild(el('p', '', '5つの部位を組み替える 箱庭バトルRPG'));
     const m = el('div', 'tstart'), st = el('button', 'push', isKb() ? 'PUSH ENTER' : 'TAP TO START'), sm = el('div', 'tsm'), stop = b => { b.addEventListener('click', e => e.stopPropagation()); return b; }; st.type = 'button';
     const snd = stop(btn(save.mute ? '音 OFF' : '音 ON', () => { save.mute = !save.mute; A.setMute(save.mute); persist(); snd.lastChild.textContent = save.mute ? '音 OFF' : '音 ON'; }, 'btn small', 'sound'));
     const q = document.querySelector('meta[name=build]'), ok = q && q.content === BUILD, lb = stop(landBtn()); lb.classList.add('small'); sm.append(snd, lb); m.append(st, sm, el('p', 'ver', ok ? 'Ver.' + BUILD : '古いファイルが残っています。ページを再読み込みしてください'));
@@ -140,13 +140,14 @@
   }
 
   /* ---------- ステージ選択 ---------- */
+  const photo = (e, k) => e.style.setProperty('--ph', 'url(cast/st_' + k + '.webp?v=b266af5f14a1)');
   function stages(o) {
     let cur = HG.ARENAS[o.cur] ? o.cur : 'dojo'; const keys = Object.keys(HG.ARENAS);
     const draw = () => {
       const A0 = HG.ARENAS[cur]; back = { key: cur, A: A0 }; view.demo = false; view.show = -1; view.stage(cur, A0, 0);
       const s = screen('stages', 'stgs'), w = win('ステージを選ぶ'), g3 = el('div', 'sgrid'), nm = el('div', 'sgn'), pick = () => o.pick(cur); nm.append(el('small', '', o.title), el('b', '', A0.name), el('span', '', A0.note || '仕掛けのない基本のステージ'));
       const set = k => { if (k === cur) return pick(); cur = k; busy(draw); };
-      keys.forEach(k => { const b = btn(HG.ARENAS[k].name, () => set(k), 'btn tile ar-' + k + (k === cur ? ' on' : '')); g3.appendChild(b); }); g3.appendChild(btn('おまかせ', () => { cur = keys[(Math.random() * keys.length) | 0]; pick(); }, 'btn tile'));
+      keys.forEach(k => { const b = btn(HG.ARENAS[k].name, () => set(k), 'btn tile ph ar-' + k + (k === cur ? ' on' : '')); photo(b, k); g3.appendChild(b); }); g3.appendChild(btn('おまかせ', () => { cur = keys[(Math.random() * keys.length) | 0]; pick(); }, 'btn tile'));
       const f = el('div', 'foot'); f.append(btn('もどる', o.back, 'btn back'), btn('決定', pick, 'btn primary go')); w.b.append(g3, f); s.append(nm, w); A.music('title'); const on = g3.querySelector('.on'); if (on) { on.scrollIntoView({ block: 'nearest' }); if (isKb()) on.focus(); }
     };
     busy(draw);
@@ -160,7 +161,7 @@
       const first = n, box = el('section', 'chap'); box.appendChild(el('h3', '', first <= save.prog ? ch.title : '？？？'));
       ch.battles.forEach(b => {
         const i = n++, open = i <= save.prog, c = btn('', () => open && startStory(i), 'card ar-' + b.arena + (i === save.prog ? ' next' : '') + (open ? '' : ' locked'));
-        c.textContent = ''; if (open) c.appendChild(chip(b.foe.who, 128)); else c.appendChild(el('span', 'chip lock', '?'));
+        c.textContent = ''; photo(c, b.arena); if (open) c.appendChild(chip(b.foe.who, 128)); else c.appendChild(el('span', 'chip lock', '?'));
         const w = el('span', 'cw'); w.append(el('small', '', '第' + (i + 1) + '戦　' + (open ? HG.ARENAS[b.arena].name : '')), el('b', '', open ? NM(b.foe.name) : '？？？')); c.append(w, el('span', 'st', i < save.prog ? '再戦' : i === save.prog ? '挑戦' : '未解放')); c.disabled = !open; box.appendChild(c);
       });
       s.appendChild(box);
@@ -231,12 +232,7 @@
   }
   /* 勝った相手との再戦は、会話をはさまずに準備画面へ */
   function startAgain(i) { const b = HG.BATTLES[i], keep = b.intro; b.intro = []; try { startStory(i); } finally { b.intro = keep; } }
-  /* 会話の立ち絵: ふつう・口を開けた絵・まばたきの3枚を重ねて切り替える */
-  function bust(side) {
-    const b = el('div', 'fbu ' + (side ? 'r' : 'l')), fr = [0, 1, 2].map(() => { const c = el('canvas'); c.width = 480; c.height = 600; b.appendChild(c); return c; }); let who = null, n = 0;
-    return { b, set(w) { if (w === who) return; who = w; const m = (HG.CAST[w] || {}).mouth, o = /open|grin|shout/.test(m) ? 'smile' : 'open'; HG.portrait(fr[0], w, false, 1, side); HG.portrait(fr[1], w, false, 1, side, o); HG.portrait(fr[2], w, false, 0, side); b.classList.remove('in'); void b.offsetWidth; b.classList.add('in'); },
-      tick(talk) { n++; const k = talk ? (n >> 2) & 1 : (n % 70) < 3 ? 2 : 0; fr.forEach((c, i) => { c.style.visibility = i === k ? 'visible' : 'hidden'; }); }, dim(v) { b.classList.toggle('dim', v); }, has: () => who };
-  }
+  const bust = HG.bust;
   /* 町の会話: 下の窓に名前・文、その後ろに立ち絵。最後に選択肢を出せる */
   function say2(lines, done, ask) {
     const s = fd.s; fd.talk = 1; held.clear(); stick.x = stick.y = 0; s.classList.add('talking'); const w = el('div', 'fdw'), cv = el('canvas'), r = el('div'), nm = el('b'), tx = el('p'), sk = lines.length > 2 ? btn('スキップ', () => fin(), 'btn small fsk') : null; cv.width = cv.height = 192; r.append(nm, tx); w.append(cv, r, el('div', 'more')); const bu = [bust(0), bust(1)]; let spk = -1; s.append(bu[0].b, bu[1].b); const bt2 = setInterval(() => bu.forEach((q, j) => { if (q.has()) q.tick(j === spk && k < full.length); }), 40); let i = -1, k = 0, full = '', tm = 0, over = false, ch = null;
@@ -244,9 +240,10 @@
     const choice = () => { if (!ask || ch) return; ch = el('div', 'fcho'); ask.forEach((q, j) => ch.appendChild(btn(q, () => fin(j === 0), 'btn' + (j ? ' back' : ' primary')))); s.appendChild(ch); if (isKb()) ch.firstChild.focus(); };
     const next = () => {
       if (k < full.length) { k = full.length; tx.textContent = full; w.classList.add('end'); if (i === lines.length - 1) choice(); return; } if (ch) return; if (++i >= lines.length) return fin();
-      const [who, q] = lines[i], p = HG.PEOPLE[who]; full = NM(q); k = 0; tx.textContent = ''; w.classList.remove('end'); w.classList.toggle('nr', !p.name); nm.textContent = p.name ? NM(p.name) : ''; spk = -1; const big = p.name && (HG.CAST[who] || who === 'argus'); w.classList.toggle('big', !!big); if (big) { spk = who === 'sora' ? 1 : 0; bu[spk].set(who); } else if (p.name) HG.face(cv, who); bu.forEach((q, j) => q.dim(j !== spk)); fd.npc.forEach(e => { if (e.who === who && e.battle !== undefined) faceTo(e); });
+      const [who, q] = lines[i], p = HG.PEOPLE[who]; full = NM(q); k = 0; tx.textContent = ''; w.classList.remove('end'); w.classList.toggle('nr', !p.name); nm.textContent = p.name ? NM(p.name) : ''; spk = -1; const big = p.name && HG.FIG[who]; w.classList.toggle('big', !!big); if (big) { spk = who === 'sora' ? 1 : 0; bu[spk].set(who); } else if (p.name) HG.face(cv, who); bu.forEach((q, j) => q.dim(j !== spk)); fd.npc.forEach(e => { if (e.who === who && e.battle !== undefined) faceTo(e); });
       clearInterval(tm); tm = setInterval(() => { if (k < full.length) tx.textContent = full.slice(0, ++k); if (k >= full.length) { clearInterval(tm); w.classList.add('end'); if (i === lines.length - 1) choice(); } }, [60, 40, 24, 13, 5][save.txt - 1]);
     };
+    lines.forEach(q => HG.castLoad(q[0]));
     fd.next = () => { A.sfx('ui'); next(); }; w.addEventListener('click', () => { A.init(); fd.next && fd.next(); }); s.appendChild(w); if (sk) s.appendChild(sk); next();
   }
 
@@ -259,7 +256,7 @@
     if (!done) s.appendChild(el('p', 'note', 'ストーリーをクリアすると挑戦できます（いま ' + save.prog + ' / ' + HG.BATTLES.length + '）。'));
     s.append(lvBox('強い相手ほど得点が高い')); s.appendChild(el('p', 'note', '連戦に勝ち抜く章です。得点は、残りHP・残り時間・相手の強さで決まります。1戦の平均が2050点以上で金、1650点以上で銀。'));
     const box = el('section', 'chap'); HG.CUPS.forEach((c, i) => {
-      const n = HG.CUPS.filter(q => save.cups[q.id]).length, open = done && i <= n + 1, best = save.cups[c.id], b = btn('', () => open && startCup(c), 'card ar-' + c.arena + (open && !best ? ' next' : '') + (open ? '' : ' locked')); b.textContent = ''; b.disabled = !open; b.appendChild(open ? chip(c.host, 128) : el('span', 'chip lock', '?'));
+      const n = HG.CUPS.filter(q => save.cups[q.id]).length, open = done && i <= n + 1, best = save.cups[c.id], b = btn('', () => open && startCup(c), 'card ar-' + c.arena + (open && !best ? ' next' : '') + (open ? '' : ' locked')); photo(b, c.arena); b.textContent = ''; b.disabled = !open; b.appendChild(open ? chip(c.host, 128) : el('span', 'chip lock', '?'));
       const w = el('span', 'cw'); w.append(el('small', '', RULE[c.rule][0] + '　全' + c.foes.length + '戦'), el('b', '', open ? c.name : '？？？'), el('small', 'ds', open ? RULE[c.rule][1] : '')); b.append(w, el('span', 'st' + (best ? ' md' + HG.medal(best) : ''), best ? MEDAL[HG.medal(best)] + '　' + best + '点' : open ? '挑戦' : '未解放')); box.appendChild(b);
     }); s.appendChild(box); A.music('title');
   }
@@ -311,7 +308,7 @@
   /* ---------- 会話 ---------- */
   function talk(lines, done, key) {
     const s = screen('talk', 'talk'); back = key ? { key, A: HG.ARENAS[key] } : null; if (key) view.stage(key, HG.ARENAS[key], 0);
-    const L = el('canvas', 'bust l'), R = el('canvas', 'bust r'); L.width = R.width = 560; L.height = R.height = 672;
+    const bL = HG.bust(0), bR = HG.bust(1), L = bL.b, R = bR.b; lines.forEach(q => HG.castLoad(q[0])); let spk = -1;
     const box = el('div', 'bubble'), name = el('div', 'who'), text = el('div', 'line'), more = el('div', 'more'); box.append(name, text, more);
     const who = [null, null]; let i = -1, fin = false, timer = 0, full = '', k = 0;
     const finish = () => { if (!fin) { fin = true; clearInterval(timer); anim = null; done(); } };
@@ -319,10 +316,10 @@
       A.init(); if (k < full.length) { k = full.length; text.textContent = full; box.classList.add('end'); return; }
       if (++i >= lines.length) return finish();
       const [w, t] = lines[i], p = HG.PEOPLE[w]; full = NM(t); k = 0; box.classList.remove('end'); name.textContent = p.name; name.style.display = p.name ? '' : 'none'; box.classList.toggle('narr', !p.name);
-      if (p.name) { const sd = w === 'sora' ? 0 : 1, cv = sd ? R : L; if (who[sd] !== w) { who[sd] = w; HG.portrait(cv, w, false, 1, sd); cv.classList.remove('in'); void cv.offsetWidth; cv.classList.add('in'); } name.classList.toggle('rt', !!sd); L.classList.toggle('dim', !!sd); R.classList.toggle('dim', !sd); } else { L.classList.add('dim'); R.classList.add('dim'); }
+      if (p.name) { const sd = w === 'sora' ? 1 : 0; spk = sd; (sd ? bR : bL).set(w); name.classList.toggle('rt', !!sd); L.classList.toggle('dim', !!sd); R.classList.toggle('dim', !sd); } else { L.classList.add('dim'); R.classList.add('dim'); }
       clearInterval(timer); timer = setInterval(() => { if (k < full.length) text.textContent = full.slice(0, ++k); else { clearInterval(timer); box.classList.add('end'); } }, [60, 40, 24, 13, 5][save.txt - 1]);
     };
-    let at = 0; anim = dt => { at += dt; if (((at * 12) | 0) !== (((at - dt) * 12) | 0)) who.forEach((w, j) => { if (w && (w === 'argus' || (at % 3.7) < 0.2)) HG.portrait(j ? R : L, w, false, at, j); }); };
+    let at = 0; anim = dt => { at += dt; if (at < 0.04) return; at = 0; bL.tick(spk === 0 && k < full.length); bR.tick(spk === 1 && k < full.length); };
     s.addEventListener('click', () => { A.sfx('ui'); next(); }); const sk = btn('スキップ', finish, 'btn small skip'); sk.addEventListener('click', e => e.stopPropagation());
     s.append(L, R, sk, box); next();
   }
@@ -516,7 +513,7 @@
     const tm = f.tp || bt.time > 9999 ? '∞' : String(Math.ceil(bt.time)); if (f.clock.textContent !== tm) { f.clock.textContent = tm; f.clock.classList.toggle('low', !f.tp && bt.time < 15); }
     const t = b.decoy || b, q = view.project(t.x, t.y + 1.6, t.z), on = q && bt.ready <= 0 && !bt.over; f.ret.style.opacity = on ? 1 : 0; if (on) { const z = Math.max(0.55, Math.min(1.5, 17 / q.d)); f.ret.style.transform = `translate(${q.u * VW()}px,${(1 - q.v) * VH()}px) scale(${z})`; f.ret.classList.toggle('inv', bt.invincible(b)); }
     Object.keys(f.keys).forEach(k => f.keys[k].classList.toggle('down', held.has(k))); Object.keys(f.buttons).forEach(k => f.buttons[k].el.classList.toggle('down', held.has(k)));
-    const B = f.buttons, p = a.p, cool = (k, l, m, s) => { B[k].el.style.setProperty('--cd', Math.max(0, Math.min(1, l / m)) * 360 + 'deg'); B[k].el.classList.toggle('rdy', l <= 0); if (B[k].sm.textContent !== s) B[k].sm.textContent = s; };
+    const B = f.buttons, p = a.p, cool = (k, l, m, s) => { B[k].el.style.setProperty('--cd', Math.max(0, Math.min(1, l / m)) * 360 + 'deg'); B[k].el.classList.toggle('rdy', l <= 0); if (B[k].nm !== s) { B[k].nm = s; const q = k === 'sub' || k === 'back' ? s.replace(/(?!^)(ポッド|ボム)/, '') : s; B[k].sm.textContent = q; B[k].sm.style.fontSize = Math.max(7.5, Math.min(9.5, (k === 'main' ? 92 : 62) / q.length)) + 'px'; } };
     cool('main', a.reload > 0 ? a.reload : a.cdMain, a.reload > 0 ? p.main.reload : p.main.cd, a.reload > 0 ? '装填中' : p.main.clip ? '残 ' + a.ammo : p.main.name); cool('sub', a.cdSub, p.sub.cd, p.sub.name); cool('back', a.cdBack, p.back.cd, p.back.name); cool('jump', a.landT, 0.34, a.onGround ? '長押しで高く' : '残 ' + (a.airDashes + a.airJumps)); cool('atk', a.atk ? 1 : a.atkCd, 0.5, HG.TACKLE[p.body.atk].name + 'タイプ');
     const jl = a.onGround ? '跳ぶ' : 'ダッシュ'; if (B.jump.lb.textContent !== jl) B.jump.lb.textContent = jl;
     const dn = bt.over || bt.ready > 0 ? '' : a.out ? '味方が戦っています' : a.cube ? (a.cube.p > 0 ? (isKb() ? 'スペース連打で変形を早める' : '連打で変形を早める') : a.cube.p < 0 ? (isKb() ? 'WASD／矢印で射出の向きを決める' : 'スティックで射出の向きを決める') : '') : a.state === 'down' ? (isKb() ? 'スペース連打で早く起き上がる' : '連打で早く起き上がる') : ''; if (f.dn !== dn) { f.dn = dn; if (dn) f.mash.textContent = dn; f.mash.classList.toggle('on', !!dn); f.mash.classList.toggle('ally', a.out); }

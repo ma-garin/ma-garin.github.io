@@ -12,7 +12,7 @@
   };
   const T = [];
   /* type(型, 型名, 説明, 性能, [[性格, id, 名前, 体当たり], ...]) 並び順が頭の形の番号になる */
-  const type = (m, kind, desc, o, list) => list.forEach(([st, id, name, atk], v) => { const S = STYLE[st], q = B(o); ['spd', 'acc', 'def', 'poise', 'jmp', 'mj', 'dt', 'dsp', 'ap', 'tk'].forEach(k => { if (S[k]) q[k] = +(q[k] * S[k]).toFixed(3); }); T.push(Object.assign(q, { id, name, kind, style: S.name, desc: desc + S.note, atk, m, v })); });
+  const type = (m, kind, desc, o, list) => list.forEach(([st, id, name, atk], v) => { const S = STYLE[st], q = B(o); ['spd', 'acc', 'def', 'poise', 'jmp', 'mj', 'dt', 'dsp', 'ap', 'tk'].forEach(k => { if (S[k]) q[k] = +(q[k] * S[k]).toFixed(3); }); T.push(Object.assign(q, { id, name, kind, style: S.name, desc: desc + (st === 'N' ? '' : '標準機と比べて、') + S.note, atk, m, v })); });
   type('valk', '万能型', '何でもこなす。空中で素直に2回ダッシュできる。', { airDash: 2, dsp: 30 }, [['N', 'valk', 'ヴァルク', 'strike'], ['S', 'sigrun', 'シグルン', 'strike'], ['A', 'brynn', 'ブリュン', 'strike'], ['J', 'valk2', 'ヴァルクⅡ', 'strike'], ['P', 'grimm', 'グリム', 'rise']]);
   type('tsubame', '小型・跳躍型', '小さく素早い。空中で3回跳べるが、もろく倒れやすい。', { spd: 1.22, acc: 1.5, def: 1.17, poise: 55, airJump: 3, mj: 0.9, land: 0.7, tk: 0.72, hit: 0.84 }, [['N', 'tsubame', 'ツバメ', 'rush'], ['P', 'uguisu', 'ウグイス', 'rush'], ['A', 'hibari', 'ヒバリ', 'strike'], ['J', 'mejiro', 'メジロ', 'rush'], ['S', 'kogara', 'コガラ', 'rise']]);
   type('goutetsu', '重量型', '硬くて倒れにくく、武器の威力も少し高い。足は遅く、空中ダッシュは長めの1回。', { spd: 0.74, jmp: 0.94, def: 0.88, poise: 165, airDash: 1, dsp: 30, dt: 0.3, ap: 1.05, tk: 1.15, trait: 'guard' }, [['N', 'goutetsu', 'ゴウテツ', 'strike'], ['S', 'ushio', 'ウシオ', 'rise'], ['A', 'iwao', 'イワオ', 'strike'], ['J', 'homura', 'ホムラギ', 'strike'], ['P', 'kiba', 'キバタカ', 'strike']]);

@@ -1,0 +1,16 @@
+/* ハコニワギア : 登場人物の絵(立体で作って描き出したもの)。名前: [[口/まばたき, 左%, 上%, 幅%, 高さ%], …] */
+(function (g) {
+  'use strict';
+  const HG = g.HG, T = HG.FIG = {"sora":[["_t",18.0,8.8,64.0,91.2],["_b",18.0,8.8,64.0,91.2]],"genji":[],"daichi":[["_t",10.0,7.2,79.0,92.8],["_b",10.0,7.2,79.0,92.8]],"shizuku":[["_t",22.0,11.2,59.0,88.8],["_b",22.0,11.2,59.0,88.8]],"minato":[["_t",24.0,6.4,58.0,93.6],["_b",24.0,6.4,58.0,93.6]],"kuro":[],"banshou":[],"tenma":[["_t",24.0,0.0,58.0,100.0],["_b",24.0,0.0,58.0,100.0]],"kaguya":[["_t",25.0,28.4,33.0,25.2],["_b",25.0,28.4,33.0,25.2]],"shiki":[["_t",26.5,28.4,35.0,25.6],["_b",26.5,28.4,35.0,25.6]],"argus":[],"nana":[["_t",25.0,28.4,36.5,25.6],["_b",25.0,28.4,36.5,25.6]],"riku":[["_t",30.5,28.8,31.0,25.2],["_b",30.5,28.8,31.0,25.2]],"gou":[["_t",25.0,28.8,36.5,25.2],["_b",25.0,28.8,36.5,25.2]],"yuki":[["_t",25.0,28.4,36.5,25.6],["_b",25.0,28.4,36.5,25.6]],"rin":[["_t",26.5,28.4,35.0,25.6],["_b",26.5,28.4,35.0,25.6]],"kai":[["_t",25.5,28.4,36.0,25.6],["_b",25.5,28.4,36.0,25.6]],"mei":[["_t",26.5,28.8,34.0,25.2],["_b",26.5,28.8,34.5,25.2]],"hakase":[["_t",25.5,28.4,36.0,25.6],["_b",25.5,28.4,36.0,25.6]],"boy":[["_t",28.0,28.8,33.5,25.2],["_b",28.0,28.8,33.5,25.2]],"girl":[["_t",25.5,28.4,35.5,25.2],["_b",25.5,28.4,35.5,25.2]],"girl2":[["_t",25.0,28.8,36.5,25.2],["_b",25.0,28.8,36.5,25.2]],"kid":[["_t",28.5,28.4,33.0,25.6],["_b",28.5,28.4,33.0,25.6]],"clerk":[["_t",27.0,28.4,34.5,25.6],["_b",27.0,28.4,34.5,25.6]],"mom":[["_t",26.5,28.4,35.0,25.6],["_b",26.5,28.4,35.0,25.6]],"man":[["_t",30.0,28.4,31.5,25.6],["_b",30.0,28.4,31.5,25.6]],"guard":[["_t",25.0,28.8,36.5,25.2],["_b",25.0,28.8,36.5,25.2]],"old":[["_t",30.0,28.8,31.5,25.2],["_b",30.0,28.8,31.5,25.2]],"cat":[]};
+  const V = '?v=b266af5f14a1', src = n => 'cast/' + n + '.webp' + V, got = {};
+  /* 先に読み込んでおく */
+  HG.castLoad = who => { if (!T[who]) return Promise.resolve(); return got[who] || (got[who] = Promise.all([who].concat(T[who].map(q => who + q[0])).map(n => { const i = new Image(); i.src = src(n); return i.decode().catch(() => {}); }))); };
+  HG.castIcon = (who, cls) => { const i = document.createElement('img'); i.className = cls || 'chip'; i.alt = ''; i.src = src((T[who] ? who : 'kuro') + '_i'); return i; };
+  /* 立ち絵。set(名前), tick(話しているか), dim(奥に下げる) */
+  HG.bust = function (side) {
+    const b = document.createElement('div'), m = document.createElement('img'); b.className = 'fbu ' + (side ? 'r' : 'l'); m.alt = ''; b.appendChild(m); let who = null, n = (Math.random() * 60) | 0, P = {}, tok = 0;
+    return { b, has: () => who, dim(v) { b.classList.toggle('dim', v); },
+      set(w) { if (w === who) return; who = w; const k = ++tok; b.classList.remove('in'); HG.castLoad(w).then(() => { if (k !== tok) return; m.src = src(w); Object.keys(P).forEach(q => P[q].remove()); P = {}; T[w].forEach(([s, x, y, ww, h]) => { const i = document.createElement('img'); i.alt = ''; i.src = src(w + s); i.style.cssText = 'left:' + x + '%;top:' + y + '%;width:' + ww + '%;height:' + h + '%;visibility:hidden'; i.className = 'fp'; b.appendChild(i); P[s] = i; }); void b.offsetWidth; b.classList.add('in'); }); },
+      tick(talk) { n++; const k = talk && ((n >> 2) & 1) ? '_t' : !talk && n % 78 < 4 ? '_b' : ''; for (const s in P) P[s].style.visibility = s === k ? 'visible' : 'hidden'; } };
+  };
+})(window);
