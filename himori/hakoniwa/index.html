@@ -119,6 +119,11 @@ p.append(b, t, g); box.append(p); document.body.append(box); g.focus({ preventSc
 const wait = () => { clearTimeout(tm); tm = setTimeout(() => document.hidden ? wait() : show(), 5000); };
 addEventListener('webglcontextlost', (e) => { c0 = e.target; wait(); }, true);
 addEventListener('webglcontextrestored', () => { clearTimeout(tm); box?.remove(); box = null; }, true);
+})();
+(() => {
+const s = navigator.serviceWorker; if (!s || !/^https?:/.test(location.protocol)) return;
+const send = (r) => setTimeout(() => r.active?.postMessage([location.href.split(/[?#]/)[0], ...new Set(performance.getEntriesByType('resource').map((e) => e.name).filter((u) => u.startsWith(location.origin) && !u.includes('ver.json')))]), 6000);
+addEventListener('load', () => s.register('sw.js').then(() => s.ready).then(send).catch(() => {}));
 })();/*back@*/</script>
 <title>ハコニワギア</title>
 <meta name="claude:search" content="ハコニワギアは、小型ロボ「ギア」のボディ・右腕・左腕・背中・脚を組み替えて3Dの箱庭アリーナで戦うオリジナルのアクションRPGです。金属の反射や炎・煙まで描く3D表示で、ストーリー全11戦とフリー対戦を、スマホのタッチ操作とキーボードで遊べます。ロボット対戦、カスタマイズバトル、アリーナアクション。">
@@ -299,7 +304,7 @@ div.win{position:relative;background:linear-gradient(180deg,rgba(24,40,88,.96),r
 <script src="audio.js?v=d3f2d694c6af"></script>
 <script src="ui.js?v=d3f2d694c6af"></script>
 <script>(()=>{ // 更新のボタン：題の画面にはいつも、遊んでいる間は新しい版があるときだけ手帳に出す。版は ver.json（公開のたびに変わる）
-const K={"title": "#app.m-title", "menu": "", "pos": "right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top))", "get": ["./"], "keep": []},V='a634e79f933a',T='1/1 14:39';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
+const K={"title": "#app.m-title", "menu": "", "pos": "right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top))", "get": ["./"], "keep": []},V='d2e3ed00dc13',T='1/1 15:36';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
 const st=document.createElement('style');st.textContent='#upd{position:fixed;'+K.pos+';z-index:60;padding:7px 14px;min-height:36px;white-space:nowrap;max-width:94vw;border:1px solid rgba(255,255,255,.4);border-radius:99px;background:rgba(12,20,30,.82);color:#f4efe4;font:600 13px/1.4 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;touch-action:manipulation;cursor:pointer}#upd[hidden]{display:none}#upd.nw{background:#ffd27a;color:#2a1c04;border-color:#ffd27a}';document.head.append(st);
 const say=(t)=>{b.textContent=t},rest=()=>{b.classList.toggle('nw',!!nw);say(nw?'新しい版に更新':'更新を確認')};
 const get=async()=>{const r=await fetch('ver.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r.json()};
