@@ -1,7 +1,7 @@
 // 記録・音・読み上げ
 (() => {
 const KEY = 'jstqb-al.save';
-const base = () => ({ v: 1, set: { se: 1, bgm: 1, voice: 1, speed: 1.25, hint: 0 }, q: {}, node: {}, boss: {}, lab: {}, exam: { ta: [], tm: [] }, cur: {}, last: 'ta', days: [], log: {}, date: {}, hunt: {}, conf: [[0, 0], [0, 0]], why: {} });
+const base = () => ({ v: 1, set: { se: 1, bgm: 1, voice: 1, speed: 1.25, hint: 0 }, q: {}, node: {}, boss: {}, lab: {}, exam: {}, cur: {}, last: 'ta', days: [], log: {}, date: {}, hunt: {}, conf: [[0, 0], [0, 0]], why: {} });
 let S = base();
 try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.v === 1) { const b = base(); S = { ...b, ...r, set: { ...b.set, ...r.set }, exam: { ...b.exam, ...r.exam } }; } } catch {}
 const Store = {

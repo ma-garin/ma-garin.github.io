@@ -1,6 +1,6 @@
 // 教本：学習目的ごとの解説、用語集、世の中の解説への案内。中身は book-data.js（window.BOOK / WEB / SRC）
 window.BookUI = ({ S, D, EX, LO, LQ, NODE, svg, I, power, go, back, sheet, closeSheet, topbar, dock, startLo, movie, setKeys }) => {
-  const B = window.BOOK, all = x => Object.keys(LO).filter(l => l.startsWith(x.toUpperCase()) && B[l]), num = l => l.split('-')[1], xOf = l => l.slice(0, 2).toLowerCase(), isRead = l => !!S().read?.[l];
+  const B = window.BOOK, all = x => Object.keys(LO).filter(l => xOf(l) === x && B[l]), num = l => l.split('-')[1], xOf = l => l.split('-')[0].toLowerCase(), isRead = l => !!S().read?.[l];
   const src = (x, sec) => { const s = window.SRC[x], p = s.pg[sec]; return h('a', { class: 'lk', href: s.u + (p ? '#page=' + p : ''), target: '_blank', rel: 'noopener' }, h('b', {}, `公式シラバス ${sec}節${p ? `（${p}ページ）` : ''}`), h('small', {}, s.t)); };
   const web = w => h('a', { class: 'lk', href: w.u, target: '_blank', rel: 'noopener' }, h('b', {}, w.t), h('small', {}, [w.by, w.y].filter(Boolean).join('・')), h('span', {}, w.s), w.note && h('em', {}, w.note));
   const table = t => h('div', { class: 'qt' }, h('table', {}, t.map((r, i) => h('tr', {}, r.map(c => h(i ? 'td' : 'th', {}, c))))));
