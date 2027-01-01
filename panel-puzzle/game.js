@@ -247,7 +247,7 @@
   const seg = (id, names, v, lock) => `<div class="seg">${names.map((n, i) => `<button id="${id}${i}" aria-pressed="${i === v}" ${lock && lock(i) ? 'disabled' : ''}>${n}</button>`).join('')}</div>`;
   const pick = (id, names, f) => Object.fromEntries(names.map((_, i) => [id + i, () => f(i)]));
   const row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
-  function reset() { drag = null; for (const P of pl) Object.assign(P, player()); fingers.clear(); for (const e of $('app').querySelectorAll('.on')) e.classList.remove('on'); }
+  function reset() { drag = null; for (const P of pl) Object.assign(P, player()); fingers.clear(); lean.x = lean.y = 0; lean.at = used = -1e9; for (const e of $('app').querySelectorAll('.on')) e.classList.remove('on'); }
   function begin(s, q, r, a) { // すべての遊びはここから始まる
     ses = s; g = q; o = r || null; ai = a || null; g.ev = []; if (o) o.ev = [];
     reset(); fx = newFx(); acc = 0; danger = false; dead = 0; orbs = []; sparks = []; banner = null; S.danger(false); A.setTheme(s.theme || 0);
@@ -313,7 +313,7 @@
       Object.assign(pick('a', [0, 1, 2], i => { setOpt({ snd: i }); S.set(i); settings(b); }), pick('p', [0, 1], i => { setOpt({ pad: !i }); resize(); settings(b); }), opt.pad ? Object.assign(pick('b', [0, 1, 2], i => { setOpt({ big: i }); resize(); settings(b); }), pick('h', [0, 1], i => { setOpt({ hand: i }); resize(); settings(b); })) : {}, mode === 'title' ? { upd: update } : {}, { bk: b }), b);
   }
   function help(b) {
-    show(`<h2>遊び方</h2><ul><li>白い枠の中の2枚を、左右に入れ替えます</li><li>同じ絵柄が縦か横に3枚以上並ぶと消えます</li><li>消えたあとに落ちたパネルがまたそろうと連鎖です。消えている間も、ほかのパネルを動かせます</li><li>4枚以上の同時消しと連鎖のあとは、せり上がりがしばらく止まります</li><li>パネルが一番上に届き、止まる時間もなくなると終了です。対戦では、そのあと少しだけ猶予があります</li><li>対戦では、同時消しと連鎖でおじゃまパネルを送ります。「！」を3枚消すと鉄のおじゃまです</li></ul><p>画面：十字キーで枠を動かし、「入れ替え」を押します。盤面のパネルを横になぞっても動きます</p><p>キーボード：矢印、スペースかZで入れ替え、Shift でせり上げ、P で一時停止</p>${btn('bk', '戻る', 'main')}`, { bk: b }, b);
+    show(`<h2>遊び方</h2><ul><li>白い枠の中の2枚を、左右に入れ替えます</li><li>同じ絵柄が縦か横に3枚以上並ぶと消えます</li><li>消えたあとに落ちたパネルがまたそろうと連鎖です。消えている間も、ほかのパネルを動かせます</li>${opt.pad && touch ? `<li>十字キーは、絵から外れても${opt.hand === 1 ? '右下' : '左下'}のどこでも効きます。親指が少しずれても、ずれに合わせて動きます</li>` : ''}<li>4枚以上の同時消しと連鎖のあとは、せり上がりがしばらく止まります</li><li>パネルが一番上に届き、止まる時間もなくなると終了です。対戦では、そのあと少しだけ猶予があります</li><li>対戦では、同時消しと連鎖でおじゃまパネルを送ります。「！」を3枚消すと鉄のおじゃまです</li></ul><p>画面：十字キーで枠を動かし、「入れ替え」を押します。盤面のパネルを横になぞっても動きます</p><p>キーボード：矢印、スペースかZで入れ替え、Shift でせり上げ、P で一時停止</p>${btn('bk', '戻る', 'main')}`, { bk: b }, b);
   }
   function runDemo(name, q, steps, theme, end) { demo = { steps, i: 0, t: 0, end }; begin({ kind: 'demo', name, theme, song: 'think' }, q); }
   function lesson(n) {
@@ -394,12 +394,33 @@
   const local = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
   const press = (P, k) => { P.keys[k] = 0; if (P.q.length < 12) P.q.push(k); }, release = (P, k) => { delete P.keys[k]; };
   const pad = $('dpad'), arms = [...pad.querySelectorAll('[data-d]')], AR = { ArrowUp: 'U', ArrowDown: 'D', ArrowLeft: 'L', ArrowRight: 'R' };
-  const near = (e, m) => { const b = pad.getBoundingClientRect(); return b.width && e.clientX > b.left - m && e.clientX < b.right + m && e.clientY > b.top - m && e.clientY < b.bottom + m; };
   const steer = (f, d) => { if (d === f.dir) return; if (f.dir) release(pl[0], AR[f.dir]); f.dir = d; if (d) press(pl[0], AR[d]); for (const a of arms) a.classList.toggle('on', a.dataset.d === d); };
+  /* 手元を見なくても動かせるように、十字キーは絵の上だけでなく、左下の全体で受ける。
+     向きは「中心」からどちらへずれたかで決める。親指の位置が少しずつずれたら、中心もついていく。
+     ついていくのは絵の中心から LEAN まで。絵を見て押しても、必ず絵のとおりに動く範囲にしてある */
+  const VEC = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }, ARM = 45, LEAN = 26, TRAIL = 60, SNAP = .5;
+  const lean = { x: 0, y: 0, dir: null, at: -1e9 }; let used = -1e9;
+  const padK = () => pad.getBoundingClientRect().width / 148;
   const aim = (f, e) => {
-    const b = pad.getBoundingClientRect(), x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2; if (Math.hypot(x, y) < 12) return;
-    const side = f.dir === 'ArrowLeft' || f.dir === 'ArrowRight', k = !f.dir ? 1 : side ? 1.3 : 1 / 1.3; // いま押している向きを少し優先する
-    steer(f, Math.abs(x) * k > Math.abs(y) ? (x > 0 ? 'ArrowRight' : 'ArrowLeft') : y > 0 ? 'ArrowDown' : 'ArrowUp');
+    const now = performance.now(), k = f.k;
+    if (f.dir && now - f.t > 70) { const v = VEC[f.dir]; f.x += (f.px - v[0] * ARM * k - f.x) * SNAP; f.y += (f.py - v[1] * ARM * k - f.y) * SNAP; } // 指が止まっていた所を、その向きの位置とみなす
+    f.t = now; f.px = e.clientX; f.py = e.clientY;
+    const x = e.clientX - f.x, y = e.clientY - f.y, far = Math.hypot(x, y);
+    if (far < (f.dir ? 9 : 14) * k) return steer(f, null); // 中心へ戻したら止まる
+    const was = f.dir || (now - lean.at < 700 ? lean.dir : null), side = was === 'ArrowLeft' || was === 'ArrowRight', w = !was ? 1 : side ? 1.3 : 1 / 1.3; // 直前の向きを少し優先する
+    steer(f, Math.abs(x) * w > Math.abs(y) ? (x > 0 ? 'ArrowRight' : 'ArrowLeft') : y > 0 ? 'ArrowDown' : 'ArrowUp');
+    if (far > TRAIL * k) { const m = 1 - TRAIL * k / far; f.x += x * m; f.y += y * m; } // 指が外へずれたら中心を引き寄せる。戻す動きがすぐ伝わる
+  };
+  const learn = (f, e) => { // 押した場所から、親指がいま思っている中心を見積もる
+    if (!f.dir) return; const b = pad.getBoundingClientRect(), v = VEC[f.dir], X = e.clientX - v[0] * ARM * f.k - b.left - b.width / 2, Y = e.clientY - v[1] * ARM * f.k - b.top - b.height / 2;
+    lean.x += (X - lean.x) * .3; lean.y += (Y - lean.y) * .3; const d = Math.hypot(lean.x, lean.y), m = LEAN * f.k; if (d > m) { lean.x *= m / d; lean.y *= m / d; }
+    lean.dir = f.dir; lean.at = performance.now();
+  };
+  const side = e => { // ボタンと盤面から外れた所に触れたとき、どちらの手の操作として受けるか
+    const p = pad.getBoundingClientRect(); if (!p.width) return null;
+    const a = $('act').getBoundingClientRect(), first = p.left < a.left, mid = first ? (p.right + a.left) / 2 : (a.right + p.left) / 2;
+    if (e.clientX < mid === first) return e.clientY > p.top - 64 ? 'pad' : null;
+    return e.clientY > a.top - 64 && e.clientY < $('raise').getBoundingClientRect().top ? 'sw' : null;
   };
   /* 指とマウスを同じ手順で扱う。down／move／up の3つだけ。
      十字キーと盤面は、新しく触れた指をいつも優先する（前の指の「離した」が届かなくても、次に触れれば必ず動く） */
@@ -407,14 +428,23 @@
     if (mode !== 'play' || demo) return; S.unlock();
     if (fingers.has(id)) up(id);
     const only = z => { for (const [i, f] of fingers) if (f.z === z) up(i); };
-    const b = el && el.closest && el.closest('#sw,#raise,#pause');
-    if (b) {
-      if (b.id === 'pause') return; only(b.id); fingers.set(id, { z: b.id }); b.classList.add('on');
-      if (b.id === 'sw') { if (pl[0].q.length < 12) pl[0].q.push('S'); } else if (g.mode === 'puzzle') back1(); else pl[0].held = pl[0].up = true;
+    const b = el && el.closest && el.closest('#sw,#raise,#pause'), [x, y] = local(e), u = view[0].u, on = el === cv && y < u * E.H, now = performance.now();
+    if (b && b.id === 'pause') return;
+    // ボタンを使っている最中に盤面の下の端へ指がかかったら、盤面ではなくボタンの操作とみなす（枠が急に飛ぶのを防ぐ）
+    let z = b ? b.id : !on || (now - used < 1500 && y > u * E.H - 56) ? side(e) : null;
+    // 「入れ替え」と「せり上げ」の境目は入れ替えとして受ける（入れ替えのつもりで、せり上がるのを防ぐ）
+    if (z === 'raise' && $('sw').offsetWidth && e.clientY < $('raise').getBoundingClientRect().top + (now - used < 1500 ? 10 : 0)) z = 'sw';
+    if (z) used = now;
+    if (z === 'pad') {
+      only('pad'); const q = pad.getBoundingClientRect(), f = { z, dir: null, k: padK(), x: q.left + q.width / 2 + lean.x, y: q.top + q.height / 2 + lean.y, x0: e.clientX, y0: e.clientY };
+      fingers.set(id, f); aim(f, e); learn(f, e); return;
+    }
+    if (z) {
+      only(z); fingers.set(id, { z }); $(z).classList.add('on');
+      if (z === 'sw') { if (pl[0].q.length < 12) pl[0].q.push('S'); } else if (g.mode === 'puzzle') back1(); else pl[0].held = pl[0].up = true;
       return;
     }
-    const [x, y] = local(e), u = view[0].u, on = el === cv && y < u * E.H; // 盤面の下端より下は十字キーの範囲にする
-    if (!on) { if (near(e, 28)) { only('pad'); const f = { z: 'pad', dir: null }; fingers.set(id, f); aim(f, e); } return; }
+    if (!on) return;
     const r = Math.floor((u * E.H - y) / u - g.off), c = Math.floor(x / u); if (r < 0 || r >= E.H || c < 0 || c >= E.W) return;
     only('cv'); fingers.set(id, { z: 'cv' }); g.cy = r; g.cx = Math.max(0, Math.min(E.W - 2, x / u - c < .5 ? c - 1 : c));
     const p = g.grid[r][c]; if (p && !p.gb && (p.s === E.IDLE || p.s === E.LAND || p.s === E.SWAP)) drag = { id: p.id, x };
@@ -422,7 +452,7 @@
   function move(id, e) { const f = fingers.get(id); if (!f) return; if (f.z === 'pad') aim(f, e); else if (f.z === 'cv' && drag) drag.x = local(e)[0]; }
   function up(id, e) {
     const f = fingers.get(id); if (!f) return; fingers.delete(id);
-    if (f.z === 'pad') steer(f, null);
+    if (f.z === 'pad') { used = performance.now(); if (e && Math.hypot(e.clientX - f.x0, e.clientY - f.y0) > 20 * f.k) learn(f, e); steer(f, null); }
     else if (f.z === 'cv') { if (drag && e && mode === 'play') { drag.x = local(e)[0]; dragging(); } drag = null; }
     else { $(f.z).classList.remove('on'); if (f.z === 'raise') pl[0].held = false; }
   }
@@ -470,5 +500,5 @@
   addEventListener('error', e => { if (e.error) crash(e.error); });
   fx = newFx(); A.setTheme(0); resize(); hud(); title(); requestAnimationFrame(frame);
   if (!trapped && history.state && history.state.pp) trapped = true; // 読み込み直しても、戻る操作の扱いを引き継ぐ
-  window.__pp = { fingers, pl, get trapped() { return trapped; }, get deaf() { return deaf; }, pace, get sharp() { return sharp; }, get g() { return g; }, get o() { return o; }, get mode() { return mode; }, get ses() { return ses; }, get demo() { return demo; }, get prog() { return prog; }, get u() { return view[0].u; }, yOf: r => yOf(g, r, view[0].u), tile: A.tile };
+  window.__pp = { fingers, lean, pl, get trapped() { return trapped; }, get deaf() { return deaf; }, pace, get sharp() { return sharp; }, get g() { return g; }, get o() { return o; }, get mode() { return mode; }, get ses() { return ses; }, get demo() { return demo; }, get prog() { return prog; }, get u() { return view[0].u; }, yOf: r => yOf(g, r, view[0].u), tile: A.tile };
 })();
