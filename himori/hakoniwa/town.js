@@ -15,7 +15,7 @@
   const PICS = {};
   function person(who) {
     if (PICS[who]) return PICS[who]; const t = new T.Texture(), o = PICS[who] = { t, rows: who === 'sora' ? 3 : 1, ok: false }, i = new Image(); t.encoding = T.sRGBEncoding; t.anisotropy = 4;
-    i.onload = () => { t.image = i; t.needsUpdate = true; o.ok = true; }; i.src = 'cast/' + who + '_s.webp?v=441320754314'; return o;
+    i.onload = () => { t.image = i; t.needsUpdate = true; o.ok = true; }; i.src = 'cast/' + who + '_s.webp?v=9401d19bb9'; return o;
   }
   HG.person = person;
 
@@ -109,8 +109,8 @@
   Object.keys(M).forEach(id => { K0.BUILD['t_' + id] = C => {
     const m = M[id], L = new Lay(C, m), P = L.P = C.part(JSON.parse(JSON.stringify(PAL)), null, { wear: 0.12 }), [tx, tile, deco, refl] = m.floor; C.H = Math.max(m.w, m.d) / 2;
     const f = C.mesh(new T.PlaneGeometry(m.w, m.d), HG.floorMat(C.tex(tx, 512), tile, deco, refl || 0), 0, 0, 0, 3); f.rotation.x = -PI / 2; f.receiveShadow = true; if (m.out) L.slab(); m.lay(L);
-    const day = m.base === 'DAY'; C.sky(day ? 'c=mix(vec3(.62,.80,.90),vec3(.34,.64,.90),.5+.5*r.y);' : m.base === 'DARK' ? 'c=vec3(.01,.012,.035);' : 'c=mix(vec3(.60,.575,.52),vec3(.74,.72,.67),.5+.5*r.y);'); if (!day) C.motes(30, 0xcfe4ff, 0.04, [m.w / 2, 4, m.d / 2], [0.04, 0.05, 0.02], 0.9);
-    const I = K0[m.base]({}); I.fog = [day ? 0x8fc0e0 : m.base === 'DARK' ? 0x0a1a2c : 0xd8d2c6, 0.0006]; I.sun = [I.sun[0], day ? 3 : m.base === 'DARK' ? 1.7 : 2.4, 9, 20, 6]; I.rim = [I.rim[0], 0.4, -12, 10, 8]; I.post = Object.assign({}, I.post, { dof: 0.12, vig: 0.28, bloom: 0.2, far0: 40, far1: 120, expo: day ? 0.86 : 1.05 }); return I;
+    const day = m.base === 'DAY'; C.sky(day ? 'c=mix(vec3(.012,.022,.04),vec3(.03,.10,.14),.5+.5*r.y);' : m.base === 'DARK' ? 'c=vec3(.01,.012,.035);' : 'c=mix(vec3(.010,.016,.028),vec3(.03,.05,.075),.5+.5*r.y);'); if (!day) C.motes(30, 0xcfe4ff, 0.04, [m.w / 2, 4, m.d / 2], [0.04, 0.05, 0.02], 0.9);
+    const I = K0[m.base]({}); I.fog = [m.base === 'DARK' ? 0x0a1a2c : 0x081420, 0.0006]; I.sun = [day ? 0xffc890 : I.sun[0], day ? 2.9 : m.base === 'DARK' ? 1.7 : 2.4, 9, 20, 6]; I.rim = [I.rim[0], 0.4, -12, 10, 8]; I.post = Object.assign({}, I.post, { dof: 0.12, vig: 0.5, bloom: 0.24, sat: 0.96, con: 1.12, far0: 40, far1: 120, expo: day ? 0.74 : m.base === 'DARK' ? 1.05 : 0.86 }); return I;
   }; });
 
   /* ---------- 歩く人と、ついていくカメラ ---------- */

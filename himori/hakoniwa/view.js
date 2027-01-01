@@ -132,7 +132,7 @@
       this.scene.fog = new T.FogExp2(n.fog[0], n.fog[1]); this.gfx.useRefl = !!n.refl;
       this.fx.p.U.uSun.value.set(n.smoke).multiplyScalar(0.55); this.fx.p.U.uAmb.value.set(n.amb).multiplyScalar(0.8);
     }
-    resize() { this.gfx.size(); this.cam.aspect = this.gfx.w / this.gfx.h; const tall = this.cam.aspect < 1; const b = this.show >= 0 || this.demo ? 0 : this.pad || 0; this.shift = this.demo ? (tall ? 0 : 0.05) : this.show >= 0 ? 0 : tall ? 0.09 * (1 - b) - b : 0.17; this.reg = 1 - b; if (this.mode === 'battle') this.cam.fov = tall ? (360 / PI) * Math.atan(Math.tan(25.5 * PI / 180) / (1 - b)) : 45; this.cam.updateProjectionMatrix(); const E = this.cam.projectionMatrix.elements; if (this.mode === 'garage') { if (tall) E[9] -= 0.6; else E[8] -= 0.5; } else if (this.mode === 'battle') E[9] += this.shift; this.cam.projectionMatrixInverse.copy(this.cam.projectionMatrix).invert(); HG.shared.uPx.value = 0.5 * this.gfx.H * this.cam.projectionMatrix.elements[5]; }
+    resize() { this.gfx.size(); this.cam.aspect = this.gfx.w / this.gfx.h; const tall = this.cam.aspect < 1; const b = this.show >= 0 || this.demo ? 0 : this.pad || 0; this.shift = this.demo ? (tall ? 0 : 0.05) : this.show >= 0 ? 0 : tall ? 0.09 * (1 - b) - b : 0.17; this.reg = 1 - b; if (this.mode === 'battle') this.cam.fov = tall ? (360 / PI) * Math.atan(Math.tan(25.5 * PI / 180) / (1 - b)) : 45; this.cam.updateProjectionMatrix(); const E = this.cam.projectionMatrix.elements; if (this.mode === 'garage') { if (tall) E[9] -= 0.6; else E[8] -= 0.5; } else if (this.mode === 'battle') E[9] += this.shift; else if (this.mode === 'stage' && this.up) E[9] -= 0.5; this.cam.projectionMatrixInverse.copy(this.cam.projectionMatrix).invert(); HG.shared.uPx.value = 0.5 * this.gfx.H * this.cam.projectionMatrix.elements[5]; }
     project(x, y, z) { const v = _v.set(x, y, z).project(this.cam); if (v.z > 1 || v.z < -1) return null; return { u: (v.x + 1) / 2, v: (v.y + 1) / 2, d: _v.set(x, y, z).distanceTo(this.cam.position) }; }
 
     drop() {
@@ -148,7 +148,8 @@
     preview(lo, dt, slot) {
       if (this.mode !== 'garage') { this.drop(); this.useArena('garage'); this.mode = 'garage'; this.pKey = ''; this.adapt0(); }
       const key = HG.SLOTS.map(s => lo[s]).join();
-      if (key !== this.pKey) { const f = this.gears[0]; if (f) f.dispose(); const x = this.gears[0] = new HG.Gear(lo); this.scene.add(x.root); this.build = this.pKey ? 0 : 0; this.pKey = key; }
+      if (key !== this.pKey && this.gears[0] && !HG.RIG.ready(lo)) { if (this.pWait !== key) { this.pWait = key; HG.RIG.need(lo).catch(() => { if (this.pWait === key) { this.pKey = ''; this.gears[0].dispose(); this.gears[0] = null; } }); } } /* 読み込みが済むまで、いまの機体を見せておく */
+      else if (key !== this.pKey) { const f = this.gears[0]; if (f) f.dispose(); const x = this.gears[0] = new HG.Gear(lo); this.scene.add(x.root); this.build = this.pKey ? 0 : 0; this.pKey = key; }
       this.t += dt; HG.shared.uTime.value = this.t;
       const x = this.gears[0], hov = 0.02;
       this.spin += this.spinV * dt; this.spinV = lerp(this.spinV, 0.28, Math.min(1, dt * 1.2));
@@ -165,12 +166,12 @@
       this.finish(dt, this.pz);
     }
     /* 会話の背景: ステージをゆっくり眺める */
-    stage(key, A, dt) {
+    stage(key, A, dt, up) { /* up=縦画面の上半分に、ステージ全体を見おろして映す */
       if (this.mode !== 'stage' || !this.arena || this.arena.key !== key) { this.drop(); this.useArena(key, A); this.mode = 'stage'; this.adapt0(); }
-      this.t += dt; HG.shared.uTime.value = this.t; if (this.cam.fov !== 44) this.cam.fov = 44; this.resize();
-      const y = this.t * 0.05 + 0.6, r = A.half * 0.9, c = this.cam; c.position.set(Math.sin(y) * r, 6.2, Math.cos(y) * r); c.lookAt(-Math.sin(y) * 8, 3.2, -Math.cos(y) * 8); c.updateMatrixWorld();
+      this.t += dt; HG.shared.uTime.value = this.t; if (this.cam.fov !== 44) this.cam.fov = 44; this.up = !!up && this.gfx.w < this.gfx.h; this.resize();
+      const y = this.t * 0.05 + 0.6, r = A.half * 0.9, c = this.cam; if (this.up) { const q = A.half * 2.3; c.position.set(Math.sin(y) * q, A.half * 1.5, Math.cos(y) * q); c.lookAt(0, 0.5, 0); } else { c.position.set(Math.sin(y) * r, 6.2, Math.cos(y) * r); c.lookAt(-Math.sin(y) * 8, 3.2, -Math.cos(y) * 8); } c.updateMatrixWorld();
       this.arena.update(dt, this.t, null, this); this.fx.b.begin(); this.fx.f.begin(); this.fx.update(dt); this.fx.b.end(); this.fx.f.end(); HG.shared.uCutP.value.forEach(q => { q.w = 0; });
-      this.finish(dt, 7);
+      this.finish(dt, this.up ? A.half * 2.7 : 7);
     }
     drag(dx) { this.spinV = clamp(dx * 22, -9, 9); this.spin += dx * 2.4; }
 
