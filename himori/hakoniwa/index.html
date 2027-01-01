@@ -127,13 +127,13 @@ addEventListener('load', () => s.register('sw.js').then(() => s.ready).then(send
 })();/*back@*/</script>
 <title>ハコニワギア</title>
 <meta name="claude:search" content="ハコニワギアは、小型ロボ「ギア」のボディ・右腕・左腕・背中・脚を組み替えて3Dの箱庭アリーナで戦うオリジナルのアクションRPGです。金属の反射や炎・煙まで描く3D表示で、ストーリー全11戦とフリー対戦を、スマホのタッチ操作とキーボードで遊べます。ロボット対戦、カスタマイズバトル、アリーナアクション。">
-<meta name="build" content="3.2">
+<meta name="build" content="3.3">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 @font-face{font-family:MP;font-weight:500;src:url(mpl-500.woff2) format("woff2");font-display:swap;unicode-range:U+20-7E}
-@font-face{font-family:MP;font-weight:500;src:url(mp-500.woff2?v=39887ac339e2) format("woff2");font-display:swap;unicode-range:U+A0-FFFF}
+@font-face{font-family:MP;font-weight:500;src:url(mp-500.woff2?v=441320754314) format("woff2");font-display:swap;unicode-range:U+A0-FFFF}
 @font-face{font-family:MP;font-weight:800;src:url(mpl-800.woff2) format("woff2");font-display:swap;unicode-range:U+20-7E}
-@font-face{font-family:MP;font-weight:800;src:url(mp-800.woff2?v=39887ac339e2) format("woff2");font-display:swap;unicode-range:U+A0-FFFF}
+@font-face{font-family:MP;font-weight:800;src:url(mp-800.woff2?v=441320754314) format("woff2");font-display:swap;unicode-range:U+A0-FFFF}
 @font-face{font-family:Oxanium;font-weight:800;src:url(ox-800.woff2) format("woff2");font-display:swap}
 :root{--vw:1vw;--vh:1vh;--ink:#eef4ff;--dim:#93a4c8;--gold:#ffb52e;--cy:#3cc8ff;--red:#ff4058;--line:rgba(120,170,255,.28);--glass:linear-gradient(180deg,rgba(22,34,68,.86),rgba(9,14,32,.92));--cut:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -360,6 +360,7 @@ div.win{background:var(--paper);color:var(--ink2);box-shadow:0 18px 44px rgba(6,
 body #upd{top:calc(max(12px,env(safe-area-inset-top)) + 46px);right:max(12px,env(safe-area-inset-right));background:rgba(245,243,237,.95);color:#14171f;border:0;border-radius:8px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.3)}body #upd.nw{background:#ffc21a;color:#14171f}
 #app.m-title.portrait:not(.turn)~a#iriguchi{right:auto;left:max(12px,env(safe-area-inset-left))}#app.m-title.portrait:not(.turn)~#upd{top:max(12px,env(safe-area-inset-top))}#app.m-title.portrait:not(.turn):has(~#iriguchi) .lg{margin-top:46px}
 #app.m-title.turn~a#iriguchi,#app.m-title.turn~#upd{writing-mode:vertical-rl;text-orientation:sideways;top:auto;left:auto;right:12px;bottom:max(12px,env(safe-area-inset-bottom));padding:14px 9px;min-height:0;width:auto}#app.m-title.turn~#upd{right:58px}
+html,body{touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:100%}:where(#app,#app *){touch-action:pan-x pan-y;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}:where(.hud,.hud *,.fld,.fld *,.gstage){touch-action:none}
 #iriguchi{display:none}#app.m-title~#iriguchi{display:block;position:fixed;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));z-index:20;padding:8px 14px;background:rgba(10,18,44,.72);color:#eef4ff;font-size:13px;text-decoration:none;clip-path:var(--cut)}</style>
 </head>
 <body>
@@ -382,23 +383,29 @@ body #upd{top:calc(max(12px,env(safe-area-inset-top)) + 46px);right:max(12px,env
   <g transform="translate(26 12) skewX(-9)"><use href="#lt" stroke="#050a1c" stroke-width="33"/><use href="#lt" stroke="url(#g2)" stroke-width="24"/><use href="#lt" stroke="#0d1c4a" stroke-width="18"/><use href="#lt" stroke="url(#g1)" stroke-width="13"/></g>
   <path d="M30 132H630L622 137H22Z" fill="#ffb52e"/><text x="326" y="166" text-anchor="middle" font-family="Oxanium,sans-serif" font-weight="800" font-size="27" letter-spacing="15" fill="#fff" stroke="#050a1c" stroke-width="5" paint-order="stroke">HAKONIWA GEAR</text>
 </svg></template>
+<script>/* iPhoneは「拡大しない」の指定を無視するので、連打と2本指の拡大を自分で止める */
+(()=>{const o={passive:false,capture:true},st=e=>{if(e.cancelable)e.preventDefault()};for(const k of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(k,st,o);
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale!==undefined&&e.scale!==1))st(e)},o);
+document.addEventListener('touchstart',e=>{const t=e.target;if(!t.closest)return;if(t.closest('input,select,textarea'))return;if(t.closest('.hud,.fld')&&!t.closest('.btn,button,a,.fdw,.fcho'))st(e);else if(e.touches.length>1&&!t.closest('.btn,button,a'))st(e)},o);
+let l=0,x=0,y=0,sx=0,sy=0,s0=0;document.addEventListener('touchstart',e=>{const c=e.changedTouches[0];sx=c.clientX;sy=c.clientY;s0=e.timeStamp},{passive:true,capture:true});
+document.addEventListener('touchend',e=>{const c=e.changedTouches[0],n=e.timeStamp,t=e.target,mv=Math.hypot(c.clientX-sx,c.clientY-sy)>12||n-s0>500;const d=!mv&&n-l<400&&Math.hypot(c.clientX-x,c.clientY-y)<80;l=mv?0:n;x=c.clientX;y=c.clientY;if(d&&t.closest&&!t.closest('input,select,textarea')&&e.cancelable){e.preventDefault();t.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,clientX:c.clientX,clientY:c.clientY}))}},o)})()</script>
 <a id="iriguchi" href="../">← ほかのゲーム</a>
-<script src="three.min.js?v=39887ac339e2"></script>
-<script src="data.js?v=39887ac339e2"></script><script src="frames.js?v=39887ac339e2"></script><script src="arms.js?v=39887ac339e2"></script><script src="tale.js?v=39887ac339e2"></script>
-<script src="sim.js?v=39887ac339e2"></script><script src="field.js?v=39887ac339e2"></script>
-<script src="geo.js?v=39887ac339e2"></script>
-<script src="gfx.js?v=39887ac339e2"></script>
-<script src="body.js?v=39887ac339e2"></script>
-<script src="gear.js?v=39887ac339e2"></script>
-<script src="shots.js?v=39887ac339e2"></script>
-<script src="arena.js?v=39887ac339e2"></script>
-<script src="view.js?v=39887ac339e2"></script>
-<script src="cast.js?v=39887ac339e2"></script>
-<script src="town.js?v=39887ac339e2"></script>
-<script src="audio.js?v=39887ac339e2"></script>
-<script src="ui.js?v=39887ac339e2"></script>
+<script src="three.min.js?v=441320754314"></script>
+<script src="data.js?v=441320754314"></script><script src="frames.js?v=441320754314"></script><script src="arms.js?v=441320754314"></script><script src="tale.js?v=441320754314"></script>
+<script src="sim.js?v=441320754314"></script><script src="field.js?v=441320754314"></script>
+<script src="geo.js?v=441320754314"></script>
+<script src="gfx.js?v=441320754314"></script>
+<script src="body.js?v=441320754314"></script>
+<script src="gear.js?v=441320754314"></script>
+<script src="shots.js?v=441320754314"></script>
+<script src="arena.js?v=441320754314"></script>
+<script src="view.js?v=441320754314"></script>
+<script src="cast.js?v=441320754314"></script>
+<script src="town.js?v=441320754314"></script>
+<script src="audio.js?v=441320754314"></script>
+<script src="ui.js?v=441320754314"></script>
 <script>(()=>{ // 更新のボタン：題の画面にはいつも、遊んでいる間は新しい版があるときだけ手帳に出す。版は ver.json（公開のたびに変わる）
-const K={"title": "#app.m-title", "menu": "", "pos": "right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top))", "get": ["./"], "keep": []},V='07f22ccb1afe',T='1/1 16:54';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
+const K={"title": "#app.m-title", "menu": "", "pos": "right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top))", "get": ["./"], "keep": []},V='8b5a7e581dba',T='1/1 23:15';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
 const st=document.createElement('style');st.textContent='#upd{position:fixed;'+K.pos+';z-index:60;padding:7px 14px;min-height:36px;white-space:nowrap;max-width:94vw;border:1px solid rgba(255,255,255,.4);border-radius:99px;background:rgba(12,20,30,.82);color:#f4efe4;font:600 13px/1.4 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;touch-action:manipulation;cursor:pointer}#upd[hidden]{display:none}#upd.nw{background:#ffd27a;color:#2a1c04;border-color:#ffd27a}';document.head.append(st);
 const say=(t)=>{b.textContent=t},rest=()=>{b.classList.toggle('nw',!!nw);say(nw?'新しい版に更新':'更新を確認')};
 const get=async()=>{const r=await fetch('ver.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r.json()};
