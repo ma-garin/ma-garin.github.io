@@ -260,7 +260,7 @@
     stage(n) { demo = null; undo = []; const T = K.STAGES[n], name = T.name; begin({ kind: 'stage', n, theme: T.theme, song: T.mode === 'boss' ? 'boss' : 'play', name, head: T.mode === 'boss' ? name : 'ステージ ' + name }, E.create({ mode: T.mode, diff: T.diff, speed: T.speed, line: T.line, hp: T.hp, seed: seed() })); },
     puzzle(n) { demo = null; undo = []; const T = PZ[n]; begin({ kind: 'puzzle', n, theme: Math.floor(n / 10) + 1, song: 'think', name: pname(n) }, E.create({ mode: 'puzzle', diff: 1, rows: T.r.split('/'), moves: T.k, count: 0, seed: 1 })); g.cy = 1; draw(); },
     ladder(d, n, cont) { demo = null; undo = []; const R = K.rival(d, n), s = seed(), c = { mode: 'vs', diff: K.LADDER[d].diff, speed: R.speed, seed: s }; begin({ kind: 'ladder', diff: d, n, cont: cont || 0, theme: R.theme, song: R.boss ? 'boss' : 'battle', head: `${n + 1}人目` }, E.create(c), E.create(c), AI.create(R.lv)); },
-    free() { demo = null; undo = []; const c = { mode: 'vs', diff: opt.cpu, seed: seed() }; begin({ kind: 'free', cpu: opt.cpu, theme: 6 + opt.cpu, song: 'battle', head: CPU[opt.cpu] }, E.create(c), E.create(c), AI.create([1, 5, 9][opt.cpu])); },
+    free() { demo = null; undo = []; const c = { mode: 'vs', diff: opt.cpu, seed: seed() }; begin({ kind: 'free', cpu: opt.cpu, theme: 6 + opt.cpu, song: 'battle', head: CPU[opt.cpu] }, E.create(c), E.create(c), AI.create([-1.5, 5, 9][opt.cpu])); },
     p2() { demo = null; undo = []; const c = { mode: 'vs', diff: 1, seed: seed() }; begin({ kind: 'p2', theme: 2, song: 'battle' }, E.create(c), E.create(c)); }
   };
   const pname = n => `${Math.floor(n / 10) + 1}-${n % 10 + 1}`;
@@ -280,7 +280,7 @@
     if (fresh && navigator.onLine !== false) { location.reload(); return; }
     const s = saved(), nm = s && label1(s);
     show(`<h1><img src="card.webp" width="960" height="540" alt="パネルパズル（仮）"></h1>${s ? btn('cont', `続きから（${nm}）`, 'main') : ''}<div class="two">${btn('m3', '勝ち抜き対戦')}${btn('m1', 'ステージクリア')}${btn('m2', 'パズル')}${btn('m4', '1回対戦')}${btn('m5', 'エンドレス')}${btn('m6', 'スコアアタック')}</div>${touch ? '' : btn('m7', '2人で対戦（キーボード）')}<div class="four">${btn('dem', 'お手本')}${btn('how', '遊び方')}${btn('rec', '記録')}${btn('set', '設定')}</div><a class="link" href="../himori/">ゲーム一覧へ戻る</a>`,
-      Object.assign({ m1: stages, m2: () => puzzles(opt.round), m3: ladder, m4: () => setup('vs'), m5: () => setup('endless'), m6: () => setup('score'), dem: () => lesson(0), how: () => help(title), rec: records, set: () => settings(title) }, touch ? {} : { m7: two }, s ? { cont: () => { demo = null; undo = s.undo || []; begin(s.ses, s.g, s.o, s.ai); } } : {}));
+      Object.assign({ m1: stages, m2: () => puzzles(opt.round), m3: ladder, m4: () => setup('vs'), m5: () => setup('endless'), m6: () => setup('score'), dem: () => lesson(0), how: () => help(title), rec: records, set: () => settings(title) }, touch ? {} : { m7: two }, s ? { cont: () => { demo = null; undo = s.undo || []; if (s.ses.kind === 'ladder') s.ai.lv = K.rival(s.ses.diff, s.ses.n).lv; if (s.ses.kind === 'free' && s.ses.cpu === 0) s.ai.lv = -1.5; begin(s.ses, s.g, s.o, s.ai); } } : {}));
   }
   function setup(m) {
     const vs = m === 'vs', names = vs ? CPU : DIFF, v = vs ? opt.cpu : opt.diff, r = rec[m + v], sp = n => { setOpt({ speed: Math.max(1, Math.min(99, opt.speed + n)) }); setup(m); };

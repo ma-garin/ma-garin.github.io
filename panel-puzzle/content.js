@@ -9,8 +9,8 @@
     if (r === 5) STAGES.push({ name: '最終面', mode: 'boss', theme: 11, diff: 2, speed: 22, hp: 60 });
   }
   // 勝ち抜き：難しさごとの人数と、相手の強さの始まりと終わり
-  const LADDER = [{ name: 'やさしい', n: 9, from: 0, to: 4.5, diff: 0 }, { name: 'ふつう', n: 10, from: 2, to: 7.5, diff: 1 }, { name: 'むずかしい', n: 11, from: 4.5, to: 10, diff: 2 }, { name: '最強', n: 11, from: 8, to: 11, diff: 2 }];
-  const rival = (d, i) => { const L = LADDER[d]; return { lv: L.from + (L.to - L.from) * i / (L.n - 1), speed: [5, 13, 21][L.diff] + i, theme: i === L.n - 1 ? 11 : i % 11, boss: i >= 8 }; };
+  const LADDER = [{ name: 'やさしい', n: 9, from: -4, to: -1.2, diff: 0 }, { name: 'ふつう', n: 10, from: 0, to: 6.5, diff: 1 }, { name: 'むずかしい', n: 11, from: 4.5, to: 10, diff: 2 }, { name: '最強', n: 11, from: 8, to: 11, diff: 2 }];
+  const rival = (d, i) => { const L = LADDER[d]; return { lv: L.from + (L.to - L.from) * i / (L.n - 1), speed: [1 + Math.round(i * .6), 7 + i, 21 + i][L.diff], theme: i === L.n - 1 ? 11 : i % 11, boss: i >= 8 }; };
   // お手本。to：枠の移動　swap：入れ替え　wait：待つコマ数　settle：動きが止まるまで待つ
   const LESSONS = [
     { title: '入れ替えて消す', rows: ['4.....', '324143', '001032'], steps: [{ say: '白い枠の中の2枚を、左右に入れ替えます。' }, { to: [0, 2] }, { wait: 40 }, { say: '同じ絵柄が横か縦に3枚並ぶと消えます。上のパネルは下へ落ちます。' }, { swap: 1 }, { settle: 1 }, { wait: 90 }], expect: { chain: 1, combo: 3 } },
