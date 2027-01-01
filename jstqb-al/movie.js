@@ -79,9 +79,9 @@ function tick(x, y, s, q, col, lw) { if (q <= 0) return; g.beginPath(); g.moveTo
 function halo(x, y, r, a = 1) { const q = g.createRadialGradient(x, y - r * .2, r * .1, x, y, r); q.addColorStop(0, `rgba(255,255,255,${.98 * a})`); q.addColorStop(.62, `rgba(${P.orb[0]},${.34 * a})`); q.addColorStop(1, `rgba(${P.orb[0]},${.16 * a})`); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = q; g.fill(); }
 // 小さな飾り。輪・丸・十字がゆっくり浮く
 function bits(x, y, r, k) { if (k <= 0) return; [[-1.02, -.42, 6, 0], [1.02, -.56, 8, 1], [1.14, .3, 5, 2], [-1.3, -.06, 6, 1], [-.84, -.84, 4, 2], [.8, -.9, 5, 0]].forEach(([a, b, s, m], i) => { const px = x + a * r * (.7 + .3 * k), py = y + b * r + Math.sin(now * 1.3 + i * 1.7) * 4; g.strokeStyle = g.fillStyle = i % 3 === 1 ? '#ffb13d' : `rgba(${P.rgb},.55)`; g.lineWidth = 3; g.beginPath(); if (m === 1) { g.arc(px, py, s * k, 0, TAU); g.stroke(); } else if (m === 2) { g.arc(px, py, s * k, 0, TAU); g.fill(); } else { g.moveTo(px - s * k, py); g.lineTo(px + s * k, py); g.moveTo(px, py - s * k); g.lineTo(px, py + s * k); g.stroke(); } }); }
-// 3D の絵があればそれを、なければ今の線画を使う
+// 案内役のきつね（art/robot.webp）。絵が届くまでは何も出さない
 // Art.who の大きさは頭の直径なので、絵の全高 h から直す。表情の絵がまだ無いときは、ある表情で代わりをする
-const who = (f, x, y, h, t, talk) => { const A = window.Art, M = A?.map, R = M?.who?.robot, e = !R || R[f] ? f : R.normal ? 'normal' : Object.keys(R)[0]; if (e && A?.who?.(g, 'robot', e, x, y, M?.unit ? h * M.unit / M.h : h, t, talk)) return; const z = h / 92; g.save(); g.translate(x, y - 25 * z); g.scale(z, z); robot(g, t, talk); g.restore(); };
+const who = (f, x, y, h, t, talk) => { const A = window.Art, M = A?.map, R = M?.who?.robot, e = !R || R[f] ? f : R.normal ? 'normal' : Object.keys(R)[0]; if (e) A?.who?.(g, 'robot', e, x, y, M?.unit ? h * M.unit / M.h : h, t, talk); };
 // 丸い台に入った案内役。胸から下は丸で切り、頭は丸の上にはみ出す
 function guide(f, x, y, r, h, t, talk) { shade(x - r, y - r, r * 2, r * 2, r, P.sh); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = '#fff'; g.fill(); const q = r - Math.max(3, r * .05); g.beginPath(); g.arc(x, y, q, 0, TAU); g.fillStyle = vg(y - r, r * 2, [P.soft, P.mid[0], P.mid[1]]); g.fill(); g.save(); g.beginPath(); g.moveTo(x - h, y - h * 2); g.lineTo(x + h, y - h * 2); g.lineTo(x + h, y); g.lineTo(x + q, y); g.arc(x, y, q, 0, Math.PI); g.lineTo(x - h, y); g.closePath(); g.clip(); who(f, x, y + q + 1, h, t, talk); g.restore(); }
 const prop = (n, x, y, s, t) => { if (window.Art?.prop?.(g, n, x, y, s, t)) return; const q = s * .68; card(x - q / 2, y - q / 2, q, q, { r: q * .2 }); g.save(); g.translate(x, y); const z = q / 122; g.scale(z, z); ico(n, t); g.restore(); };
@@ -242,14 +242,6 @@ function pins(s, X) {
 }
 const qa = s => { const L = wrap(s.q, 286, 20, 800), top = L.length > 2 || s.o.length > 3 ? 56 : 80, h = L.length * 28 + 24; return { L, top, h }; };
 const opt = (s, i) => { const q = qa(s), y = q.top + q.h + 11, n = s.o.length, h = Math.min(n < 3 ? 78 : 62, (348 - y) / n - 8); return [20, y + i * (h + 8), 320, h]; };
-function robot(c, t, talk, col = '#ffc145') {
-  c.lineWidth = 3; c.strokeStyle = '#0b2442'; c.lineJoin = 'round';
-  c.fillStyle = '#e6f0ff'; c.beginPath(); c.roundRect(-20, -6, 40, 30, 9); c.fill(); c.stroke();
-  c.fillStyle = col; c.beginPath(); c.roundRect(-26, -48, 52, 42, 15); c.fill(); c.stroke();
-  const bl = (t % 3.4) < .13 ? .12 : 1; c.fillStyle = '#0b2442'; c.beginPath(); c.arc(4, -28, 14, 0, TAU); c.fill(); c.fillStyle = '#7fe6c0'; c.beginPath(); c.ellipse(6, -28, 8, 8 * bl, 0, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(9, -32, 2.4 * bl, 0, TAU); c.fill();
-  c.beginPath(); c.moveTo(-8, -48); c.lineTo(-12, -60); c.stroke(); c.fillStyle = '#ff8a75'; c.beginPath(); c.arc(-12, -62, 4.5, 0, TAU); c.fill(); c.stroke();
-  if (talk) { c.fillStyle = '#0b2442'; const h = 2 + Math.abs(Math.sin(t * 13)) * 5; c.fillRect(-12, -11 - h / 2, 14, h); }
-}
 // 地。淡い濃淡と細かい点は一度だけ描いておき、ぼけた光の丸を重ねて動かす
 const BGC = {}, ORB = {}, BGL = {}; // 光の丸はゆっくりなので、重ね合わせは1秒に10回まで。同じ配色の図では使い回す
 function back(t) {
@@ -259,7 +251,7 @@ function back(t) {
   [[40, 60, 300, .21, 0], [330, 150, 260, .17, 2], [120, 350, 320, .14, 4]].forEach(([x, y, r, v, a], i) => q.drawImage(O[i], x - r / 2 + Math.sin(t * v * 2 + a) * 34, y - r / 2 + Math.cos(t * v * 1.6 + a) * 26, r, r)); g.drawImage(B.c, 0, 0, W, H);
 }
 const Movie = {
-  bg: '#12396b', V, robot, W, H,
+  bg: '#12396b', V, W, H,
   dur: s => s.v === 'open' ? 2.6 : Math.max(3.6, [...s.say].length / 6.4 + .7, s.v === 'state' ? 2.2 + s.path.length * 1.05 : 0, s.v === 'calc' ? s.lines.length * 1.3 : 0),
   hit(s, x, y) { return s.o.findIndex((_, i) => { const [a, b, w, h] = opt(s, i); return x >= a && x <= a + w && y >= b - 4 && y <= b + h + 4; }); },
   // 部品の線画を1つだけ描く
