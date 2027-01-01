@@ -8,7 +8,7 @@
 
   /* 仕上げ: 金属度, 粗さ, 発光, 塗装(1=欠けると地金), パネル模様の強さ */
   HG.FINISH = {
-    paint: [0.3, 0.34, 0, 1, 1], satin: [0.1, 0.52, 0, 1, 0.9], frame: [0.82, 0.44, 0, 0, 0.9], metal: [1, 0.24, 0, 0, 0.45],
+    paint: [0.3, 0.34, 0, 1, 1], armor: [0.14, 0.24, 0, 1, 0.85], iron: [0.62, 0.36, 0, 0, 0.5], dark: [0.1, 0.42, 0, 1, 0.4], satin: [0.1, 0.52, 0, 1, 0.9], frame: [0.82, 0.44, 0, 0, 0.9], metal: [1, 0.24, 0, 0, 0.45],
     gold: [1, 0.22, 0, 0, 0.5], rubber: [0, 0.86, 0, 0, 0.25], plastic: [0, 0.4, 0, 0, 0.15], matte: [0, 0.8, 0, 0, 0.35],
     glass: [0.2, 0.06, 0, 0, 0], glow: [0, 0.4, 2.6, 0, 0], lamp: [0, 0.4, 4.5, 0, 0], cloth: [0, 0.95, 0, 0, 0], wood: [0, 0.6, 0, 0, 0.1]
   };
@@ -21,6 +21,8 @@
     return m;
   }
   const AX = { x: mat([0, 0, 0], [0, 0, -Math.PI / 2]), z: mat([0, 0, 0], [Math.PI / 2, 0, 0]) };
+
+  const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
 
   class Part {
     constructor(pal) {
@@ -41,7 +43,7 @@
     }
     vert(p, n, u, v, L, edge) {
       const i = this.P.length / 3;
-      this.P.push(p.x, p.y, p.z); this.N.push(n.x, n.y, n.z); this.U.push(u, v);
+      this.P.push(p.x, p.y, p.z); const nl = 1 / (Math.hypot(n.x, n.y, n.z) || 1); this.N.push(n.x * nl, n.y * nl, n.z * nl); this.U.push(u, v);
       this.C.push(L.r, L.g, L.b); this.M.push(L.me, L.ro, L.gl, edge); this.E.push(edge ? 0 : L.de, L.pt);
       return i;
     }
@@ -56,7 +58,7 @@
       let min = 1e9;
       const vs = V.map(v => new V3(v[0], v[1], v[2]));
       F.forEach(f => f.forEach((a, i) => { min = Math.min(min, vs[a].distanceTo(vs[f[(i + 1) % f.length]])); }));
-      const b = Math.min(bevel, min * 0.42), rot = new T.Matrix3().setFromMatrix4(M);
+      const b = Math.min(bevel, min * 0.42), rot = new T.Matrix3().getNormalMatrix(M);
       const edges = new Map(), around = new Map();
       const e1 = new V3(), e2 = new V3(), cr = new V3();
       F.forEach((f, fi) => {
@@ -140,7 +142,7 @@
     /* 輪郭 [[半径,高さ],...] をY軸まわりに回転。角は自動で面取り */
     lathe(c, prof, x, y, z, o) {
       o = o || {};
-      const L = this.look(c, o), M = this.local(x, y, z, o), rot = new T.Matrix3().setFromMatrix4(M), S = o.s || 18;
+      const L = this.look(c, o), M = this.local(x, y, z, o), rot = new T.Matrix3().getNormalMatrix(M), S = o.s || 18;
       const b0 = o.b === undefined ? 0.02 : o.b, R = Math.max(...prof.map(p => p[0])), wrap = Math.max(1, Math.round(6.283 * R * UVS));
       const rings = [];
       let len = 0;
@@ -167,12 +169,61 @@
       }
       return this;
     }
+    /* 色の割り当てを入れ替えて追加する */
+    map(q, fn) { const o = this.pal; this.pal = Object.assign({}, o); Object.keys(q).forEach(k => { this.pal[k] = o[q[k]]; }); fn(this); this.pal = o; return this; }
+    /* 大きさを変えて追加する。k=倍率(または[x,y,z]) */
+    scale(k, p, fn) { const old = this.m; this.m = old.clone().multiply(new T.Matrix4().makeTranslation(p[0], p[1], p[2])).multiply((Array.isArray(k) ? new T.Matrix4().makeScale(k[0], k[1], k[2]) : new T.Matrix4().makeScale(k, k, k))).multiply(new T.Matrix4().makeTranslation(-p[0], -p[1], -p[2])); fn(this); this.m = old; return this; }
+    /* なめらかな曲面の胴・手足・装甲。rings=[高さ, 左右の半径, 前後の半径(または[前,後]), 左右ずれ, 前後ずれ, 角ばり(2=楕円)]
+       o.a=[始まり,終わり] で前面0から左右へ開いた板（装甲）になる。o.th=板の厚み o.sh=[下の明るさ,上の明るさ] */
+    loft(c, rings, x, y, z, o) {
+      o = o || {};
+      const c0 = Array.isArray(c) ? c[0] : c, L = this.look(c0, o), L2 = Array.isArray(c) ? this.look(c[1], o) : null, M = this.local(x, y, z, o), rot = new T.Matrix3().getNormalMatrix(M);
+      const fl = o.flat, q = o.q || (fl ? 1 : 2), S = o.s || (fl ? 8 : 16), off = o.off === undefined ? (fl && !o.a ? Math.PI / S : 0) : o.off, sh = o.sh || [0.74, 1.08], arc = o.a, a0 = arc ? arc[0] : 0, a1 = arc ? arc[1] : Math.PI * 2, RR = [];
+      const full = rings.map(r => { const z2 = Array.isArray(r[2]) ? r[2] : [r[2], r[2]]; return [r[0], r[1], z2[0], z2[1], r[3] || 0, r[4] || 0, r[5] || 2.3]; }), N = full.length;
+      for (let i = 0; i < N - 1; i++) for (let k = 0; k < (i === N - 2 ? q + 1 : q); k++) {
+        const u = k / q, A = full[Math.max(0, i - 1)], B = full[i], C = full[i + 1], D = full[Math.min(N - 1, i + 2)];
+        RR.push(B.map((b, j) => { if (!j) return b + (C[0] - b) * u; const h = C[0] - B[0], m0 = i ? ((C[j] - A[j]) / (C[0] - A[0])) * h : C[j] - b, m1 = i < N - 2 ? ((D[j] - b) / (D[0] - B[0])) * h : C[j] - b, u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * b + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * C[j] + (u3 - u2) * m1; }));
+      }
+      const pos = RR.map(r => { const row = []; for (let j = 0; j <= S; j++) { const t = a0 + off + ((a1 - a0) * j) / S, sn = Math.sin(t), cs = Math.cos(t), e = 2 / r[6], X = Math.sign(sn) * Math.pow(Math.abs(sn), e) * Math.max(0, r[1]), Z = Math.sign(cs) * Math.pow(Math.abs(cs), e) * Math.max(0, cs > 0 ? r[2] : r[3]); row.push(new V3(X + r[4], r[0], Z + r[5])); } return row; });
+      const y0 = full[0][0], y1 = full[N - 1][0], K = RR.length, d1 = new V3(), d2 = new V3();
+      const nor = pos.map((row, i) => row.map((p, j) => {
+        const up = pos[Math.min(K - 1, i + 1)][j], dn = pos[Math.max(0, i - 1)][j], wrap = !arc, rt = wrap ? row[j === S ? 1 : j + 1] : row[Math.min(S, j + 1)], lf = wrap ? row[j === 0 ? S - 1 : j - 1] : row[Math.max(0, j - 1)];
+        d1.copy(rt).sub(lf); d2.copy(up).sub(dn); const n = new V3().crossVectors(d2, d1).negate(); if (y1 < y0) n.negate(); if (n.lengthSq() < 1e-12) n.set(0, i ? 1 : -1, 0); return n.normalize();
+      }));
+      const tint = (i, k) => { const u = clamp01((RR[i][0] - Math.min(y0, y1)) / Math.abs(y1 - y0)), s = (sh[0] + (sh[1] - sh[0]) * u) * (k || 1), g = L2 ? u * u * (3 - 2 * u) : 0, A = L, B = L2 || L; return Object.assign({}, L, { r: (A.r + (B.r - A.r) * g) * s, g: (A.g + (B.g - A.g) * g) * s, b: (A.b + (B.b - A.b) * g) * s }); };
+      const per = Math.max(...full.map(r => r[1] + r[2])) * 3.1 * UVS, put = (p, n, i, j, k, ed) => this.vert(p.clone().applyMatrix4(M), n.clone().applyMatrix3(rot), (j / S) * per + L.ou, p.y * UVS + L.ov, tint(i, k), ed || 0);
+      const flip = y1 < y0, quad = (a, b, d, e) => (flip ? this.I.push(a, d, b, a, e, d) : this.I.push(a, b, d, a, d, e));
+      if (fl) for (let i = 0; i < K - 1; i++) for (let j = 0; j < S; j++) {
+        /* 面ごとに平らな、角の立った装甲 */
+        const A = pos[i][j], B = pos[i][j + 1], C = pos[i + 1][j + 1], D = pos[i + 1][j], n = new V3().crossVectors(C.clone().sub(A), D.clone().sub(B)); if (flip) n.negate(); if (n.lengthSq() < 1e-14) continue; n.normalize();
+        const m = nor[i][j].clone().add(nor[i + 1][j + 1]); if (m.dot(n) < 0) n.negate(); 
+        /* 大きい面は、縁に細い光の帯を入れて装甲の厚みを見せる */
+        const w = Math.min(A.distanceTo(B) + C.distanceTo(D), A.distanceTo(D) + B.distanceTo(C)) / 2, e = w > 0.055 ? 0.011 / w : 0;
+        if (!e) { quad(put(A, n, i, j), put(B, n, i, j + 1), put(C, n, i + 1, j + 1), put(D, n, i + 1, j)); continue; }
+        const cc = A.clone().add(B).add(C).add(D).multiplyScalar(0.25), In = q => q.clone().lerp(cc, e * 2), ij = [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]], O = [A, B, C, D].map((q, m) => put(q, n, ij[m][0], ij[m][1], 1, 0.9)), Q = [A, B, C, D].map((q, m) => put(In(q), n, ij[m][0], ij[m][1], 1, 0)), R1 = [A, B, C, D].map((q, m) => put(In(q), n, ij[m][0], ij[m][1], 1, 0.9));
+        quad(Q[0], Q[1], Q[2], Q[3]); [0, 1, 2, 3].forEach(m => { const w2 = (m + 1) % 4; quad(O[m], O[w2], R1[w2], R1[m]); });
+      } else {
+        const out = pos.map((row, i) => row.map((p, j) => put(p, nor[i][j], i, j)));
+        for (let i = 0; i < K - 1; i++) for (let j = 0; j < S; j++) quad(out[i][j], out[i][j + 1], out[i + 1][j + 1], out[i + 1][j]);
+      }
+      if (arc) {
+        const th = o.th || 0.03, ip = pos.map((row, i) => row.map((p, j) => p.clone().addScaledVector(nor[i][j], -th))), inn = ip.map((row, i) => row.map((p, j) => put(p, nor[i][j].clone().negate(), i, j, 0.45)));
+        for (let i = 0; i < K - 1; i++) for (let j = 0; j < S; j++) quad(inn[i][j + 1], inn[i][j], inn[i + 1][j], inn[i + 1][j + 1]);
+        const rim = (list, dir) => { let pv = null; list.forEach(([i, j], w) => { const n = dir(i, j), a = put(pos[i][j], n, i, j, 1.12), b = put(ip[i][j], n, i, j, 0.9); if (pv) { const f = new V3().crossVectors(pos[i][j].clone().sub(pv.p), ip[i][j].clone().sub(pv.p)).dot(n) > 0; f ? this.I.push(pv.a, a, b, pv.a, b, pv.b) : this.I.push(pv.a, b, a, pv.a, pv.b, b); } pv = { a, b, p: pos[i][j] }; }); };
+        const seqJ = i => pos[0].map((_, j) => [i, j]), seqI = j => pos.map((_, i) => [i, j]), yv = new V3();
+        rim(seqJ(0), (i, j) => yv.copy(pos[0][j]).sub(pos[1][j]).normalize().clone()); rim(seqJ(K - 1), (i, j) => yv.copy(pos[K - 1][j]).sub(pos[K - 2][j]).normalize().clone());
+        rim(seqI(0), (i) => yv.copy(pos[i][0]).sub(pos[i][1]).normalize().clone()); rim(seqI(S), (i) => yv.copy(pos[i][S]).sub(pos[i][S - 1]).normalize().clone());
+      } else {
+        [[0, -1], [K - 1, 1]].forEach(([i, sg]) => { if (RR[i][1] < 0.004) return; const s2 = flip ? -sg : sg, n = new V3(0, s2, 0), cp = new V3(RR[i][4], RR[i][0], RR[i][5]), o0 = put(cp, n, i, 0), r = pos[i].map((p, j) => put(p, n, i, j)); for (let j = 0; j < S; j++) s2 > 0 ? this.I.push(o0, r[j], r[j + 1]) : this.I.push(o0, r[j + 1], r[j]); });
+      }
+      return this;
+    }
     cyl(c, r0, r1, h, x, y, z, o) { return this.lathe(c, [[0, -h / 2], [r0, -h / 2], [r1, h / 2], [0, h / 2]], x, y, z, o); }
     /* 中空の筒(ノズル・銃口) */
     ring(c, r, ri, h, x, y, z, o) { return this.lathe(c, [[ri, -h / 2], [r, -h / 2], [r, h / 2], [ri, h / 2], [ri * 0.96, -h * 0.2], [0, -h * 0.2]], x, y, z, o); }
 
     geo(c, geo, sx, sy, sz, x, y, z, o) {
-      const L = this.look(c, o), M = this.local(x, y, z, o), rot = new T.Matrix3().setFromMatrix4(M);
+      const L = this.look(c, o), M = this.local(x, y, z, o), rot = new T.Matrix3().getNormalMatrix(M);
       const p = geo.attributes.position, n = geo.attributes.normal, u = geo.attributes.uv, base = this.P.length / 3;
       for (let i = 0; i < p.count; i++) {
         this.vert(new V3(p.getX(i) * sx, p.getY(i) * sy, p.getZ(i) * sz).applyMatrix4(M), new V3(n.getX(i) / sx, n.getY(i) / sy, n.getZ(i) / sz).normalize().applyMatrix3(rot), u.getX(i) * 2 + L.ou, u.getY(i) + L.ov, L, 0);

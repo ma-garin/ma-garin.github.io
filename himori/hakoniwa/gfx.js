@@ -50,6 +50,22 @@ vec4 hexc(vec2 u){vec2 r=vec2(1.,1.7320508),h=r*.5;vec2 a=mod(u,r)-h,b=mod(u-h,r
   HG.bake = bake;
 
   /* 装甲のパネルライン・リベット・通気口・擦れ */
+  /* 機体の装甲: 大きめの板に、細い合わせ目・小さなねじ・少しの排気口 */
+  const ARMOR = `
+void surf(vec2 uv,out vec3 col,out float h,out float ro,out float me){
+ vec2 p=uv*8.,f=fract(p),id=mod(floor(p),8.),sz=vec2(1.);
+ for(int i=0;i<2;i++){float q=h21(id*7.13+float(i)*31.7+3.1),s=.3+.4*h21(id*3.1+float(i)*5.7+9.);
+  if(q<.3){if(f.x<s){f.x/=s;sz.x*=s;id+=vec2(11.3,0.);}else{f.x=(f.x-s)/(1.-s);sz.x*=1.-s;id+=vec2(23.7,5.);}}
+  else if(q<.62){if(f.y<s){f.y/=s;sz.y*=s;id+=vec2(0.,17.9);}else{f.y=(f.y-s)/(1.-s);sz.y*=1.-s;id+=vec2(7.,29.3);}}
+  else break;}
+ vec2 e=min(f,1.-f)*sz/8.;float k=h21(id+.7),k2=h21(id+4.9),k3=h21(id+9.1);
+ float cut=min(e.x,e.y);if(k3>.55)cut=min(cut,(e.x+e.y-.012)*.707);
+ float g=smoothstep(.0024,.0009,cut);
+ vec2 rv=e-.0085;float riv=k2>.72?smoothstep(.0032,.0018,length(rv)):0.;
+ float vent=0.;if(k>.84){vec2 q=abs(f-.5)*sz/8.;float in1=step(q.x,.018)*step(q.y,.014);vent=in1*smoothstep(.3,.5,abs(fract(uv.y*150.)-.5));}
+ float mk=0.;if(k<.1){vec2 q=(f-vec2(.5,.3))*sz/8.;mk=step(abs(q.y),.0035)*step(abs(q.x),.02)*step(.35,h21(vec2(floor(q.x*420.),id.x)));}
+ h=(1.-g)*.5+riv*.3-vent*.5;
+ col=vec3((1.-g*.72)*(1.-vent*.7)*(1.-mk*.6)*(.93+.12*k));ro=.5+(k2-.5)*.25;me=0.;}`;
   const PANEL = `
 void surf(vec2 uv,out vec3 col,out float h,out float ro,out float me){
  vec2 p=uv*5.,f=fract(p),id=mod(floor(p),5.),sz=vec2(1.);
@@ -102,12 +118,12 @@ void surf(vec2 uv,out vec3 col,out float h,out float ro,out float me){
 
   /* ---------- 共通PBRマテリアル ---------- */
   const PNORM = `vec3 pNorm(vec3 P,vec3 N,vec2 uv,vec3 m){vec3 a=dFdx(P),b=dFdy(P);vec2 u=dFdx(uv),v=dFdy(uv);vec3 bp=cross(b,N),ap=cross(N,a);vec3 X=bp*u.x+ap*v.x,Y=bp*u.y+ap*v.y;float k=inversesqrt(max(dot(X,X),dot(Y,Y))+1e-12);return normalize(X*(m.x*k)+Y*(m.y*k)+N*m.z);}`;
-  const shared = { tPanel: { value: null }, uTime: { value: 0 } };
+  const shared = { tPanel: { value: null }, tArmor: { value: null }, uTime: { value: 0 } };
   HG.shared = shared;
 
   function uber(coat, o) {
     const M = coat ? new T.MeshPhysicalMaterial({ vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.1 }) : new T.MeshStandardMaterial({ vertexColors: true });
-    const U = { tPanel: shared.tPanel, uBump: { value: 1 }, uFlash: { value: 0 }, uGlow: { value: 1 }, uWear: { value: 0.5 }, uBuild: { value: 1e4 }, uRim: { value: new T.Color(0, 0, 0) } };
+    const U = { tPanel: shared.tPanel, uBump: { value: 1 }, uFlash: { value: 0 }, uGlow: { value: 1 }, uWear: { value: 0.06 }, uBuild: { value: 1e4 }, uRim: { value: new T.Color(0, 0, 0) } };
     M.userData.U = U;
     M.onBeforeCompile = s => {
       Object.assign(s.uniforms, U);
@@ -316,7 +332,7 @@ void main(){float r=length(vQ),f=1.-vK;vec4 o=vec4(0.);
       gl.info.autoReset = false;
       this.scale = 1; this.key = ''; this.q = HG.QUALITY.mid; this.waves = [];
       this.panel = bake(gl, 1024, PANEL, 2.6, true);
-      shared.tPanel.value = this.panel.map;
+      shared.tPanel.value = this.panel.map; shared.tArmor.value = (this.armor = bake(gl, 1024, ARMOR, 1.6, true)).map;
       this.smoke = bake(gl, 512, SMOKE, 1, false);
       this.smokeTex = this.packSmoke();
       this.build();
