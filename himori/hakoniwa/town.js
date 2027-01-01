@@ -15,7 +15,7 @@
   const PICS = {};
   function person(who) {
     if (PICS[who]) return PICS[who]; const t = new T.Texture(), o = PICS[who] = { t, rows: who === 'sora' ? 3 : 1, ok: false }, i = new Image(); t.encoding = T.sRGBEncoding; t.anisotropy = 4;
-    i.onload = () => { t.image = i; t.needsUpdate = true; o.ok = true; }; i.src = 'cast/' + who + '_s.webp?v=b266af5f14a1'; return o;
+    i.onload = () => { t.image = i; t.needsUpdate = true; o.ok = true; }; i.src = 'cast/' + who + '_s.webp?v=97e4d51d6502'; return o;
   }
   HG.person = person;
 
