@@ -166,7 +166,7 @@ void deco(vec2 p,inout vec3 dc,inout float ro,inout float me,inout vec3 em){${gl
  vec3 rc=texture2D(tRefl,ru,roughnessFactor*7.).rgb;outgoingLight+=min(rc,vec3(8.))*uRefl*mix(fr,1.,.28)*(1.-roughnessFactor*.75);}
 #include <output_fragment>`);
     };
-    M.customProgramCacheKey = () => 'floor' + glsl.length + ':' + tile;
+    M.customProgramCacheKey = () => 'floor' + glsl + ':' + tile;
     return M;
   }
   shared.tRefl = { value: null }; shared.uReflM = { value: new T.Matrix4() }; shared.uReflOn = { value: 0 };

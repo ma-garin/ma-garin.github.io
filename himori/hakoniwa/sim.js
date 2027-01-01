@@ -17,8 +17,9 @@
     };
   }
 
-  const IDEAL = { pulse: 11, rapid: 12, scatter: 5, rail: 17, bee: 13, disc: 11, burner: 5, blade: 5 };
-  const REACH = { pulse: 26, rapid: 24, scatter: 11, rail: 45, bee: 28, disc: 40, burner: 10, blade: 8.5 };
+  const IDEAL = { disc: 11, blade: 5 };
+  const REACH = {}; HG.PARTS.main.forEach(p => { REACH[p.id] = p.reach; if (p.ideal) IDEAL[p.id] = p.ideal; });
+  Object.assign(REACH, { disc: 40, blade: 8.5 });
 
   /* CPUの強さ Lv.1〜10。反応・命中・手数・移動・威力・HPをまとめて決める */
   HG.cpu = function (lv) {
@@ -40,15 +41,19 @@
       this.mines = [];
       this.zones = [];
       this.nid = 1;
+      this.train = !!opt.train;
       const sp = this.arena.half - 6;
-      this.robots = [this.makeRobot(0, opt.a, sp), this.makeRobot(1, opt.b, -sp)];
+      this.duo = !!opt.a2; this.robots = [this.makeRobot(0, opt.a, sp), this.makeRobot(1, opt.b, -sp)];
+      /* 2on2: 偶数番が味方、奇数番が敵 */
+      if (this.duo) { this.robots.push(this.makeRobot(2, opt.a2, sp), this.makeRobot(3, opt.b2, -sp)); this.robots.forEach(r => { r.x = (r.idx < 2 ? -1 : 1) * 5.5 * (r.idx % 2 ? -1 : 1); }); }
+      this.initField();
       /* 射出: 中央の発射台から撃ち出され、落下中は着地点を動かせる */
-      if (opt.launch) { this.launched = true; } if (opt.launch) this.robots.forEach(r => { r.cube = { p: -1, t: 0, tx: r.x, tz: r.z, sx: r.x, sz: r.z, n: 1 + Math.floor(this.rand() * 6) }; r.x = r.idx ? -0.9 : 0.9; r.y = 6.4; r.z = 0; });
+      if (opt.launch) { this.launched = true; } if (opt.launch) this.robots.forEach(r => { r.cube = { p: -1, t: 0, tx: r.x, tz: r.z, sx: r.x, sz: r.z, n: 1 + Math.floor(this.rand() * 6) }; r.x = (r.idx % 2 ? -0.9 : 0.9) * (r.idx > 1 ? 2.3 : 1); r.y = 6.4; r.z = 0; });
     }
 
     makeRobot(idx, cfg, z) {
       const r = {
-        idx, x: 0, y: 0, z, vx: 0, vy: 0, vz: 0, face: idx === 0 ? Math.PI : 0, onGround: true,
+        idx, tgt: 1 - (idx % 2), out: false, x: 0, y: 0, z, vx: 0, vy: 0, vz: 0, face: idx % 2 === 0 ? Math.PI : 0, onGround: true,
         state: 'normal', stateT: 0, stagger: 0, staggerDelay: 0, hitstun: 0, stunT: 0, slowT: 0, moveSlowT: 0,
         dashT: 0, dashCd: 0, dashX: 0, dashZ: 0, cdMain: 0, cdSub: 0.8, cdBack: 2, burst: 0, burstT: 0,
         windup: 0, atk: null, atkCd: 0, landT: 0, topY: 0, aim: null, blade: 0, bladeHit: false, reload: 0, jetT: 0, repairT: 0, shieldT: 0, shieldHp: 0,
@@ -62,8 +67,7 @@
       r.dmgMul = (cfg.dmgMul || 1) * (r.c ? r.c.dmg : 1);
       r.mirror = !!cfg.mirror;
       r.level = r.c ? r.c.k : cfg.level === undefined ? 0.5 : cfg.level;
-      r.airJumps = r.p.body.airJump;
-      r.airDashes = r.p.body.airDash;
+      r.airJumps = r.p.body.airJump; r.airDashes = r.p.body.airDash;
       r.ai = { t: 0, mx: 0, mz: 0, strafe: this.rand() < 0.5 ? -1 : 1, strafeT: 1, fire: false, hold: false, seen: new Set(), stuck: 0 };
       return r;
     }
@@ -77,9 +81,16 @@
     }
 
     maxPoise(r) { return r.p.body.poise + (r.p.legs.poise || 0); }
-    invincible(r) { return (r.cube && r.cube.p < 1) || r.state === 'reboot' || (r.atk && r.atk.p === 1); }
-    aimable(r) { return ['lob', 'cluster', 'gravity', 'pillar'].includes(r.p.sub.type); }
-    targetOf(r) { const e = this.robots[1 - r.idx]; return e.decoy || e; }
+    invincible(r) { return r.out || (r.cube && r.cube.p < 1) || r.state === 'reboot' || (r.atk && r.atk.p === 1); }
+    aimable(r) { return r.p.sub.type === 'arm' ? r.p.sub.aim : ['lob', 'cluster', 'gravity', 'pillar'].includes(r.p.sub.type); }
+    foe(i) { return this.robots[this.robots[i].tgt]; }
+    foes(i) { return this.duo ? this.robots.filter(r => r.idx % 2 !== i % 2 && !r.out) : [this.robots[1 - i]]; }
+    targetOf(r) { const e = this.foe(r.idx); return e.decoy || e; }
+    /* 2on2: 狙う相手を近いほうへ切り替える。自分の機体は、倒したときとボタンでだけ替わる */
+    retarget(dt) {
+      this.robots.forEach(r => { const now = this.robots[r.tgt], L = this.foes(r.idx); r.tgT = (r.tgT || 0) - dt; if (!L.length || (!now.out && (!r.c || r.tgT > 0))) return; r.tgT = 2 + this.rand() * 2; const D = e => Math.hypot(e.x - r.x, e.z - r.z) - (e === now ? 4 : 0); r.tgt = L.reduce((a, b) => (D(b) < D(a) ? b : a)).idx; });
+    }
+    swapTarget(i) { const L = this.foes(i).filter(e => e.idx !== this.robots[i].tgt); if (L.length) { this.robots[i].tgt = L[0].idx; this.emit({ t: 'target', idx: i }); } }
     emit(e) { this.events.push(e); }
 
     step(dt, in0, in1) {
@@ -89,9 +100,11 @@
         return;
       }
       this.elapsed += dt;
-      this.time -= dt;
-      const inputs = [in0 || this.think(this.robots[0], dt), in1 || this.think(this.robots[1], dt)];
-      this.robots.forEach(r => this.updateRobot(r, inputs[r.idx], dt));
+      if (!this.train) this.time -= dt;
+      this.stepField(dt);
+      if (this.duo) this.retarget(dt);
+      const inputs = this.robots.map((r, i) => (r.out ? null : (i === 0 && in0) || (i === 1 && in1) || this.think(r, dt)));
+      this.robots.forEach(r => (r.out ? (r.outT += dt, this.move(r, null, dt, false)) : this.updateRobot(r, inputs[r.idx], dt)));
       this.separate();
       this.updateShots(dt);
       this.updateMines(dt);
@@ -99,19 +112,18 @@
       this.updateUnits(dt);
       if (!this.over && this.time <= 0) {
         this.time = 0;
-        const [a, b] = this.robots;
-        const ra = a.hp / a.maxHp, rb = b.hp / b.maxHp;
+        const sum = t => this.robots.filter(r => r.idx % 2 === t).reduce((n, r) => n + r.hp / r.maxHp, 0), ra = sum(0), rb = sum(1);
         this.end(ra > rb ? 0 : rb > ra ? 1 : -1, true);
       }
     }
 
     updateRobot(r, inp, dt) {
-      ['dashCd', 'landT', 'atkCd', 'cdMain', 'cdSub', 'cdBack', 'hitstun', 'stunT', 'slowT', 'moveSlowT', 'jetT', 'shieldT'].forEach(k => {
+      ['dashCd', 'landT', 'atkCd', 'cdMain', 'cdSub', 'cdBack', 'hitstun', 'stunT', 'slowT', 'moveSlowT', 'jetT', 'shieldT', 'hsImm'].forEach(k => {
         if (r[k] > 0) r[k] -= dt;
       });
       if (r.reload > 0) { r.reload -= dt; if (r.reload <= 0) r.ammo = r.p.main.clip || 0; }
       if (r.cube) {
-        const q = r.cube, lim = this.arena.half - 2, sx = r.idx ? -0.9 : 0.9; q.t += dt;
+        const q = r.cube, lim = this.arena.half - 2, sx = (r.idx % 2 ? -0.9 : 0.9) * (r.idx > 1 ? 2.3 : 1); q.t += dt;
         if (q.p < 0) {
           /* 3カウントのあいだに射出方向を決める */
           if (inp && !r.c) { q.tx = clamp(q.tx + inp.x * 17 * dt, -lim, lim); q.tz = clamp(q.tz + inp.z * 17 * dt, -lim, lim); }
@@ -121,7 +133,7 @@
           const k = Math.min(1, q.t / 1.25), f = this.floorAt(q.tx, q.tz, 99); r.x = lerp(sx, q.tx, k); r.z = lerp(0, q.tz, k); r.y = lerp(6.4, f, k) + 20 * k * (1 - k);
           if (k >= 1) { q.p = 1; q.d = q.t0 = 0.45 + (q.n - 1) * 0.24; this.emit({ t: 'land', idx: r.idx, n: q.n }); }
         } else { q.d -= dt + (inp && inp.mash ? 0.07 : 0); if (q.d <= 0) { r.cube = null; r.onGround = true; this.emit({ t: 'formed', idx: r.idx }); } }
-        const o = this.robots[1 - r.idx]; r.face = Math.atan2(o.x - r.x, o.z - r.z); r.vx = r.vy = r.vz = 0;
+        const o = this.foe(r.idx); r.face = Math.atan2(o.x - r.x, o.z - r.z); r.vx = r.vy = r.vz = 0;
         return;
       }
       r.staggerDelay -= dt;
@@ -164,7 +176,7 @@
       }
       if (r.burst > 0) {
         r.burstT -= dt;
-        if (r.burstT <= 0) { this.shoot(r, r.p.main, 0, {}); r.burst--; r.burstT = r.p.main.gap; }
+        if (r.burstT <= 0) { if (r.p.main.type === 'arm') { this.volley(r); r.burst--; r.burstT = r.pat.gap; } else { this.shoot(r, r.p.main, 0, {}); r.burst--; r.burstT = r.p.main.gap; } }
       }
       if (r.repairT > 0) {
         const b = r.p.back;
@@ -185,7 +197,7 @@
     }
 
     updateTackle(r, dt) {
-      const a = r.atk, w = a.w, t = this.targetOf(r), e = this.robots[1 - r.idx];
+      const a = r.atk, w = a.w, t = this.targetOf(r), e = this.foe(r.idx);
       a.t -= dt;
       const dx = t.x - r.x, dz = t.z - r.z, d = Math.hypot(dx, dz) || 1;
       if (a.p === 0) { r.vx *= 0.8; r.vz *= 0.8; r.vy = Math.max(r.vy, -2); if (a.t <= 0) { a.p = 1; a.t = w.act; a.x = dx / d; a.z = dz / d; this.emit({ t: 'dash', idx: r.idx }); } return; }
@@ -194,12 +206,12 @@
         if (back) { r.vx = (-dx / d) * 9 + (-dz / d) * a.side * 20; r.vz = (-dz / d) * 9 + (dx / d) * a.side * 20; r.vy = 0; a.x = dx / d; a.z = dz / d; }
         else {
           const k = Math.min(1, dt * 5); a.x += (dx / d - a.x) * k; a.z += (dz / d - a.z) * k; const l = Math.hypot(a.x, a.z) || 1;
-          r.vx = (a.x / l) * w.sp; r.vz = (a.z / l) * w.sp; r.vy = w.hop ? w.hop * (2 * a.t / w.act - 1) : w.vy ? w.vy * Math.min(1, a.t / w.act + 0.2) : clamp((t.y - r.y) * 5, -14, 7);
+          r.vx = (a.x / l) * w.sp; r.vz = (a.z / l) * w.sp; r.vy = w.dive ? (a.t > w.act * 0.58 ? 17 : clamp((t.y - r.y) * 9, -30, 4)) : w.hop ? w.hop * (2 * a.t / w.act - 1) : w.vy ? w.vy * Math.min(1, a.t / w.act + 0.2) : clamp((t.y - r.y) * 5, -14, 7);
           if (!a.hit && d < 2.3 && Math.abs(t.y - r.y) < 2.7) {
             a.hit = true;
             if (t !== e) t.hp = 0;
             else if (this.invincible(e)) { a.t = 0; r.vx *= -0.5; r.vz *= -0.5; this.emit({ t: 'block', x: (r.x + e.x) / 2, y: r.y + 1.4, z: (r.z + e.z) / 2 }); }
-            else if (this.damage(e, w.dmg, 999, r.idx)) { e.vy = Math.max(e.vy, 13); e.vx = (a.x / l) * 13; e.vz = (a.z / l) * 13; this.emit({ t: 'tackle', idx: e.idx, x: e.x, y: e.y + 1.3, z: e.z }); a.t = Math.min(a.t, 0.05); }
+            else if (this.damage(e, w.dmg * r.p.body.tk, 999, r.idx)) { e.vy = Math.max(e.vy, 13); e.vx = (a.x / l) * 13; e.vz = (a.z / l) * 13; this.emit({ t: 'tackle', idx: e.idx, x: e.x, y: e.y + 1.3, z: e.z }); a.t = Math.min(a.t, 0.05); }
           }
         }
         if (a.t <= 0) { a.p = 2; a.t = a.hit ? w.rec * 0.45 : w.rec; }
@@ -210,22 +222,23 @@
     }
 
     jump(r, inp) {
-      const legs = r.p.legs;
-      if (r.onGround) { r.vy = legs.jump * 1.2; r.onGround = false; r.cut = true; this.emit({ t: 'jump', idx: r.idx }); }
+      const legs = r.p.legs, B = r.p.body;
+      if (r.onGround) { r.vy = legs.jump * 1.2 * B.jmp; r.onGround = false; r.cut = true; this.emit({ t: 'jump', idx: r.idx }); }
       else if (r.airDashes > 0 && inp && Math.hypot(inp.x, inp.z) > 0.25) this.dash(r, inp);
-      else if (r.airJumps > 0) { r.vy = legs.jump * 0.85; r.airJumps--; r.dashT = 0; r.cut = false; this.emit({ t: 'jump', idx: r.idx }); }
+      else if (r.airJumps > 0) { r.vy = legs.jump * 0.95 * B.mj; if (inp && Math.hypot(inp.x, inp.z) > 0.25) { const q = 13 * (B.drift || 1) * (legs.tm || 1) * (legs.air || 1); r.vx = inp.x * q; r.vz = inp.z * q; } r.airJumps--; r.dashT = 0; r.cut = false; this.emit({ t: 'jump', idx: r.idx }); }
       else if (r.airDashes > 0) this.dash(r, inp || {});
     }
 
     dash(r, inp) {
       if (r.dashCd > 0 || r.blade > 0) return;
-      if (r.airDashes <= 0) return;
+      const B = r.p.body, lg = r.p.legs;
+      if (r.airDashes <= 0) { if (r.onGround || r.airJumps > 0) this.jump(r, inp); return; }
       let x = inp.x || 0, z = inp.z || 0;
       const m = Math.hypot(x, z);
       if (m < 0.2) { x = Math.sin(r.face); z = Math.cos(r.face); } else { x /= m; z /= m; }
       r.dashX = x; r.dashZ = z;
-      r.dashT = r.p.legs.dashTime;
-      r.dashCd = r.p.legs.dashTime + 0.06;
+      r.dashT = B.dt * lg.tm;
+      r.dashCd = r.dashT + 0.05; r.dashK = B.dsp * lg.dm; r.dashVy = -Math.sin(B.ang * Math.PI / 180) * r.dashK * (r.onGround && B.ang > 0 ? 0 : 1);
       r.airDashes--;
       if (r.onGround) { r.y += 0.5; r.onGround = false; }
       r.cut = false;
@@ -233,7 +246,7 @@
     }
 
     move(r, inp, dt, live) {
-      const legs = r.p.legs;
+      const legs = r.p.legs, B = r.p.body;
       let mx = 0, mz = 0;
       if (inp) {
         mx = inp.x || 0; mz = inp.z || 0;
@@ -243,19 +256,21 @@
       const going = r.onGround && r.moveSlowT <= 0 && Math.hypot(mx, mz) > 0.6;
       r.run = going ? Math.min(1, (r.run || 0) + dt / 1.3) : r.onGround ? 0 : r.run || 0;
       const slip = r.moveSlowT > 0 && r.onGround && !legs.stable;
-      const spd = legs.speed * (0.88 + 0.32 * r.run) * (r.slowT > 0 ? 0.55 : 1) * (r.jetT > 0 ? 1.25 : 1) * (r.moveSlowT > 0 && !legs.stable ? 0.12 : 1);
+      const ice = r.onGround && r.y < 0.05 && this.fields.length && this.fieldAt(r.x, r.z, 'ice') ? 0.14 : 1;
+      const spd = legs.speed * (r.onGround ? B.spd : lerp(B.spd, 1, 0.6) * legs.air * (B.drift || 1)) * (0.88 + 0.32 * r.run) * (r.slowT > 0 ? 0.55 : 1) * (r.jetT > 0 ? 1.25 : 1) * (r.moveSlowT > 0 && !legs.stable ? 0.12 : 1);
       if (r.dashT > 0 && live) {
         r.dashT -= dt;
-        const k = legs.dash * (r.slowT > 0 ? 0.6 : 1);
-        r.vx = r.dashX * k; r.vz = r.dashZ * k; r.vy = 0;
+        const k = r.dashK * (r.slowT > 0 ? 0.6 : 1);
+        if (r.p.body.dt > 0.5 && inp && Math.hypot(mx, mz) > 0.3) { r.dashX = lerp(r.dashX, mx, Math.min(1, dt * 4)); r.dashZ = lerp(r.dashZ, mz, Math.min(1, dt * 4)); }
+        r.vx = r.dashX * k; r.vz = r.dashZ * k; r.vy = r.dashVy || 0;
       } else {
-        const acc = (r.onGround ? legs.accel : legs.accel * 0.6) * dt;
+        const acc = (r.onGround ? legs.accel * (B.acc || 1) : 43) * ice * dt;
         const slide = r.state === 'down' || !live || slip;
-        r.vx = approach(r.vx, slide ? 0 : mx * spd, slide ? (slip ? 24 : 18) * dt : acc);
-        r.vz = approach(r.vz, slide ? 0 : mz * spd, slide ? (slip ? 24 : 18) * dt : acc);
+        r.vx = approach(r.vx, slide ? 0 : mx * spd, slide ? (slip ? 24 : 18) * (ice < 1 ? 0.3 : 1) * dt : acc);
+        r.vz = approach(r.vz, slide ? 0 : mz * spd, slide ? (slip ? 24 : 18) * (ice < 1 ? 0.3 : 1) * dt : acc);
         if (r.windup > 0) { r.vx = approach(r.vx, 0, 140 * dt); r.vz = approach(r.vz, 0, 140 * dt); }
         if (r.vy > 0 && r.cut && inp && !inp.jumpHeld) r.vy -= G * 1.3 * dt;
-        r.vy -= G * (r.vy < 0 ? legs.fall : 1) * dt;
+        r.vy -= G * (r.vy < 0 ? legs.fall * B.fall : legs.snap || 1) * dt;
         /* 空中で撃つと、その場でゆっくり降りる */
         if (!r.onGround && r.moveSlowT > 0 && r.vy < 1) r.vy = Math.max(r.vy * 0.8, -3.2);
         if (r.windup > 0 && r.vy < 0) r.vy *= 0.85;
@@ -271,19 +286,19 @@
       if (r.onGround) r.topY = r.y; else r.topY = Math.max(r.topY, r.y);
       if (r.y <= floor) {
         /* 着地の隙: 高く跳ぶほど長い */
-        if (!r.onGround && live && r.state !== 'down' && !r.atk && r.blade <= 0) r.landT = Math.min(0.34, 0.05 + Math.max(0, r.topY - floor) * 0.055) * (legs.land || 1);
+        if (!r.onGround && live && r.state !== 'down' && !r.atk && r.blade <= 0) r.landT = Math.min(0.34, 0.05 + Math.max(0, r.topY - floor) * 0.055) * (legs.land || 1) * B.land;
         r.y = floor;
         if (r.vy < 0) r.vy = 0;
         r.onGround = true;
-        r.airJumps = r.p.body.airJump;
-        r.airDashes = r.p.body.airDash;
+        this.refill(r);
       } else r.onGround = false;
+      if (live && !r.cube) this.touchField(r, dt, floor);
     }
 
     floorAt(x, z, prevY) {
       let f = 0;
       for (const o of this.arena.obstacles) {
-        if (Math.abs(x - o.x) < o.w / 2 + RAD * 0.6 && Math.abs(z - o.z) < o.d / 2 + RAD * 0.6 && o.h <= prevY + 0.45 && o.h > f) f = o.h;
+        if (!o.ghost && Math.abs(x - o.x) < o.w / 2 + RAD * 0.6 && Math.abs(z - o.z) < o.d / 2 + RAD * 0.6 && o.h <= prevY + 0.45 && o.h > f) f = o.h;
       }
       return f;
     }
@@ -302,18 +317,19 @@
     }
 
     separate() {
-      if (this.robots[0].cube || this.robots[1].cube) return;
-      const [a, b] = this.robots;
-      const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
-      if (d < RAD * 2 && Math.abs(a.y - b.y) < HEIGHT) {
-        const push = (RAD * 2 - d) / 2, nx = d > 0.01 ? dx / d : 1, nz = d > 0.01 ? dz / d : 0;
-        a.x -= nx * push; a.z -= nz * push; b.x += nx * push; b.z += nz * push;
+      const L = this.robots.filter(r => !r.cube && !r.out); if (L.length < 2 || (!this.duo && L.length < this.robots.length)) return;
+      for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+        const a = L[i], b = L[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
+        if (d < RAD * 2 && Math.abs(a.y - b.y) < HEIGHT) {
+          const push = (RAD * 2 - d) / 2, nx = d > 0.01 ? dx / d : 1, nz = d > 0.01 ? dz / d : 0;
+          a.x -= nx * push; a.z -= nz * push; b.x += nx * push; b.z += nz * push;
+        }
       }
     }
 
     updateBlade(r, dt) {
       r.blade -= dt;
-      const t = this.targetOf(r), e = this.robots[1 - r.idx];
+      const t = this.targetOf(r), e = this.foe(r.idx);
       const dx = t.x - r.x, dz = t.z - r.z, d = Math.hypot(dx, dz) || 1;
       if (d > 1.4) { r.vx = (dx / d) * 30; r.vz = (dz / d) * 30; } else { r.vx = 0; r.vz = 0; }
       r.vy = clamp((t.y - r.y) * 9, -18, 18);
@@ -330,6 +346,8 @@
     fireMain(r) {
       const w = r.p.main;
       if (r.cdMain > 0 || r.reload > 0 || r.burst > 0 || r.blade > 0) return;
+      if (r.state === 'reboot') r.stateT = Math.min(r.stateT, 1.2);
+      if (w.type === 'arm') return this.fireArm(r);
       r.cdMain = w.cd;
       if (w.type === 'burst') { r.burst = w.shots; r.burstT = 0; }
       else if (w.type === 'auto') {
@@ -380,12 +398,13 @@
     fireSub(r) {
       const w = r.p.sub;
       if (r.cdSub > 0) return;
-      r.cdSub = w.cd;
+      r.cdSub = (!r.onGround && w.cdA) || w.cd;
       let t = r.aim || this.targetOf(r);
       if (r.c && r.c.miss) { const a = this.rand() * 6.283, q = r.c.miss * (0.4 + this.rand() * 0.6), lim = this.arena.half - 1; t = { x: clamp(t.x + Math.cos(a) * q, -lim, lim), y: t.y, z: clamp(t.z + Math.sin(a) * q, -lim, lim), vx: t.vx, vz: t.vz }; }
       const sx = r.x + Math.cos(r.face) * 0.6, sy = r.y + 1.5, sz = r.z - Math.sin(r.face) * 0.6;
       const extra = { bomb: w, btype: w.type, color: w.color, k: r.onGround ? 1 : 0.75 };
-      if (w.type === 'line') {
+      if (w.type === 'arm') this.throwArm(r, w, t);
+      else if (w.type === 'line') {
         const dx = t.x - sx, dy = t.y + 0.9 - sy, dz = t.z - sz, len = Math.hypot(dx, dy, dz) || 1;
         this.shots.push(Object.assign({
           id: this.nid++, owner: r.idx, kind: 'bomb', x: sx, y: sy, z: sz,
@@ -410,18 +429,11 @@
     fireBack(r, inp) {
       const b = r.p.back;
       if (r.cdBack > 0) return;
+      if (b.type === 'pod' && !this.firePod(r, b, inp)) return;
       r.cdBack = b.cd;
       this.emit({ t: 'back', idx: r.idx, kind: b.type, x: r.x, y: r.y, z: r.z, radius: b.radius });
-      const e = this.robots[1 - r.idx];
-      if (b.type === 'pod') {
-        /* 入力した方向へ撃ち出す。入力がなければ相手の方向。撃つ隙はない */
-        let x = (inp && inp.x) || 0, z = (inp && inp.z) || 0, l = Math.hypot(x, z);
-        if (l < 0.25 || r.c) { x = Math.sin(r.face); z = Math.cos(r.face); l = 1; } x /= l; z /= l;
-        for (let i = 0; i < b.count; i++) {
-          const w = (i - (b.count - 1) / 2) * b.fan, c = Math.cos(w), s = Math.sin(w), q = b.mode === 'wall' ? 3.5 + i * 3.4 : 0, dx = b.mode === 'wall' ? x : x * c + z * s, dz = b.mode === 'wall' ? z : z * c - x * s;
-          this.shots.push({ id: this.nid++, owner: r.idx, kind: 'pod', mode: b.mode, x: r.x, y: r.y + 2, z: r.z, dx, dz, goal: q, vx: dx * 14, vy: 5, vz: dz * 14, homing: 0, dmg: b.dmg, poise: b.poise, life: b.life + i * 0.15, age: 0, r: 0.45, boom: b.radius, bounces: b.mode === 'seek' ? 3 : 0, color: b.color });
-        }
-      } else if (b.type === 'drone') { r.droneT = b.dur; r.droneCd = 0.3; }
+      const e = this.foe(r.idx);
+      if (b.type === 'drone') { r.droneT = b.dur; r.droneCd = 0.3; }
       else if (b.type === 'shield') { r.shieldT = b.dur; r.shieldHp = b.hits; }
       else if (b.type === 'missile') {
         for (let i = 0; i < b.count; i++) {
@@ -436,13 +448,13 @@
       else if (b.type === 'decoy') {
         const a = this.rand() * Math.PI * 2;
         r.decoy = { x: r.x, y: r.y, z: r.z, vx: Math.cos(a) * 7, vz: Math.sin(a) * 7, t: b.dur, hp: 120 };
-        r.dashX = -Math.cos(a); r.dashZ = -Math.sin(a); r.dashT = 0.2;
-      } else if (b.type === 'jet') { r.jetT = b.dur; r.airDashes = r.p.body.airDash; r.vy = Math.max(r.vy, 9); r.onGround = false; }
+        r.dashX = -Math.cos(a); r.dashZ = -Math.sin(a); r.dashT = 0.2; r.dashK = 26; r.dashVy = 0;
+      } else if (b.type === 'jet') { r.jetT = b.dur; this.refill(r); r.vy = Math.max(r.vy, 9); r.onGround = false; }
       else if (b.type === 'emp') {
         const near = o => Math.hypot(o.x - r.x, o.z - r.z) < b.radius;
         this.shots = this.shots.filter(s => s.owner === r.idx || !near(s));
         this.mines = this.mines.filter(m => m.owner === r.idx || !near(m));
-        if (near(e) && !this.invincible(e)) {
+        for (const e of this.foes(r.idx)) if (near(e) && !this.invincible(e)) {
           e.stunT = b.stun; e.dashT = 0; e.shieldT = 0; e.droneT = 0; e.jetT = 0; e.windup = 0; e.burst = 0;
           this.damage(e, b.dmg, 15, r.idx);
         }
@@ -480,7 +492,7 @@
 
     boxAt(x, y, z, pad) {
       for (const o of this.arena.obstacles) {
-        if (y < o.h && Math.abs(x - o.x) < o.w / 2 + pad && Math.abs(z - o.z) < o.d / 2 + pad) return o;
+        if (!o.ghost && y < o.h && Math.abs(x - o.x) < o.w / 2 + pad && Math.abs(z - o.z) < o.d / 2 + pad) return o;
       }
       return null;
     }
@@ -504,14 +516,17 @@
         if (s.dead) continue;
         s.age += dt;
         s.life -= dt;
-        if (s.kind === 'pod') this.steerPod(s, dt);
+        if (s.kind === 'pod') this.steerArm(s, dt);
+        else if (s.kind === 'arm') { this.phase(s, dt); if (s.dead) continue; }
+        else if (s.path) { const q = s.path, k = Math.min(1, s.age / q.T), f = i => (1 - k) * (1 - k) * q.a[i] + 2 * k * (1 - k) * q.b[i] + k * k * q.c[i]; s.vx = (f(0) - s.x) / dt; s.vy = (f(1) - s.y) / dt; s.vz = (f(2) - s.z) / dt; }
+        else if (s.bomb && s.bomb.before) { const t = this.targetOf(this.robots[s.owner]); if (Math.hypot(t.x - s.x, t.z - s.z) < s.bomb.before) s.life = 0; }
         if (s.grav) s.vy -= s.grav * dt;
         if (s.homing > 0 && s.age > (s.homeDelay || 0.05)) {
           const t = this.targetOf(this.robots[s.owner]);
           const dx = t.x - s.x, dy = t.y + 1.1 - s.y, dz = t.z - s.z;
           if (s.kind === 'missile') { if (s.age < 1.8) this.turn(s, dx, dy, dz, s.homing * dt); }
           else if (dx * s.vx + dy * s.vy + dz * s.vz > 0) this.turn(s, dx, dy, dz, s.homing * dt);
-          else if (s.kind !== 'seek' && s.kind !== 'disc') s.homing = 0;
+          else if (s.kind !== 'seek' && s.kind !== 'disc' && !s.keep) s.homing = 0;
           else this.turn(s, dx, dy, dz, s.homing * dt * 0.6);
         }
         const n = Math.max(1, Math.ceil((Math.hypot(s.vx, s.vy, s.vz) * dt) / 0.45));
@@ -528,22 +543,15 @@
       }
     }
 
-    steerPod(s, dt) {
-      const t = this.targetOf(this.robots[s.owner]), dx = t.x - s.x, dy = t.y + 1.2 - s.y, dz = t.z - s.z, d = Math.hypot(dx, dz) || 1, k = Math.min(1, dt * 3);
-      const go = (x, y, z) => { s.vx += (x - s.vx) * k; s.vy += (y - s.vy) * Math.min(1, dt * 8); s.vz += (z - s.vz) * k; };
-      if (s.mode === 'seek') { const hot = s.age > 0.5; go(hot ? (dx / d) * 8.5 : s.dx * 14, (0.6 - s.y) * 5, hot ? (dz / d) * 8.5 : s.dz * 14); }
-      else if (s.mode === 'wall') { const f = Math.min(1, s.age / 0.45), w = f < 1 ? s.goal / 0.45 : 0; s.vx = s.dx * w; s.vz = s.dz * w; s.vy = (1.2 - s.y) * 6; if (f >= 1 && Math.hypot(dx, dy, dz) < 2.6) s.life = 0; }
-      else { const drop = s.age > 0.7 && d < 2.4; go(drop ? 0 : (dx / d) * Math.min(7, d * 3), drop ? -17 : (Math.min(9, t.y + 5.5) - s.y) * 4, drop ? 0 : (dz / d) * Math.min(7, d * 3)); }
-    }
-
     collide(s) {
       const half = this.arena.half, isBomb = s.kind === 'bomb' || !!s.boom;
       const end = () => { if (isBomb) this.detonate(s); return true; };
       if (Math.abs(s.x) > half || Math.abs(s.z) > half) {
-        if (s.kind === 'disc' && s.bounces > 0) {
+        if ((s.kind === 'disc' || s.mode === 'bounce') && s.bounces > 0) {
+          if (s.kind === 'pod') { if (Math.abs(s.x) > half) s.dx *= -1; if (Math.abs(s.z) > half) s.dz *= -1; }
           if (Math.abs(s.x) > half) { s.vx *= -1; s.x = clamp(s.x, -half, half); }
           if (Math.abs(s.z) > half) { s.vz *= -1; s.z = clamp(s.z, -half, half); }
-          s.bounces--; s.homing = 1.6;
+          s.bounces--; if (s.kind === 'disc') s.homing = 1.6;
         } else {
           s.x = clamp(s.x, -half, half); s.z = clamp(s.z, -half, half);
           return end();
@@ -555,36 +563,38 @@
       }
       const o = this.boxAt(s.x, s.y, s.z, s.r * 0.5);
       if (o) {
-        if ((s.kind === 'disc' || s.mode === 'seek') && s.bounces > 0) {
+        if ((s.kind === 'disc' || s.kind === 'pod') && s.bounces > 0) {
           const px = o.w / 2 - Math.abs(s.x - o.x), pz = o.d / 2 - Math.abs(s.z - o.z);
           if (px < pz) { s.vx *= -1; s.x = o.x + Math.sign(s.x - o.x || 1) * (o.w / 2 + 0.5); }
           else { s.vz *= -1; s.z = o.z + Math.sign(s.z - o.z || 1) * (o.d / 2 + 0.5); }
-          s.bounces--; s.homing = 1.6;
+          s.bounces--; if (s.kind === 'disc') s.homing = 1.6; if (px < pz) s.dx *= -1; else s.dz *= -1;
           this.hitBox(o, s.dmg);
         } else { if (!isBomb) this.hitBox(o, s.dmg); return end(); }
       }
-      const e = this.robots[1 - s.owner];
+      for (const e of this.foes(s.owner)) {
       if (e.shieldT > 0 && Math.hypot(s.x - e.x, s.y - e.y - 1.1, s.z - e.z) < 1.9) {
         e.shieldHp -= s.kind === 'rail' ? 4 : s.kind === 'flame' ? 0.25 : 1;
         if (e.shieldHp <= 0) e.shieldT = 0;
         this.emit({ t: 'block', x: s.x, y: s.y, z: s.z });
         return end();
       }
-      const touches = a => Math.hypot(s.x - a.x, s.z - a.z) < RAD + s.r && s.y > a.y - s.r && s.y < a.y + HEIGHT + s.r;
-      if (!this.invincible(e) && !(e.p.body.trait === 'phase' && e.dashT > 0) && touches(e)) {
+      const touches = a => { const k = (a.p && a.p.body.size) || 1; return Math.hypot(s.x - a.x, s.z - a.z) < RAD * k + s.r && s.y > a.y - s.r && s.y < a.y + HEIGHT * k + s.r; };
+      if (!this.invincible(e) && !(e.p.body.trait === 'phase' && e.dashT > 0 && !isBomb) && touches(e)) {
         if (isBomb) this.detonate(s);
-        else this.damage(e, s.dmg, s.poise, s.owner, true);
+        else if (s.kind === 'arm') this.armHit(s, e); else this.damage(e, s.dmg, s.poise, s.owner, true);
         return true;
       }
       if (e.decoy && touches(e.decoy)) {
         e.decoy.hp -= s.dmg || 100;
         return end();
       }
+      }
       return false;
     }
 
     detonate(s) {
       const y = Math.max(0.2, s.y);
+      if (s.kind === 'pod' || s.btype === 'arm') return this.burstArm(s);
       if (s.boom) { this.explode(s.x, y, s.z, s.boom, s.dmg, s.poise, s.owner, { color: s.color }); return; }
       const w = s.bomb;
       if (s.btype === 'gravity') {
@@ -605,11 +615,12 @@
     explode(x, y, z, radius, dmg, poise, owner, o) {
       this.emit({ t: 'boom', x, y, z, radius, color: o.color });
       for (const b of this.arena.obstacles) if (y < b.h + radius && Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), Math.max(0, Math.abs(z - b.z) - b.d / 2)) < radius * 0.8) this.hitBox(b, dmg * 1.2);
-      const e = this.robots[1 - owner];
-      if (!this.invincible(e) && Math.hypot(e.x - x, e.y + 1 - y, e.z - z) <= radius + 0.5) {
-        if (this.damage(e, dmg, poise, owner) && o.slow) e.slowT = o.slow;
+      for (const e of this.foes(owner)) {
+        if (!this.invincible(e) && Math.hypot(e.x - x, e.y + 1 - y, e.z - z) <= radius + 0.5) {
+          if (this.damage(e, dmg, poise, owner) && o.slow) e.slowT = o.slow;
+        }
+        if (e.decoy && Math.hypot(e.decoy.x - x, e.decoy.z - z) <= radius) e.decoy.hp -= dmg;
       }
-      if (e.decoy && Math.hypot(e.decoy.x - x, e.decoy.z - z) <= radius) e.decoy.hp -= dmg;
       const me = this.robots[owner];
       if (o.self && !this.over && !this.invincible(me) && Math.hypot(me.x - x, me.y + 1 - y, me.z - z) <= radius) this.damage(me, dmg * 0.5, poise * 0.5, owner);
     }
@@ -627,8 +638,7 @@
       this.mines = this.mines.filter(m => {
         if (this.over) return true;
         m.arm -= dt; m.life -= dt;
-        const e = this.robots[1 - m.owner];
-        if (m.arm <= 0 && !this.invincible(e) && Math.hypot(e.x - m.x, e.z - m.z) < 2.5 && Math.abs(e.y - m.y) < 2.6) {
+        if (m.arm <= 0 && this.foes(m.owner).some(e => !this.invincible(e) && Math.hypot(e.x - m.x, e.z - m.z) < 2.5 && Math.abs(e.y - m.y) < 2.6)) {
           this.explode(m.x, m.y + 0.5, m.z, m.w.radius, m.w.dmg, m.w.poise, m.owner, { color: m.w.color });
           return false;
         }
@@ -639,25 +649,27 @@
     updateZones(dt) {
       this.zones = this.zones.filter(z => {
         if (this.over) return true;
-        const e = this.robots[1 - z.owner];
+        if (z.kind === 'blast') return this.stepBlast(z, dt);
         if (z.delay > 0) {
           z.delay -= dt;
           if (z.delay <= 0) this.emit({ t: 'pillar', x: z.x, y: z.y, z: z.z });
           return true;
         }
         z.t -= dt;
-        const d = Math.hypot(e.x - z.x, e.z - z.z);
         if (z.kind === 'pillar') {
           z.tick -= dt;
           if (z.tick <= 0) {
             z.tick = 0.25;
-            if (d < z.radius + 0.5 && e.y < z.y + 6) this.damage(e, z.w.dmg, z.w.poise, z.owner);
+            for (const e of this.foes(z.owner)) if (Math.hypot(e.x - z.x, e.z - z.z) < z.radius + 0.5 && e.y < z.y + 6) this.damage(e, z.w.dmg, z.w.poise, z.owner);
           }
         } else {
-          if (d < z.radius && d > 0.3 && !this.invincible(e)) {
-            e.x += ((z.x - e.x) / d) * 11 * dt;
-            e.z += ((z.z - e.z) / d) * 11 * dt;
-            this.pushOut(e);
+          for (const e of this.foes(z.owner)) {
+            const d = Math.hypot(e.x - z.x, e.z - z.z);
+            if (d < z.radius && d > 0.3 && !this.invincible(e)) {
+              e.x += ((z.x - e.x) / d) * 11 * dt;
+              e.z += ((z.z - e.z) / d) * 11 * dt;
+              this.pushOut(e);
+            }
           }
           if (z.t <= 0) this.explode(z.x, z.y + 0.8, z.z, z.radius * 0.65, z.w.dmg, z.w.poise, z.owner, { color: z.w.color });
         }
@@ -668,17 +680,17 @@
     damage(e, base, poise, owner, gun) {
       if (this.over || this.invincible(e)) return false;
       const a = this.robots[owner];
-      let m = a.dmgMul * e.p.body.def * (e.p.legs.def || 1);
-      if (a.p.body.trait === 'berserk' && a.hp < a.maxHp * 0.35) m *= 1.35;
+      let m = a.dmgMul * a.p.body.ap * e.p.body.def * (e.p.legs.def || 1);
       const was = e.state === 'down';
       if (was) m *= gun ? 1 / 3 : 0.5;
       const dmg = Math.max(1, Math.round(base * m));
       e.hp -= dmg;
+      if (this.train && e.hp <= 0) { e.hp = Math.max(1, e.maxHp + e.hp); this.emit({ t: 'refill', idx: e.idx }); }
       this.emit({ t: 'hit', idx: e.idx, dmg, x: e.x, y: e.y + 2, z: e.z });
       e.stagger += poise * (e.p.body.trait === 'guard' ? 0.85 : 1);
       e.staggerDelay = 1.0;
       if (poise >= 24) { e.hitstun = Math.max(e.hitstun, 0.12); e.windup = 0; }
-      if (e.hp <= 0) { e.hp = 0; this.knockdown(e, a); this.end(1 - e.idx, false); return true; }
+      if (e.hp <= 0) { this.fall(e, a); return true; }
       if (e.state !== 'down' && e.stagger >= this.maxPoise(e)) this.knockdown(e, a);
       if (e.state === 'down') e.stagger = 0;
       if (gun && !was && e.state === 'down') { const g = q => q.owner === e.idx && !['bomb', 'missile', 'pod'].includes(q.kind); let n = 0; (this.list || []).concat(this.shots).forEach(q => { if (g(q)) { q.dead = true; n++; } }); this.shots = this.shots.filter(q => !q.dead); if (n) this.emit({ t: 'over', idx: e.idx }); }
@@ -686,8 +698,15 @@
       return true;
     }
 
+    /* HPがなくなった。2on2では、味方が残っていれば続く */
+    fall(e, a) {
+      e.hp = 0; this.knockdown(e, a); const t = e.idx % 2;
+      if (this.duo) { e.out = true; e.outT = 0; e.decoy = null; e.shieldT = e.droneT = 0; this.emit({ t: 'out', idx: e.idx, x: e.x, y: e.y, z: e.z }); if (this.robots.some(r => r.idx % 2 === t && !r.out)) return; }
+      this.last = e.idx; this.end(1 - t, false);
+    }
+
     copyBuild(e) {
-      const src = this.robots[1 - e.idx].loadout;
+      const src = this.foe(e.idx).loadout;
       e.mirrored = true;
       this.equip(e, { body: e.loadout.body, main: src.main, sub: src.sub, back: src.back, legs: src.legs });
       e.state = 'reboot'; e.stateT = 1.6; e.stagger = 0;
@@ -707,7 +726,7 @@
       this.over = true;
       this.winner = winner;
       this.robots.forEach(r => { r.burst = 0; r.windup = 0; r.blade = 0; r.dashT = 0; r.atk = null; r.aim = null; });
-      this.emit({ t: 'end', winner, timeup });
+      this.emit({ t: 'end', winner, timeup, last: this.last });
     }
 
     los(a, b) {
@@ -720,12 +739,12 @@
     }
 
     think(r, dt) {
-      const a = r.ai, e = this.robots[1 - r.idx], t = this.targetOf(r), lv = r.level, rand = this.rand, c = r.c;
+      const a = r.ai, e = this.foe(r.idx), t = this.targetOf(r), lv = r.level, rand = this.rand, c = r.c;
       const inp = { x: a.mx, z: a.mz, main: a.fire, jump: false, jumpHeld: a.hold, dash: false, sub: false, back: false };
       const dodgeP = c ? c.dodge : lerp(0.04, 0.6, lv);
       let incoming = 0;
       for (const s of this.shots) {
-        if (s.owner === r.idx) continue;
+        if (s.owner === r.idx || (this.duo && s.owner % 2 === r.idx % 2)) continue;
         const dx = r.x - s.x, dz = r.z - s.z, d = Math.hypot(dx, dz) || 1;
         if (d < 8 && s.vx * dx + s.vz * dz > 0) {
           incoming++;
@@ -767,8 +786,8 @@
         if (rand() < 0.3) inp.jump = true;
       }
       const open = !this.invincible(e) && !(e.state === 'down' && rand() > (c ? c.k * 0.8 : 0.6));
-      a.fire = open && d < REACH[w.id] && (los || w.type === 'disc' || w.type === 'seek') && rand() < aggr;
-      if (r.cdSub <= 0 && open && rand() < (c ? (aggr ? c.sub : 0) : aggr * 0.55)) inp.sub = r.p.sub.type === 'mine' ? d < 14 : d < 24 && d > 4;
+      a.fire = open && d < REACH[w.id] && (los || w.type === 'disc' || w.over) && rand() < aggr;
+      if (r.cdSub <= 0 && open && rand() < (c ? (aggr ? c.sub : 0) : aggr * 0.55)) inp.sub = r.p.sub.type === 'mine' ? d < 14 : r.p.sub.ai ? d > r.p.sub.ai[0] && d < r.p.sub.ai[1] : d < 24 && d > 4;
       if (r.cdBack <= 0) {
         const type = r.p.back.type;
         let p = aggr * 0.45;
@@ -785,6 +804,7 @@
       if (Math.hypot(r.vx, r.vz) < (c ? 2 * c.move : 2) && Math.hypot(mx, mz) > 0.5) {
         if (++a.stuck > 2) { inp.jump = true; a.strafe *= -1; a.stuck = 0; }
       } else a.stuck = 0;
+      if (this.fields.length) { const q = Math.hypot(mx, mz) || 1; for (const s of [1.6, 3.2]) { const X = r.x + mx / q * s, Z = r.z + mz / q * s, f = this.fieldAt(X, Z, 'magma', 0.7) || this.fieldAt(X, Z, 'pit', 0.7); if (f && (f.live || f.warn)) { if (f.out) { mx = -r.x; mz = -r.z; } else { mx = (r.x - f.x) * 0.5 + -dz / d * a.strafe * 3; mz = (r.z - f.z) * 0.5 + dx / d * a.strafe * 3; } if (rand() < 0.4) inp.jump = true; break; } } }
       const m = Math.hypot(mx, mz);
       if (m > 1) { mx /= m; mz /= m; }
       if (c) { mx *= c.move; mz *= c.move; }
@@ -797,6 +817,7 @@
     }
   }
 
+  HG.arms(Battle, G);
   HG.Battle = Battle;
   HG.RAD = RAD;
   HG.REACH = REACH;
