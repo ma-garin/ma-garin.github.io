@@ -1,7 +1,7 @@
-// 3DCGの絵（art/*.webp）を読み込んで、canvas に描く。人物・小物・背景・机。元の絵はすべてプログラム（Blender の Python）で作ったもの。
+// 2Dの絵（art/*.webp）を読み込んで、canvas に描く。人物・小物・背景・机。元の絵はすべてプログラム（JavaScript の canvas）で描いたもの。
 // どの関数も、絵がまだ届いていないときは false を返す。届いたら描き直しの合図を出す。
 (() => {
-const V = '12', IMG = {}, wait = new Set(), M = window.ART_MAP || { who: {}, prop: {}, bg: [] }, TAU = Math.PI * 2;
+const V = '13', IMG = {}, wait = new Set(), M = window.ART_MAP || { who: {}, prop: {}, bg: [] }, TAU = Math.PI * 2;
 const still = matchMedia('(prefers-reduced-motion: reduce)'), cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 function get(n) { // 使う分だけ読む。1回だけ
   const q = IMG[n]; if (q) return q.ok ? q.im : null;
@@ -27,12 +27,12 @@ const Art = {
   prop(c, n, x, y, s, t = 0) { const i = M.prop[n]; if (i === undefined) return false; const im = get('props'); if (!im) return false; const z = M.ps, b = still.matches ? 0 : Math.sin(t * 2.2 + i) * .012; c.save(); c.translate(x, y + s * .4); c.scale(1 - b * .5, 1 + b); c.drawImage(im, (i % M.pc) * z, (i / M.pc | 0) * z, z, z, -s / 2, -s * .9, s, s); c.restore(); return true; },
   // 敵のバグ。中心が (0,0)、足元が y=27 になる大きさで描く（battle.js の座標）
   bug(c, seed, t, o = {}) {
-    if (!M.bug) return false; const im = get('bugs'); if (!im) return false; const i = o.boss ? 8 + seed % 3 : ((seed * 7 >> 1) % 4) * 2 + seed % 2, s = o.boss ? 128 : 122, q = still.matches ? 0 : 1, fly = i === 4 || i === 5 || i === 10, b = Math.sin(t * (fly ? 7 : 3.4) + seed) * q; c.save(); c.translate(0, 27 + (fly && !o.dead ? b * 3 - 6 : 0)); if (!fly) c.scale(1 - b * .018, 1 + b * .03); else c.scale(1 + b * .035, 1); c.drawImage(im, (i % 4) * 300, (i >> 2) * 300, 300, 300, -s / 2, -s * .845, s, s); c.restore(); return true;
+    if (!M.bug) return false; const im = get('bugs'); if (!im) return false; const i = o.boss ? 8 + seed % 3 : ((seed * 7 >> 1) % 4) * 2 + seed % 2, s = o.boss ? 128 : 122, q = still.matches ? 0 : 1, fly = i === 4 || i === 5 || i === 10, b = Math.sin(t * (fly ? 7 : 3.4) + seed) * q; c.save(); c.translate(0, 27 + (fly && !o.dead ? b * 3 - 6 : 0)); if (!fly) c.scale(1 - b * .018, 1 + b * .03); else c.scale(1 + b * .035, 1); const z = M.bs; c.drawImage(im, (i % 4) * z, (i >> 2) * z, z, z, -s / 2, -s * .845, s, s); c.restore(); return true;
   },
   // 舞台の背景。bg は試験ごとの色
   stage(c, w, h, bg, t = 0, floor = 1) {
-    const G = bg === '#12396b', k = still.matches ? 0 : t, g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, G ? '#1a49b8' : '#0c7a62'); g.addColorStop(.62, G ? '#173f8f' : '#0c5f52'); g.addColorStop(1, G ? '#0e2a63' : '#083f38'); c.fillStyle = g; c.fillRect(-12, -12, w + 24, h + 24); const R = Math.max(w, h);
-    for (const [x, y, r, a] of [[.16, .2, .2, .16], [.82, .12, .26, .13], [.6, .46, .15, .09], [.34, .7, .22, .07]]) { const cx = w * x + Math.sin(k * .2 + x * 9) * 10, cy = h * y + Math.cos(k * .17 + y * 9) * 7, q = c.createRadialGradient(cx, cy, 0, cx, cy, R * r); q.addColorStop(0, `rgba(190,225,255,${a})`); q.addColorStop(1, 'rgba(190,225,255,0)'); c.fillStyle = q; c.fillRect(-12, -12, w + 24, h + 24); }
+    const G = bg === '#12396b', k = still.matches ? 0 : t, ball = (x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }; c.fillStyle = G ? '#163d8e' : '#0a5549'; c.fillRect(-12, -12, w + 24, h + 24); c.fillStyle = G ? '#1b479f' : '#0d6455'; const R = Math.min(w, h);
+    ball(w * .14, h * .1, R * .42); ball(w * .88, h * .3, R * .34); ball(w * .46, h * .78, R * .26);
     for (let i = 0; i < 9; i++) { const x = ((i * 137.5 + k * (3 + i % 3)) % (w + 60)) - 30, y = h * (.08 + (i * .37 % 1) * .6) + Math.sin(k * .5 + i) * 5, r = 3 + (i * 5 % 11); c.fillStyle = `rgba(255,255,255,${.05 + (i % 3) * .03})`; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
   },
   // 背景と手前の机（1コマ 360×262 の座標）

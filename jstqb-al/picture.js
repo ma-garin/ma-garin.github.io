@@ -1,24 +1,24 @@
-// 教本の図と絵。Pic.act は人物が出るコマ（3DCGの絵を重ねる。art.js）、Pic.reel は繰り返す図（GIF の代わり）、Pic.clip は教本の中で再生する動画
+// 教本の図と絵。Pic.act は人物が出るコマ（2Dの絵を重ねる。art.js）、Pic.reel は繰り返す図（GIF の代わり）、Pic.clip は教本の中で再生する動画
 (() => {
 const INK = '#10233f', TAU = Math.PI * 2, AW = 360, AH = 262, still = matchMedia('(prefers-reduced-motion: reduce)');
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); }, fs = (c, f, s = INK, l = 2.4) => { c.fillStyle = f; c.fill(); if (s) { c.strokeStyle = s; c.lineWidth = l; c.stroke(); } };
-// 1コマ：3DCGの背景・人物・机・小物を重ね、吹き出しを載せる
+// 1コマ：背景・人物・机・小物の絵を重ね、吹き出しを載せる
 const mix = (a, b, k) => a + (b - a) * k, ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3), spring = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);
 const TINT = { office: ['#dcecff', '#a9c9ef'], meeting: ['#e2f4e8', '#b5dcc3'], home: ['#ffeeda', '#edc99a'], shop: ['#fff0d2', '#f0c67f'], street: ['#d9f0ff', '#a7cf9f'], server: ['#dfe2fb', '#a3a9de'], hospital: ['#dcf6f2', '#a8dad0'], plain: ['#e3efff', '#b9d1ee'] };
-const shadow = (c, a, b, y) => { c.shadowColor = `rgba(16,35,63,${a})`; c.shadowBlur = b * 2; c.shadowOffsetY = y * 2; }, flat = c => { c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0; };
+const edge = (c, l) => { c.strokeStyle = INK; c.lineWidth = l * 2; c.lineJoin = 'round'; c.stroke(); c.fillStyle = '#fff'; c.fill(); }; // 黒い線の上に白い面を重ね、吹き出しの口の線を消す
 function act(c, s, t) {
-  const n = s.who.length, T0 = still.matches ? 0 : t, z = 1.035 + Math.sin(T0 * .35) * .012, px = Math.sin(T0 * .27) * 3; // 背景はゆっくり動かして奥行きを出す
+  const n = s.who.length, T0 = still.matches ? 0 : t, z = 1.035 + Math.sin(T0 * .35) * .012, px = Math.sin(T0 * .27) * 3; // 背景はゆっくり動かす
   const vr = [...(s.cap || '')].reduce((a, q) => (a * 31 + q.charCodeAt(0)) >>> 0, 7) % 4, zz = z * (vr > 1 ? 1.3 : 1); // 同じ場所でも、向きと寄り方を4通りに変える
-  c.save(); c.translate(AW / 2 + px + (vr > 1 ? (vr === 2 ? 34 : -34) : 0), 214); c.scale(vr % 2 ? -zz : zz, zz); c.translate(-AW / 2, -214); if (!Art.back(c, s.bg, AW, AH)) { const [a, b] = TINT[s.bg] || TINT.plain, q = c.createLinearGradient(0, 0, 0, AH); q.addColorStop(0, a); q.addColorStop(1, b); c.fillStyle = q; c.fillRect(-20, -20, AW + 40, AH + 40); } c.restore();
+  c.save(); c.translate(AW / 2 + px + (vr > 1 ? (vr === 2 ? 34 : -34) : 0), 214); c.scale(vr % 2 ? -zz : zz, zz); c.translate(-AW / 2, -214); if (!Art.back(c, s.bg, AW, AH)) { const [a, b] = TINT[s.bg] || TINT.plain, TAB = 150; c.fillStyle = a; c.fillRect(-20, -20, AW + 40, AH + 40); c.fillStyle = b; c.fillRect(-20, TAB, AW + 40, AH); } c.restore();
   const u = n === 1 ? 92 : n === 2 ? 82 : 68, hy = n === 1 ? 140 : n === 2 ? 142 : 148, P = s.prop || [], W = [...s.who].sort((a, b) => Math.abs(b.x - .5) - Math.abs(a.x - .5)); c.textAlign = 'center'; c.textBaseline = 'middle';
   for (const w of W) { const o = s.who.filter(q => q !== w), to = o.length ? o.reduce((a, q) => a + q.x, 0) / o.length : P.length ? P.reduce((a, q) => a + q.x, 0) / P.length : .5, x = w.x * AW, hit = Art.who(c, w.r, w.f, x, hy + u * 1.46, u, t + w.x * 7, !!w.say && T0 > .3 && T0 < .5 + w.say.length * .13, to < w.x - .001); if (!hit) { c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(x, 148, u * .5, 0, TAU); c.fill(); c.beginPath(); c.ellipse(x, 236, u * .62, 46, 0, 0, TAU); c.fill(); } }
   if (!Art.desk(c, s.bg, AW, 221, 52)) { c.fillStyle = '#d9b48a'; c.fillRect(0, 225, AW, AH - 225); }
   P.forEach((p, i) => { const k = still.matches ? 1 : spring((t - .1 - i * .15) / .45), x = p.x * AW, b = 112; if (k <= 0) return; c.save(); c.translate(x, 240); c.scale(k, k); if (!Art.prop(c, p.i, 0, -b * .345, b, t)) Movie.icon(c, p.i, 0, -36, .7, t); c.restore(); });
-  for (const p of [...P, ...s.who.filter(w => w.n).map(w => ({ x: w.x, t: w.n }))]) if (p.t) { c.font = `800 13px ${Movie.FONT}`; const w = Math.max(44, c.measureText(p.t).width + 18), x = Math.min(AW - w / 2 - 4, Math.max(w / 2 + 4, p.x * AW)); shadow(c, .28, 5, 2); c.fillStyle = '#fff'; rr(c, x - w / 2, 239, w, 21, 7); c.fill(); flat(c); c.fillStyle = INK; c.fillText(p.t, x, 250); }
+  for (const p of [...P, ...s.who.filter(w => w.n).map(w => ({ x: w.x, t: w.n }))]) if (p.t) { c.font = `800 13px ${Movie.FONT}`; const w = Math.max(44, c.measureText(p.t).width + 18), x = Math.min(AW - w / 2 - 4, Math.max(w / 2 + 4, p.x * AW)); rr(c, x - w / 2, 239, w, 21, 7); edge(c, 1.6); c.fillStyle = INK; c.fillText(p.t, x, 250); }
   const T = s.who.filter(w => w.say).sort((a, b) => a.x - b.x), one = T.length < 2; T.forEach((w, i) => {
     const k = still.matches ? 1 : (t - .2 - i * .9) / .36; if (k <= 0) return; const q = one ? 17 : 15, mw = one ? 292 : 156, L = Movie.lines(c, w.say, mw - 24, q, 800); c.font = `800 ${q}px ${Movie.FONT}`; const tw = Math.min(mw, Math.max(...L.map(l => c.measureText(l).width)) + 28), lh = q * 1.36, hh = L.length * lh + 15, lo = one ? 8 : i ? 184 : 8, hi = one ? AW - 8 : i ? AW - 8 : 176, x = Math.min(hi - tw, Math.max(lo, w.x * AW - tw / 2)), y = Math.max(7, (84 - hh) * .5 + 3), hx = Math.min(x + tw - 22, Math.max(x + 22, w.x * AW)), ty = Math.max(y + hh + 9, hy - u * .62 - 1);
     c.save(); c.globalAlpha = Math.min(1, k * 2); c.translate(hx, y + hh); c.scale(spring(k), spring(k)); c.translate(-hx, -y - hh);
-    c.beginPath(); c.roundRect(x, y, tw, hh, 15); c.moveTo(hx + 10, y + hh - 2); c.quadraticCurveTo(hx + 7, y + hh + 2, mix(hx, w.x * AW, .6), ty); c.quadraticCurveTo(hx - 3, y + hh + 2, hx - 10, y + hh - 2); c.closePath(); shadow(c, .30, 9, 4); c.fillStyle = '#fff'; c.fill(); flat(c);
+    c.beginPath(); c.roundRect(x, y, tw, hh, 15); c.moveTo(hx + 10, y + hh - 2); c.quadraticCurveTo(hx + 7, y + hh + 2, mix(hx, w.x * AW, .6), ty); c.quadraticCurveTo(hx - 3, y + hh + 2, hx - 10, y + hh - 2); c.closePath(); edge(c, 2);
     c.fillStyle = INK; L.forEach((l, j) => c.fillText(l, x + tw / 2, y + 7.5 + lh * (j + .5) + .5)); c.restore(); });
 }
 // 見えているものだけを動かす
