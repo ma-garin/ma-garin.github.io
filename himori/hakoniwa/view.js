@@ -175,19 +175,18 @@
     drag(dx) { this.spinV = clamp(dx * 22, -9, 9); this.spin += dx * 2.4; }
 
     /* ---------- 対戦 ---------- */
-    warm() {
-      if (this.kept) return;
-      const G = new T.Group(), f = HG.fx, M = [f.shell(0xffffff, 16), f.shell(0xffffff, 22), f.plate(0xffffff), f.plume(0xffffff), f.pillar(0xffffff), f.well(0xffffff), f.holo(0xffffff)];
-      this.kept = M; M.forEach(m => { const q = new T.Mesh(GEO.plane, m); q.scale.setScalar(0.001); q.frustumCulled = false; G.add(q); });
-      const p = new T.Mesh(prop('bomb', 0xffffff), this.pm); p.scale.setScalar(0.001); G.add(p);
-      this.scene.add(G); this.gl.compile(this.scene, this.cam); this.scene.remove(G);
+    /* 対戦で使う描画プログラムを、始まる前に全部作っておく(光の数がステージで違うので、ステージごとに行う) */
+    warm(key) {
+      if (this.warmed === key) return; this.warmed = key;
+      const f = HG.fx; if (!this.kept) { const G = this.kept = new T.Group(); [f.burst(0xffffff), f.shell(0xffffff, 16), f.shell(0xffffff, 22), f.plate(0xffffff), f.plume(0xffffff), f.pillar(0xffffff), f.well(0xffffff), f.holo(0xffffff)].forEach(m => { const q = new T.Mesh(GEO.plane, m); q.scale.setScalar(0.001); q.frustumCulled = false; G.add(q); }); const p = new T.Mesh(prop('bomb', 0xffffff), this.pm); p.scale.setScalar(0.001); G.add(p); const u = HG.bubbleArt(this.pm, 0xffffff).G; u.scale.setScalar(0.001); u.traverse(o => { o.frustumCulled = false; }); G.add(u); }
+      this.scene.add(this.kept); this.gl.compile(this.scene, this.cam); this.scene.remove(this.kept);
     }
     setBattle(bt, key) {
       this.drop(); this.mode = 'battle'; this.useArena(key, bt.arena); this.arena.obs.forEach(q => q.forEach(o => { o.visible = true; o.position.set(0, 0, 0); })); this.jolt = {};
       this.readyMax = Math.max(0.01, bt.ready); this.ko = null; this.shake = 0; this.adapt0();
       bt.robots.forEach((r, i) => { this.gears[i] = this.makeGear(r, i); this.units[i] = this.makeUnits(i); });
       const a = HG.camPos(bt.robots[0]), b = HG.camPos(bt.foe(0)); this.yaw = Math.atan2(b.x - a.x, b.z - a.z);
-      this.resize(); this.frame(bt, 0, true); this.warm();
+      this.resize(); this.frame(bt, 0, true); this.warm(key);
     }
     makeGear(r, i) { const x = new HG.Gear(r.loadout); x.ver = r.ver; x.face = r.face; x.U.uRim.value.set(TEAM[i]).multiplyScalar(i % 2 ? 1.5 : 0.9); this.scene.add(x.root); return x; }
     makeUnits(i) {
@@ -332,7 +331,7 @@
           const m = track(z.id, () => { const q = new T.Group(), A = (G, C) => { const o = new T.Mesh(G, HG.fx.burst(C)); o.renderOrder = 15; q.add(o); return o; }; const zl = HG.lite(zc, 0.4); A(GEO.sph, zc); A(GEO.sph, zl); if (tall) { A(GEO.tube, zc); A(GEO.tube, zl); } return q; });
           m.position.set(z.x, y0, z.z); const M = m.children; M[0].scale.set(rr, tall ? rr * 0.55 : Math.min(z.h, rr), rr); M[0].rotation.y = t * 1.6; M[1].scale.setScalar(rr * 0.62 * (1 - Math.min(0.55, el))); M[1].position.y = 0.3; M[1].rotation.set(t * 2, -t * 3, 0);
           if (tall) { M[2].scale.set(rr * 0.9, z.h * gr, rr * 0.9); M[3].scale.set(rr * 0.5, z.h * gr * 1.06, rr * 0.5); M[2].rotation.y = t * 4; M[3].rotation.y = -t * 6; }
-          M.forEach((o, n) => { o.material.uniforms.a.value = fa * (n === 1 || n === 3 ? 0.6 : 0.95); });
+          M.forEach((o, n) => { o.material.uniforms.a.value = fa * (n === 1 ? 0.8 * Math.max(0, 1 - el * 2.6) : n === 3 ? 0.6 : 0.95 - 0.3 * Math.min(1, el)); o.visible = n !== 1 || el < 0.38; });
           S.add(2, z.x, y0 + 0.05, z.z, z.radius, t * 0.5, col(hc), fa); S.add(1, z.x, y0 + 0.06, z.z, z.radius * 1.04, -t, col(zc), fa * 0.9);
           if (Math.random() < dt * 30) { const a = R(0, 6.28); F.spark(z.x + Math.cos(a) * rr * 0.8, y0 + 0.4, z.z + Math.sin(a) * rr * 0.8, col(zc), 9, 0.5); }
           if (tall && Math.random() < dt * 40) { const a = R(0, 6.28); F.glow(z.x + Math.cos(a) * rr, y0 + R(0, z.h), z.z + Math.sin(a) * rr, col(zc), 0.6, 0.1, 0.4); }
@@ -360,11 +359,14 @@
       const tv = Math.tan((c.fov * PI) / 360), th = tv * asp, cy = Math.cos(pit), sy = Math.sin(pit), fx = Math.sin(yaw), fz = Math.cos(yaw);
       const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, my = (a.y + b.y) * 0.25 + 1.1;
       let d = this.demo ? 11 : tall ? 12.5 : 11.5;
-      for (const r of [a, b]) for (const h of [0, 3.3]) { const px = r.x - mx, py = r.y + h - my, pz = r.z - mz, X = -px * fz + pz * fx, F = px * fx * cy - py * sy + pz * fz * cy, Y = px * fx * sy + py * cy + pz * fz * sy; d = Math.max(d, (Math.abs(X) + 1.2) / (th * 0.86) - F, (Y > 0 ? Y / (tv * ((tall ? 0.8 : 0.72) + this.shift - (tall ? 0 : 0))) : -Y / (tv * Math.max(0.2, (tall ? 1 - 2 * (this.pad || 0) - 0.06 : 0.86) - this.shift))) - F); }
+      /* 2機が画面に入る距離。mg=端の余白(1で端ぴったり) */
+      const need = (x0, y0, z0, mg, top) => { let q = 0; for (const r of [a, b]) for (const h of [0, top]) { const px = r.x - x0, py = r.y + h - y0, pz = r.z - z0, X = -px * fz + pz * fx, F = px * fx * cy - py * sy + pz * fz * cy, Y = px * fx * sy + py * cy + pz * fz * sy; q = Math.max(q, (Math.abs(X) + 1.2) / (th * mg) - F, (Y > 0 ? Y / (tv * ((tall ? 0.8 : 0.72) + (mg > 0.9 ? 0.14 : 0) + this.shift)) : -Y / (tv * Math.max(0.2, (tall ? 1 - 2 * (this.pad || 0) - 0.06 : 0.86) + (mg > 0.9 ? 0.05 : 0) - this.shift))) - F); } return q; };
+      d = Math.max(d, need(mx, my, mz, 0.86, 3.3));
       d = Math.min(d * (this.demo ? 1 : this.camK || 1), 66);
       if (this.demo) { const w = bt.robots[Math.floor(this.t / 6) % 2], o = 0.8; this.dx = w.x * o + mx * (1 - o); this.dy = w.y * 0.7 + 1.6; this.dz = w.z * o + mz * (1 - o); d = tall ? 15 : 11.5; }
       if (snap) { this.dist = d; this.cx = mx; this.cy = my; this.cz = mz; }
-      const k = Math.min(1, dt * 4.5); this.dist += (d - this.dist) * Math.min(1, d > this.dist ? k * 2.2 : k * 0.8); const gx = this.demo ? this.dx : mx, gy = this.demo ? this.dy : my, gz = this.demo ? this.dz : mz; this.cx += (gx - this.cx) * k; this.cy += (gy - this.cy) * k; this.cz += (gz - this.cz) * k;
+      const k = Math.min(1, dt * 6.5); this.dist += (d - this.dist) * Math.min(1, d > this.dist ? k * 2.2 : k * 0.8); const gx = this.demo ? this.dx : mx, gy = this.demo ? this.dy : my, gz = this.demo ? this.dz : mz; this.cx += (gx - this.cx) * k; this.cy += (gy - this.cy) * k; this.cz += (gz - this.cz) * k;
+      if (!this.demo && !bt.over) { const q = Math.min(66, need(this.cx, this.cy, this.cz, 0.92, 2.9)); if (q > this.dist) this.dist += (q - this.dist) * Math.min(1, dt * 15); }
       let D = this.dist, X = this.cx, Y = this.cy, Z = this.cz;
       if (bt.ready > 0 && !this.demo && !bt.launched) { const q = bt.ready / this.readyMax, e = q * q * (3 - 2 * q); yaw += e * 2.5; pit = lerp(pit, 0.14, e); D = lerp(D, 8.4, e); X = lerp(X, a.x, e); Y = lerp(Y, 1.75, e); Z = lerp(Z, a.z, e); }
       if (this.ko) { this.ko.t += dt; const l = bt.robots[this.ko.who], e = Math.min(1, this.ko.t * 2.2), q = e * e * (3 - 2 * e); yaw = this.ko.yaw + q * 0.7 + this.ko.t * 0.25; pit = lerp(pit, 0.26, q); D = lerp(D, 11, q); X = lerp(X, l.x, q); Y = lerp(Y, l.y + 1.3, q); Z = lerp(Z, l.z, q); }
