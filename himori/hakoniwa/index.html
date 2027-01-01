@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <title>ハコニワギア</title>
 <meta name="claude:search" content="ハコニワギアは、小型ロボ「ギア」のボディ・右腕・左腕・背中・脚を組み替えて3Dの箱庭アリーナで戦うオリジナルのアクションRPGです。金属の反射や炎・煙まで描く3D表示で、ストーリー全11戦とフリー対戦を、スマホのタッチ操作とキーボードで遊べます。ロボット対戦、カスタマイズバトル、アリーナアクション。">
-<meta name="build" content="2.6">
+<meta name="build" content="2.7">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 @font-face{font-family:MP;font-weight:500;src:url(mpl-500.woff2) format("woff2");font-display:swap;unicode-range:U+20-7E}
-@font-face{font-family:MP;font-weight:500;src:url(mp-500.woff2?v=a294a7e4df16) format("woff2");font-display:swap;unicode-range:U+A0-FFFF}
+@font-face{font-family:MP;font-weight:500;src:url(mp-500.woff2?v=d3f2d694c6af) format("woff2");font-display:swap;unicode-range:U+A0-FFFF}
 @font-face{font-family:MP;font-weight:800;src:url(mpl-800.woff2) format("woff2");font-display:swap;unicode-range:U+20-7E}
-@font-face{font-family:MP;font-weight:800;src:url(mp-800.woff2?v=a294a7e4df16) format("woff2");font-display:swap;unicode-range:U+A0-FFFF}
+@font-face{font-family:MP;font-weight:800;src:url(mp-800.woff2?v=d3f2d694c6af) format("woff2");font-display:swap;unicode-range:U+A0-FFFF}
 @font-face{font-family:Oxanium;font-weight:800;src:url(ox-800.woff2) format("woff2");font-display:swap}
 :root{--vw:1vw;--vh:1vh;--ink:#eef4ff;--dim:#93a4c8;--gold:#ffb52e;--cy:#3cc8ff;--red:#ff4058;--line:rgba(120,170,255,.28);--glass:linear-gradient(180deg,rgba(22,34,68,.86),rgba(9,14,32,.92));--cut:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -166,22 +166,22 @@ div.win{position:relative;background:linear-gradient(180deg,rgba(24,40,88,.96),r
   <path d="M30 132H630L622 137H22Z" fill="#ffb52e"/><text x="326" y="166" text-anchor="middle" font-family="Oxanium,sans-serif" font-weight="800" font-size="27" letter-spacing="15" fill="#fff" stroke="#050a1c" stroke-width="5" paint-order="stroke">HAKONIWA GEAR</text>
 </svg></template>
 <a id="iriguchi" href="../">← ほかのゲーム</a>
-<script src="three.min.js?v=a294a7e4df16"></script>
-<script src="data.js?v=a294a7e4df16"></script><script src="frames.js?v=a294a7e4df16"></script><script src="arms.js?v=a294a7e4df16"></script><script src="tale.js?v=a294a7e4df16"></script>
-<script src="sim.js?v=a294a7e4df16"></script><script src="field.js?v=a294a7e4df16"></script>
-<script src="geo.js?v=a294a7e4df16"></script>
-<script src="gfx.js?v=a294a7e4df16"></script>
-<script src="body.js?v=a294a7e4df16"></script>
-<script src="gear.js?v=a294a7e4df16"></script>
-<script src="shots.js?v=a294a7e4df16"></script>
-<script src="arena.js?v=a294a7e4df16"></script>
-<script src="view.js?v=a294a7e4df16"></script>
-<script src="portraits.js?v=a294a7e4df16"></script>
-<script src="town.js?v=a294a7e4df16"></script>
-<script src="audio.js?v=a294a7e4df16"></script>
-<script src="ui.js?v=a294a7e4df16"></script>
+<script src="three.min.js?v=d3f2d694c6af"></script>
+<script src="data.js?v=d3f2d694c6af"></script><script src="frames.js?v=d3f2d694c6af"></script><script src="arms.js?v=d3f2d694c6af"></script><script src="tale.js?v=d3f2d694c6af"></script>
+<script src="sim.js?v=d3f2d694c6af"></script><script src="field.js?v=d3f2d694c6af"></script>
+<script src="geo.js?v=d3f2d694c6af"></script>
+<script src="gfx.js?v=d3f2d694c6af"></script>
+<script src="body.js?v=d3f2d694c6af"></script>
+<script src="gear.js?v=d3f2d694c6af"></script>
+<script src="shots.js?v=d3f2d694c6af"></script>
+<script src="arena.js?v=d3f2d694c6af"></script>
+<script src="view.js?v=d3f2d694c6af"></script>
+<script src="portraits.js?v=d3f2d694c6af"></script>
+<script src="town.js?v=d3f2d694c6af"></script>
+<script src="audio.js?v=d3f2d694c6af"></script>
+<script src="ui.js?v=d3f2d694c6af"></script>
 <script>(()=>{ // 更新のボタン：題の画面にはいつも、遊んでいる間は新しい版があるときだけ手帳に出す。版は ver.json（公開のたびに変わる）
-const K={"title": "#app.m-title", "menu": "", "pos": "right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top))", "get": ["./"], "keep": []},V='a294a7e4df16',T='1/1 14:24';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
+const K={"title": "#app.m-title", "menu": "", "pos": "right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top))", "get": ["./"], "keep": []},V='d3f2d694c6af',T='1/1 14:37';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
 const st=document.createElement('style');st.textContent='#upd{position:fixed;'+K.pos+';z-index:60;padding:7px 14px;min-height:36px;white-space:nowrap;max-width:94vw;border:1px solid rgba(255,255,255,.4);border-radius:99px;background:rgba(12,20,30,.82);color:#f4efe4;font:600 13px/1.4 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;touch-action:manipulation;cursor:pointer}#upd[hidden]{display:none}#upd.nw{background:#ffd27a;color:#2a1c04;border-color:#ffd27a}';document.head.append(st);
 const say=(t)=>{b.textContent=t},rest=()=>{b.classList.toggle('nw',!!nw);say(nw?'新しい版に更新':'更新を確認')};
 const get=async()=>{const r=await fetch('ver.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r.json()};

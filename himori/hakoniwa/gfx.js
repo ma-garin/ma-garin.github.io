@@ -190,11 +190,13 @@ void deco(vec2 p,inout vec3 dc,inout float ro,inout float me,inout vec3 em){${gl
 
   /* ---------- 光の膜・噴射・火柱・ホログラム ---------- */
   const EV = 'varying vec3 vN,vV,vP;varying vec2 vUv;void main(){vUv=uv;vP=position;vec4 m=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-m.xyz;gl_Position=projectionMatrix*m;}';
+  /* 種類ごとに最初の1つは捨てずに残す。全部捨てると、次に使うたびに描画プログラムを作り直して画面が引っかかる */
+  const KEPT = new Set();
   function fxMat(fs, color, o) {
-    return new T.ShaderMaterial(Object.assign({
+    const m = new T.ShaderMaterial(Object.assign({
       transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, vertexShader: EV,
       uniforms: { c: { value: lin(color) }, a: { value: 1 }, t: shared.uTime }, fragmentShader: 'uniform vec3 c;uniform float a,t;varying vec3 vN,vV,vP;varying vec2 vUv;\n' + NOISE + 'void main(){float nv=abs(dot(normalize(vN),normalize(vV)));' + fs + '}'
-    }, o));
+    }, o)), k = fs + (o && o.side !== undefined ? o.side : ''); if (!KEPT.has(k)) { KEPT.add(k); m.dispose = () => {}; } return m;
   }
   HG.fx = {
     shell: (color, k) => fxMat(`vec4 h=hexc(vUv*vec2(${(k || 14).toFixed(1)},${((k || 14) * 0.6).toFixed(1)}));float e=smoothstep(.07,.0,.5-hexd(h.xy));float f=pow(1.-nv,2.2);float s=h21(h.zw*3.1+floor(t*5.));gl_FragColor=vec4(c*(f*1.6+e*(.35+f)+s*s*s*.35)*a,1.);`, color),
