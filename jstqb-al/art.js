@@ -1,7 +1,7 @@
 // 3DCGの絵（art/*.webp）を読み込んで、canvas に描く。人物・小物・背景・机。元の絵はすべてプログラム（Blender の Python）で作ったもの。
-// どの関数も、絵がまだ届いていないときは false を返す（呼ぶ側は線画で描く）。届いたら描き直しの合図を出す。
+// どの関数も、絵がまだ届いていないときは false を返す。届いたら描き直しの合図を出す。
 (() => {
-const V = '11', IMG = {}, wait = new Set(), M = window.ART_MAP || { who: {}, prop: {}, bg: [] }, TAU = Math.PI * 2;
+const V = '12', IMG = {}, wait = new Set(), M = window.ART_MAP || { who: {}, prop: {}, bg: [] }, TAU = Math.PI * 2;
 const still = matchMedia('(prefers-reduced-motion: reduce)'), cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 function get(n) { // 使う分だけ読む。1回だけ
   const q = IMG[n]; if (q) return q.ok ? q.im : null;
@@ -14,13 +14,13 @@ const Art = {
   then(names, f) { const L = [].concat(names), go = () => { if (L.every(n => get(n))) { wait.delete(go); f(); } }; wait.add(go); go(); },
   all: () => [...Object.keys(M.who), 'props', 'bugs', ...M.bg.flatMap(n => ['bg-' + n, 'desk-' + n])],
   has: (...n) => n.every(k => IMG[k]?.ok),
-  // 人物。x＝体の中心、y＝絵の下端、h＝頭の直径にあたる大きさ（px）、flip＝左右を返す
+  // 人物。robot は案内役のきつね（自動テストなどの道具の役もする）。x＝体の中心、y＝絵の下端、h＝頭の直径にあたる大きさ（px）、flip＝左右を返す
   who(c, r, f, x, y, h, t = 0, talk = false, flip = false) {
     const R = M.who[r]; if (!R) return false; const im = get(r), F = R[f] || R.normal; if (!im) return false;
     const k = h / M.unit, w = M.w * k, hh = M.h * k, q = still.matches || Art.calm ? 0 : 1, ph = (r.length * 1.7 + x * .013), br = Math.sin(t * 2.1 + ph) * q; c.save(); c.translate(x, y); if (flip) c.scale(-1, 1); c.scale(1 - br * .004, 1 + br * .008); c.transform(1, 0, Math.sin(t * 1.3 + ph) * .006 * q, 1, 0, 0);
     c.drawImage(im, F.x, 0, M.w, M.h, -w / 2, -hh, w, hh);
     const part = p => c.drawImage(im, F.x + p[4], p[5], p[2], p[3], -w / 2 + p[0] * k, -hh + p[1] * k, p[2] * k, p[3] * k);
-    if (q && (f !== 'smile' || r !== 'robot') && (t + ph * 3) % 3.9 < .13) part(F.e); if (q && talk && (t * 7.5 + ph) % 2 < 1) part(F.m);
+    if (q && (t + ph * 3) % 3.9 < .13) part(F.e); if (q && talk && (t * 7.5 + ph) % 2 < 1) part(F.m);
     c.restore(); return true;
   },
   // 小物。x, y＝中心、s＝一辺（px）。影は絵に入っている
