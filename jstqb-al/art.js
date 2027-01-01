@@ -1,7 +1,7 @@
 // 3DCGの絵（art/*.webp）を読み込んで、canvas に描く。人物・小物・背景・机。元の絵はすべてプログラム（Blender の Python）で作ったもの。
 // どの関数も、絵がまだ届いていないときは false を返す（呼ぶ側は線画で描く）。届いたら描き直しの合図を出す。
 (() => {
-const V = '10', IMG = {}, wait = new Set(), M = window.ART_MAP || { who: {}, prop: {}, bg: [] }, TAU = Math.PI * 2;
+const V = '11', IMG = {}, wait = new Set(), M = window.ART_MAP || { who: {}, prop: {}, bg: [] }, TAU = Math.PI * 2;
 const still = matchMedia('(prefers-reduced-motion: reduce)'), cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 function get(n) { // 使う分だけ読む。1回だけ
   const q = IMG[n]; if (q) return q.ok ? q.im : null;
