@@ -128,3 +128,4 @@ input[type=date]{width:100%;min-height:54px;font:700 18px/1.4 inherit;font-famil
 @media(min-width:700px){.mg{display:grid;grid-template-columns:1fr 1fr;overflow:visible;margin:0;padding:0}.mg .fg{max-width:none}.pr{display:grid;grid-template-columns:1fr 1fr;gap:12px}}.pr{display:grid;gap:12px}
 .solo{display:flex;align-items:baseline;gap:9px;flex:1}.solo small{font-size:14px;font-weight:700;color:var(--dim)}
 .leaf{grid-template-columns:minmax(0,1fr)}.leaf section{min-width:0}
+.term{padding:9px 13px;border-radius:12px;background:rgba(255,193,69,.14);border:1.5px solid rgba(255,193,69,.5);font-size:14.5px;line-height:1.65}.term a{color:var(--amber);font-weight:700;display:inline-block;padding:3px 0}.term.near{background:rgba(255,122,98,.2);border-color:var(--coral)}
