@@ -12674,6 +12674,17 @@ var Renderer = class {
     canvas.addEventListener("webglcontextlost", (e) => {
       e.preventDefault();
       this.lost = true;
+      setTimeout(() => {
+        if (!this.lost) return;
+        let n = 0;
+        try {
+          n = +sessionStorage.getItem("yoribi3d.lost") || 0;
+          sessionStorage.setItem("yoribi3d.lost", n + 1);
+        } catch {
+          n = 9;
+        }
+        if (n < 3) location.reload();
+      }, 2500);
     });
     canvas.addEventListener("webglcontextrestored", () => location.reload());
     const [mvs, mfs] = model3(MODEL_VS, MODEL_FS), sm = "#define SMOOTH\n", tf = terr3(TERR_FS), skin = program(gl, mvs, mfs, sm), inst = program(gl, mvs, mfs, "#define INST\n" + sm), terr = program(gl, TERR3_VS, tf, sm), light = program(gl, FULL_VS, LIGHT3_FS);
@@ -13281,74 +13292,229 @@ init_sdf();
 
 // js/engine/baker.js
 init_sdf();
-var pool = null;
-var seq = 0;
-var wait = /* @__PURE__ */ new Map();
-var flying = /* @__PURE__ */ new Map();
-function workers() {
-  if (pool) return pool;
-  pool = [];
-  try {
-    const n = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
-    for (let i = 0; i < n; i++) {
-      const w = globalThis.__worker("bake");
-      w.load = 0;
-      w.onmessage = (e) => {
-        w.load--;
-        const r = wait.get(e.data.n);
-        wait.delete(e.data.n);
-        r?.(e.data);
-      };
-      w.onerror = () => {
-        w.dead = true;
-        pool = pool.filter((x) => x !== w);
-        for (const [k, r] of wait) {
-          if (r.w === w) {
-            wait.delete(k);
-            r({ err: "worker" });
-          }
-        }
-      };
-      pool.push(w);
+// 造形の順番待ち。急ぐもの（戦い・手持ちの絵）＝2、場所の読みこみ＝1、先読み＝0。
+// 1つの裏方には1件ずつ渡すので、急ぐものが先読みの列の後ろで待たされない。
+// 返事が遅いとき（スマホが裏方だけを止めることがある）は、止めずに別の手でも作りはじめ、先にできたほうを使う。
+var bake_pool = null, bake_seq = 0, bake_spare = 3;
+var bake_flying = /* @__PURE__ */ new Map();
+var bake_line = [];
+var bake_seen = 0, bake_most = 0;
+function bake_hire() {
+  const w = globalThis.__worker("bake");
+  w.onmessage = (e) => {
+    const j2 = w.job;
+    if (!j2 || e.data.n !== w.n) return;
+    clearTimeout(w.limit);
+    w.job = null;
+    bake_seen++;
+    bake_most = Math.max(bake_most, performance.now() - w.at);
+    bake_last = performance.now();
+    if (!bake_pool.includes(w)) {
+      if (bake_pool.length < bake_size()) bake_pool.push(w);
+      else w.terminate();
     }
-  } catch {
-    pool = [];
-  }
-  return pool;
+    bake_pump();
+    j2.done(e.data);
+  };
+  w.onerror = () => {
+    const j2 = w.job;
+    clearTimeout(w.limit);
+    w.job = w.onmessage = w.onerror = null;
+    bake_pool = bake_pool.filter((x) => x !== w);
+    bake_more();
+    if (j2) bake_again(j2);
+  };
+  bake_pool.push(w);
 }
-function prebake(list, onProgress) {
+function bake_size() {
+  return Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
+}
+function bake_more() {
+  if (bake_spare-- > 0) try {
+    bake_hire();
+  } catch {
+  }
+}
+function bake_again(j2) {
+  if (j2.over) return;
+  if (++j2.miss < 2 && bake_pool.length) bake_line.unshift(j2);
+  else j2.done({ err: "worker" });
+  bake_pump();
+}
+// 急ぐものがあるのに、しばらく1つもできあがらないときは、画面側で1つずつ作って先へ進める
+var bake_last = 0, bake_eye = 0;
+function bake_watch() {
+  bake_last = Math.max(bake_last, performance.now());
+  bake_eye ||= setInterval(() => {
+    const L2 = [...bake_flying.values()].map((p) => p.j).filter((j2) => j2.pri > 1 && !j2.over && j2.done);
+    if (![...bake_flying.values()].some((p) => p.j.pri > 1)) {
+      clearInterval(bake_eye);
+      bake_eye = 0;
+      return;
+    }
+    if (document.hidden) bake_last = performance.now();
+    if (!L2.length || performance.now() - bake_last < Math.min(8e3, Math.max(3500, bake_most * 2))) return;
+    bake_last = performance.now() + 50;
+    L2[0].done({ err: "worker" });
+  }, 250);
+}
+function workers() {
+  if (bake_pool) return bake_pool;
+  bake_pool = [];
+  try {
+    for (let i = bake_size(); i > 0; i--) bake_hire();
+  } catch {
+  }
+  return bake_pool;
+}
+function bake_pump() {
+  for (const w of [...workers()]) {
+    if (w.job || !bake_line.length) continue;
+    let b = 0;
+    for (let i = 1; i < bake_line.length; i++) if (bake_line[i].pri > bake_line[b].pri) b = i;
+    const j2 = w.job = bake_line.splice(b, 1)[0];
+    w.n = ++bake_seq;
+    w.at = performance.now();
+    w.tell = () => {
+      // 待つ長さは、その端末でこれまでかかった時間から決める
+      const lim = Math.min(3e4, Math.max(12e3, (bake_seen < 3 ? 5e3 : bake_most) * 4));
+      w.limit = setTimeout(() => {
+        if (document.hidden) return w.tell();
+        bake_pool = bake_pool.filter((x) => x !== w);
+        bake_more();
+        bake_again(j2);
+      }, Math.max(0, lim - (performance.now() - w.at)) || (document.hidden ? 3e3 : 0));
+    };
+    w.tell();
+    w.postMessage({ n: w.n, id: j2.id, res: j2.res, variant: j2.variant });
+  }
+  if (!bake_pool.length) for (const j2 of bake_line.splice(0)) j2.done({ err: "worker" });
+}
+// すでにある近い細かさの形があれば、それを使う（戦いの前に作り直さない）
+function bake_near(id, want) {
+  let b = null;
+  for (const q of [want, 2, 1.2, 1.15, 1.1, 1, 0.8]) if (q >= want * 0.69 && isBaked(bakeKey(id, q, null)) && (b === null || Math.abs(q - want) < Math.abs(b - want))) b = q;
+  return b ?? want;
+}
+// 一度つくった形は端末に残し、次からは読むだけにする（形の版が変わったら捨てる）
+var bake_kept = /* @__PURE__ */ new Set(); // 端末に残してある形の名前
+var bake_shelf = null;
+var bake_shelfOn = false;
+function bake_openShelf() {
+  if (bake_shelf) return bake_shelf;
+  return bake_shelf = new Promise((res) => {
+    const t = setTimeout(() => res(null), 1500), end = (d) => {
+      clearTimeout(t);
+      res(d);
+    };
+    try {
+      const v = globalThis.__shape || "0", q = indexedDB.open("yoribi3d.shape", 1);
+      q.onupgradeneeded = () => q.result.createObjectStore("m");
+      q.onerror = q.onblocked = () => end(null);
+      q.onsuccess = () => {
+        const d = q.result, st = d.transaction("m", "readwrite").objectStore("m"), g = st.get("v");
+        g.onerror = () => end(null);
+        g.onsuccess = () => {
+          if (g.result !== v) {
+            st.clear();
+            st.put(v, "v");
+          }
+          const a = st.getAllKeys();
+          a.onerror = () => end(null);
+          a.onsuccess = () => {
+            for (const k of a.result) bake_kept.add(k);
+            bake_shelfOn = true;
+            end(d);
+          };
+        };
+      };
+    } catch {
+      end(null);
+    }
+  });
+}
+async function bake_fromShelf(key) {
+  const d = await bake_openShelf();
+  if (!d || !bake_kept.has(key)) return null;
+  return new Promise((res) => {
+    // 画面側がいそがしいと返事より時計が先に進むので、少し待って、もう一度だけ待つ
+    let t = setTimeout(() => {
+      t = setTimeout(() => res(null), 800);
+    }, 1200);
+    const end = (m) => {
+      clearTimeout(t);
+      res(m || null);
+    };
+    try {
+      const q = d.transaction("m").objectStore("m").get(key);
+      q.onsuccess = () => end(q.result);
+      q.onerror = () => end(null);
+    } catch {
+      end(null);
+    }
+  });
+}
+function bake_keepShape(key, m) {
+  if (!bake_shelfOn) return;
+  const { opt, anim, ...c } = m;
+  bake_openShelf().then((d) => {
+    try {
+      const tx = d.transaction("m", "readwrite");
+      tx.onerror = tx.onabort = (e) => {
+        e.preventDefault?.();
+        bake_shelfOn = false;
+      };
+      tx.objectStore("m").put(c, key);
+      bake_kept.add(key);
+    } catch {
+      bake_shelfOn = false;
+    }
+  });
+}
+function prebake(list, onProgress, pri = 1) {
   let done2 = 0;
   const jobs = [];
   for (const { id, res = 1, variant = null } of list) {
     if (!getModel(id)) continue;
     const key = bakeKey(id, res, variant);
     if (isBaked(key)) continue;
-    if (!flying.has(key)) {
-      const local = async () => {
-        await new Promise((r) => setTimeout(r, 0));
-        bake(id, res, variant);
-      };
-      const W2 = workers(), w = W2.length ? W2.reduce((a, b) => a.load <= b.load ? a : b) : null;
-      const p = !w ? local() : new Promise((res2) => {
-        const n = ++seq;
-        const r = (d) => {
-          if (d.err) {
-            if (d.err !== "worker") console.warn("造形の失敗", id, d.err);
-            local().then(res2, res2);
-          } else {
-            putBaked(key, id, d.m);
-            res2();
-          }
-        };
-        r.w = w;
-        wait.set(n, r);
-        w.load++;
-        w.postMessage({ n, id, res, variant });
-      });
-      flying.set(key, p.finally(() => flying.delete(key)));
+    const old = bake_flying.get(key);
+    if (old) {
+      old.j.pri = Math.max(old.j.pri, pri);
     }
-    jobs.push(flying.get(key).then(() => onProgress?.(++done2 / jobs.length)));
+    else {
+      const j2 = { id, res, variant, pri, miss: 0, done: null }, p = (async () => {
+        const m = await bake_fromShelf(key);
+        if (isBaked(key)) return;
+        if (m) return void putBaked(key, id, m);
+        const d = await new Promise((r) => {
+          j2.done = (d2) => {
+            if (j2.over) return;
+            j2.over = true;
+            const i = bake_line.indexOf(j2);
+            if (i >= 0) bake_line.splice(i, 1);
+            r(d2);
+          };
+          bake_line.push(j2);
+          bake_pump();
+        });
+        if (isBaked(key)) return;
+        if (d.err) {
+          if (d.err !== "worker") console.warn("造形の失敗", id, d.err);
+          await new Promise((r) => setTimeout(r, 0));
+          bake_keepShape(key, bake(id, res, variant));
+          bake_last = performance.now();
+        } else {
+          putBaked(key, id, d.m);
+          bake_keepShape(key, d.m);
+        }
+      })().finally(() => bake_flying.delete(key));
+      p.j = j2;
+      bake_flying.set(key, p);
+    }
+    jobs.push(bake_flying.get(key).then(() => onProgress?.(++done2 / jobs.length)));
   }
+  if (pri > 1 && jobs.length) bake_watch();
   return Promise.all(jobs);
 }
 var idleQ = [];
@@ -13368,12 +13534,12 @@ function idleBake(list) {
       idleQ = [];
       return;
     }
-    if (wait.size) {
+    if (bake_flying.size) {
       idleQ.unshift(j2);
       setTimeout(next, 120);
       return;
     }
-    prebake([j2]).then(() => setTimeout(next, 10));
+    prebake([j2], null, 0).then(() => setTimeout(next, 10), () => setTimeout(next, 10));
   };
   setTimeout(next, 300);
 }
@@ -15551,7 +15717,7 @@ var FieldScene = class {
     for (const s of L2) if (s.lamp) c.lamps.push(s.lamp);
     const late = L2.filter((s) => !isBaked(bakeKey(s.id, 1, s.v))), now4 = L2.filter((s) => !late.includes(s));
     c.insts.push(...this.group(now4));
-    if (late.length) prebake(late.map((s) => ({ id: s.id, res: 1, variant: s.v }))).then(() => {
+    if (late.length) prebake(late.map((s) => ({ id: s.id, res: 1, variant: s.v })), null, 0).then(() => {
       if (c.dead) return;
       c.insts.push(...this.group(late));
       this.flat();
@@ -15627,6 +15793,7 @@ var FieldScene = class {
         L2.push({ id, res, variant });
       }
     };
+    add5("otoshi", 1.2);
     const z = this.v.game.zone();
     if (z && ZONES[z]) for (const [n] of ZONES[z]) add5(YORI[n].model, 1.15);
     for (const m of this.v.game.state.party) add5(sp(m).model, 1.15);
@@ -17247,20 +17414,26 @@ var BattleScene = class {
     this.t0 = this.v.T;
     this.ball = null;
     this.sub = [0, 0];
-    await prebake([...new Set([b.mon(0), b.mon(1)].map((m) => sp(m).model))].map((id2) => ({ id: id2, res: RES })).concat(bg.d.map((id2) => ({ id: id2 })), [{ id: "otoshi", res: 1.2 }], o.look ? [{ id: o.look, res: 1.1 }] : [], [{ id: this.v.field.look(), res: 1.1 }]));
+    const slow = setTimeout(() => this.v.ui.loading(0.02), 400);
+    try {
+      await prebake([...new Set([b.mon(0), b.mon(1)].map((m) => sp(m).model))].map((id2) => ({ id: id2, res: bake_near(id2, RES) })).concat(bg.d.map((id2) => ({ id: id2 })), [{ id: "otoshi", res: 1.2 }], o.look ? [{ id: o.look, res: bake_near(o.look, 1.1) }] : [], [{ id: this.v.field.look(), res: bake_near(this.v.field.look(), 1.1) }]), (k) => $("load").hidden || this.v.ui.loading(Math.min(0.98, k)), 2);
+    } finally {
+      clearTimeout(slow);
+      this.v.ui.loading(1);
+    }
     if (this.key !== id) {
       this.key = id;
       if (this.free) this.R.free(this.free);
       this.free = this.stage(id, bg, th);
     }
-    this.hero = new Actor(this.R, this.v.field.look(), { res: 1.1 });
+    this.hero = new Actor(this.R, this.v.field.look(), { res: bake_near(this.v.field.look(), 1.1) });
     const p = this.spot(0);
     this.hero.x = p.x - 0.15;
     this.hero.z = p.z + 0.3;
     this.hero.yaw = 2.5;
     this.hero.hide = false;
     if (o.look) {
-      const a = this.tr = new Actor(this.R, o.look, { res: 1.1, scale: 1.25 }), q = this.spot(1);
+      const a = this.tr = new Actor(this.R, o.look, { res: bake_near(o.look, 1.1), scale: 1.25 }), q = this.spot(1);
       a.x = q.x + 0.1;
       a.z = q.z - 0.1;
       a.yaw = -0.3;
@@ -17319,7 +17492,7 @@ var BattleScene = class {
     return this.b.kg.has(m) && getModel("k_" + id) ? "k_" + id : id;
   }
   body(s) {
-    const m = this.b.mon(s), a = new Actor(this.R, this.look3(m), { res: RES }), M5 = a.mesh, H4 = M5.max[1] - Math.min(0, M5.min[1]), W2 = Math.max(M5.max[0] - M5.min[0], (M5.max[2] - M5.min[2]) * 0.7), big = Math.pow(Math.max(H4, W2 * 0.8), 0.42) * (s ? 1.42 : 1.12), k = clamp(big / Math.max(H4, W2 * 0.8), 0.3, 2.4) * (s && M5.opt.big || 1), p = this.spot(s), fly = (M5.opt.fly || 0) * k;
+    const m = this.b.mon(s), a = new Actor(this.R, this.look3(m), { res: bake_near(this.look3(m), RES) }), M5 = a.mesh, H4 = M5.max[1] - Math.min(0, M5.min[1]), W2 = Math.max(M5.max[0] - M5.min[0], (M5.max[2] - M5.min[2]) * 0.7), big = Math.pow(Math.max(H4, W2 * 0.8), 0.42) * (s ? 1.42 : 1.12), k = clamp(big / Math.max(H4, W2 * 0.8), 0.3, 2.4) * (s && M5.opt.big || 1), p = this.spot(s), fly = (M5.opt.fly || 0) * k;
     a.scale = k;
     a.hx = a.x = s && this.v.tall ? Math.min(p.x, 1.72 * Math.max(1, this.R.w / this.R.h / 0.462) - W2 * k * 0.46) : p.x;
     a.hz = a.z = p.z;
@@ -17345,7 +17518,7 @@ var BattleScene = class {
   }
   // 灯籠を投げて出す
   async sendOut(s, wild) {
-    await prebake([{ id: this.look3(this.b.mon(s)), res: RES }]);
+    await prebake([{ id: this.look3(this.b.mon(s)), res: bake_near(this.look3(this.b.mon(s)), RES) }], null, 2);
     const a = this.body(s), p = this.spot(s), v = this.v, C9 = [1, 0.86, 0.5];
     if (wild) {
       this.sd[s] = a;
@@ -17634,7 +17807,7 @@ var BattleScene = class {
       case "kg":
       case "ko": {
         const m = this.b.mon(e.s), o = this.sd[e.s], C9 = e.t === "kg" ? [1, 0.72, 0.3] : tyc(e.k), p = this.at(e.s);
-        await prebake([{ id: this.look3(m), res: RES }]);
+        await prebake([{ id: this.look3(m), res: bake_near(this.look3(m), RES) }], null, 2);
         A7.se("charge");
         this.light(p.x, p.y, p.z + 0.4, C9, 6, 1500);
         for (let i = 0; i < 34; i++) {
@@ -18082,7 +18255,14 @@ var View = class {
       this.post.fadeA = lerp(a, to, k);
     });
   }
+  buzz(p) {
+    try {
+      if (this.ui.S?.opt.vib && document.body.classList.contains("touch")) navigator.vibrate?.(p);
+    } catch {
+    }
+  }
   shake(ms, p = 1) {
+    if (p >= 1) this.buzz(Math.min(60, 14 + p * 16));
     this.sh = { t: 0, d: ms / 1e3, p: this.reduced ? p * 0.2 : p };
     return this.wait(ms);
   }
@@ -18141,8 +18321,10 @@ var View = class {
     const k = id + size + JSON.stringify(o);
     if (this.faces.has(k)) return copy(this.faces.get(k));
     if (!getModel(id)) return null;
-    await prebake([{ id, res: o.res || (size > 150 ? 1 : 0.8) }]);
-    return this.snap(id, size, o, k);
+    // すでにある形を使い、なければ急ぎでつくる
+    const want = o.res || (size > 150 ? 1 : 0.8), res = o.res ? want : [want, 1, 1.15, 1.1, 1.2, HRES].find((q) => isBaked(bakeKey(id, q, null))) || want;
+    await prebake([{ id, res }], null, 2);
+    return this.snap(id, size, { ...o, res }, k);
   }
   snap(id, size, o, k) {
     const R5 = this.R, a = new Actor(R5, id, { res: o.res || (size > 150 ? 1 : 0.8) }), m = a.mesh, lo = Math.min(0, m.min[1]), H4 = m.max[1], man = o.face, th = dayTheme("asa"), px = Math.min(size * 2, 440, R5.canvas.width, R5.canvas.height);
@@ -18248,6 +18430,7 @@ var View = class {
   async encounter(tr2) {
     const p = this.post;
     this.audio.se("encounter", { vol: 0.7 });
+    this.buzz([18, 60, 18]);
     for (let i = 0; i < 2; i++) {
       await this.fade(0.75, 90, tr2 ? [1, 0.95, 0.8] : [1, 1, 1]);
       await this.fade(0, 90, tr2 ? [1, 0.95, 0.8] : [1, 1, 1]);
@@ -18260,12 +18443,35 @@ var View = class {
     p.warp = 0;
     p.fadeA = 1;
   }
+  // 出会いの演出のあいだに、相手の形を用意しはじめる
+  warm(list, look) {
+    prebake([...list.filter(Boolean).map((m) => [sp(m).model, RES]), ["otoshi", 1.2], [this.field.look(), 1.1], ...look ? [[look, 1.1]] : []].map(([id, q]) => ({ id, res: bake_near(id, q) })), null, 2).catch(quiet);
+  }
   async battle(b, o) {
-    await this.battleS.setup(b, o);
+    try {
+      await this.battleS.setup(b, o);
+    } catch (e) {
+      window.__err(e);
+      await new Promise((r) => setTimeout(r, 300));
+      try {
+        await this.battleS.setup(b, o);
+      } catch (e2) {
+        // 用意できないまま暗い画面に残さず、歩いていた場所へもどす
+        this.post.fadeA = 0;
+        this.setScene(this.field);
+        throw e2;
+      }
+    }
     this.setScene(this.battleS);
     this.fade(0, 260);
-    const r = await this.battleS.run(this.bui);
-    return r;
+    try {
+      return await this.battleS.run(this.bui);
+    } catch (e) {
+      if (e?.interrupt) throw e;
+      window.__err(e);
+      this.ui.toast("戦いを続けられなくなりました", "もとの場所へもどります", 5e3);
+      return "run";
+    }
   }
   async endBattle() {
     await this.fade(1, 260);
@@ -18274,7 +18480,20 @@ var View = class {
     this.field.sync();
     this.fade(0, 300);
   }
-  yori(no, size, o) {
+  // あらかじめ描いておいた絵（src/pics.webp。1ます160の、横12列）
+  thumb(no) {
+    const im = window.__pics;
+    if (!im?.ok || no > im.ok) return null;
+    const c = document.createElement("canvas");
+    c.width = c.height = 160;
+    c.getContext("2d").drawImage(im, (no - 1) % 12 * 160, Math.floor((no - 1) / 12) * 160, 160, 160, 0, 0, 160, 160);
+    return c;
+  }
+  async yori(no, size, o = {}) {
+    if (size <= 80 && !o.shiny && !o.dark && !o.trim && !o.yaw) {
+      const c = this.thumb(no);
+      if (c) return c;
+    }
     return this.shot(YORI[no].model, size, o);
   }
 };
@@ -18306,6 +18525,7 @@ var UI = class {
     return this.g?.state;
   }
   applySet() {
+    if (this.S?.opt && this.S.opt.vib === void 0) this.S.opt.vib = 1;
     const o = this.S?.opt || { bgm: 0.7, se: 0.8, font: 0, gfx: 1 };
     this.audio.volume({ bgm: o.bgm, se: o.se });
     document.body.classList.toggle("smooth", !!o.font);
@@ -18610,6 +18830,12 @@ var UI = class {
   pic(no, size = 72, o = {}) {
     const e = h("div", "pic");
     e.style.setProperty("--s", size + "px");
+    const t = o.trim ? null : this.v.thumb(no);
+    if (t) {
+      if (o.dark) t.style.filter = "brightness(.12)";
+      e.append(t);
+      if (size <= 80 && !o.shiny) return e;
+    }
     this.v.yori(no, size, o).then((c) => {
       if (c) e.replaceChildren(c);
     }).catch((x) => window.__err(x));
@@ -20391,6 +20617,14 @@ function deserialize(t) {
     for (const k in D7) if (S8[k] === void 0) S8[k] = D7[k];
     for (const k in D7.opt) if (S8.opt[k] === void 0) S8.opt[k] = D7.opt[k];
     for (const k in S8.bag) if (!ITEMS[k]) delete S8.bag[k];
+    for (const b of Array.isArray(S8.boxes) ? S8.boxes : []) if (Array.isArray(b?.l)) for (let i = 0; i < b.l.length; i++) if (b.l[i] && !YORI[b.l[i].id]) b.l[i] = null;
+    // 欠けや食いちがいがあっても、遊べるところまで直す
+    S8.party = S8.party.filter((m) => m && YORI[m.id] && Array.isArray(m.moves) && m.hp >= 0);
+    if (!Array.isArray(S8.badges)) S8.badges = [];
+    if (!MAPS[S8.map] || !Number.isFinite(S8.x) || !Number.isFinite(S8.y)) {
+      const q = Array.isArray(S8.heal) && MAPS[S8.heal[0]] ? S8.heal : [D7.map, D7.x, D7.y, D7.dir];
+      [S8.map, S8.x, S8.y, S8.dir] = q;
+    }
     return S8;
   } catch {
     return null;
@@ -21153,6 +21387,17 @@ U.report = async function() {
   L2.close();
   return y ? "close" : void 0;
 };
+// 全画面。端から指を入れても、まず枠が出るだけになり、まちがって戻りにくい
+var canFull = () => !!document.documentElement.requestFullscreen && document.fullscreenEnabled && matchMedia("(pointer: coarse)").matches && !matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
+var goFull = (on) => {
+  try {
+    if (on && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {
+    });
+    else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {
+    });
+  } catch {
+  }
+};
 U.options = function(title2) {
   const S8 = this.S;
   return new Promise((res) => {
@@ -21165,8 +21410,8 @@ U.options = function(title2) {
       res();
     };
     P6.x.addEventListener("click", out);
-    const O = [["text", "文字の速さ", ["おそい", "ふつう", "はやい", "すぐ出る"]], ["anim", "戦いの動き", ["はやい", "じっくり見る"]], ["spd", "戦いの速さ", ["1倍", "2倍", "3倍"]], ["shift", "戦いのルール", ["かちぬき", "いれかえ"]], ["bgm", "音楽", [0, 0.35, 0.7, 1], ["なし", "小", "中", "大"]], ["se", "効果音", [0, 0.4, 0.8, 1], ["なし", "小", "中", "大"]], ["font", "文字の形", ["ドット", "まるみ"]], ["gfx", "絵の細かさ", ["軽い", "ふつう", "細かい"]], ["zoom", "歩く画面の縮尺", ZSTEP], ["mini", "小さな地図", ["なし", "あり"]], ["mz", "小さな地図の縮尺", ["ふつう", "広い", "とても広い", "近い"]], ["camp", "戦いの画角", ["ふつう", "近く", "遠く", "横から", "見下ろす", "じぶんで決めた"]], ...S8.flags.sekai ? [["wcalm", "世界：野生のヨリビ", ["会う", "会わない"]], ["wfree", "世界：買い物", ["ふつう", "無料"]], ["wcrit", "世界：味方の技の急所", ["ふつう", "かならず"]], ["wsuper", "世界：味方の技の効果", ["ふつう", "すべて効果抜群"]]] : []];
-    for (const o of O) if (S8.opt[o[0]] === void 0) S8.opt[o[0]] = o[0] === "mini" ? 1 : o[0] === "zoom" ? ZOOM0 : 0;
+    const O = [["text", "文字の速さ", ["おそい", "ふつう", "はやい", "すぐ出る"]], ["anim", "戦いの動き", ["はやい", "じっくり見る"]], ["spd", "戦いの速さ", ["1倍", "2倍", "3倍"]], ["shift", "戦いのルール", ["かちぬき", "いれかえ"]], ["bgm", "音楽", [0, 0.35, 0.7, 1], ["なし", "小", "中", "大"]], ["se", "効果音", [0, 0.4, 0.8, 1], ["なし", "小", "中", "大"]], ["font", "文字の形", ["ドット", "まるみ"]], ["gfx", "絵の細かさ", ["軽い", "ふつう", "細かい"]], ["zoom", "歩く画面の縮尺", ZSTEP], ["mini", "小さな地図", ["なし", "あり"]], ["mz", "小さな地図の縮尺", ["ふつう", "広い", "とても広い", "近い"]], ["camp", "戦いの画角", ["ふつう", "近く", "遠く", "横から", "見下ろす", "じぶんで決めた"]], ...navigator.vibrate && matchMedia("(pointer: coarse)").matches ? [["vib", "ふるえ", ["なし", "あり"]]] : [], ...canFull() ? [["full", "全画面", ["なし", "あり"]]] : [], ...S8.flags.sekai ? [["wcalm", "世界：野生のヨリビ", ["会う", "会わない"]], ["wfree", "世界：買い物", ["ふつう", "無料"]], ["wcrit", "世界：味方の技の急所", ["ふつう", "かならず"]], ["wsuper", "世界：味方の技の効果", ["ふつう", "すべて効果抜群"]]] : []];
+    for (const o of O) if (S8.opt[o[0]] === void 0) S8.opt[o[0]] = o[0] === "mini" || o[0] === "vib" ? 1 : o[0] === "zoom" ? ZOOM0 : 0;
     const val = (o) => o[0] === "zoom" ? zName((S8.opt.z4 ??= 1)) : o[3] ? o[3][o[2].indexOf(S8.opt[o[0]])] ?? "中" : o[2][+S8.opt[o[0]]];
     let ls;
     const li = h("div", "ilist");
@@ -21183,7 +21428,9 @@ U.options = function(title2) {
             if (S8.opt.camp > 4) S8.opt.camp = 0;
             S8.opt.cam = [...CAMS[S8.opt.camp][1]];
           }
+          if (o[0] === "full") goFull(S8.opt.full);
           this.applySet();
+          if (o[0] === "vib") this.v.buzz(30);
           this.audio.se("ok");
           draw(j2);
         } else if (j2 === O.length) {
@@ -22677,6 +22924,7 @@ var Game = class {
     }
     const m = o.mon || create(id, lv, this.rng, { shiny: this.rng.int(Math.max(120, Math.floor(2048 / (1 + Math.max(0, ch.n - 4) * 0.4)))) === 0 });
     if (!m.item && this.rng() < 0.05) m.item = this.rng.pick(["oren", "pecha", "cheri", "chesto", "rawst"]);
+    this.view.warm([S8.party.find(alive), m]);
     await this.view.encounter(false);
     return this.fight({ kind: "wild", party: [m], ai: 0 }, o);
   }
@@ -22945,7 +23193,7 @@ ${L2.length}人の灯籠師が、戦う気になった！`);
     if (!S8 || this.noSave) return true;
     const h2 = this.field.hero;
     Object.assign(S8, { map: this.field.id, x: h2.x, y: h2.y, dir: h2.dir });
-    return this.store.save(S8);
+    return this.store.save(S8); // 残せないときの知らせは tools/save-guard.js が出す
   }
   code() {
     return btoa(unescape(encodeURIComponent(serialize(this.state))));
@@ -23244,6 +23492,7 @@ ${T6}は、うちですっかり人気者だよ。`);
       },
       BADGES,
       battle: async (T6, o = {}) => {
+        V().warm([S8().party.find(alive), ...T6.party.slice(0, 1).map((q) => ({ id: q[0] }))], T6.look);
         await V().encounter(true);
         const money = T6.money ?? 20;
         return G3.fight({ kind: "trainer", name: ui().fill(T6.name), cls: T6.cls, party: G3.party(T6.party, T6.cls + T6.name, T6.ai ?? 1), ai: T6.ai ?? 1, money, items: T6.items, lose: T6.lose, win: T6.win }, { look: T6.look, bgm: T6.bgm, dou: T6.cls === "堂主", ...o });
@@ -26485,21 +26734,45 @@ var boot2 = (t, bad) => {
   b.classList.toggle("err", !!bad);
   b.classList.remove("out");
 };
-var store2 = { save(S8) {
-  try {
-    localStorage.setItem(KEY2, serialize(S8));
-    return localStorage.getItem(KEY2) !== null;
-  } catch {
-    return false;
+var store2 = {
+  first: true,
+  save(S8) {
+    try {
+      // 起動して最初に書くとき、読める記録なら「1つ前」として控える
+      if (this.first) {
+        this.first = false;
+        const t2 = localStorage.getItem(KEY2);
+        if (t2 && deserialize(t2)) try {
+          localStorage.setItem(KEY2 + ".bak", t2);
+        } catch {
+        }
+      }
+      const t = serialize(S8);
+      if (!deserialize(t)) return false;
+      localStorage.setItem(KEY2, t);
+      return localStorage.getItem(KEY2) === t;
+    } catch {
+      return false;
+    }
+  },
+  load() {
+    try {
+      const t = localStorage.getItem(KEY2), S8 = t && deserialize(t);
+      if (S8 || !t) return S8 || null;
+      // こわれた記録は捨てずに残し、1つ前の控えから続ける
+      try {
+        localStorage.setItem(KEY2 + ".broken", t);
+      } catch {
+      }
+      const b = localStorage.getItem(KEY2 + ".bak"), B2 = b && deserialize(b);
+      if (B2) this.fixed = true;
+      else this.broken = true;
+      return B2 || null;
+    } catch {
+      return null;
+    }
   }
-}, load() {
-  try {
-    const t = localStorage.getItem(KEY2);
-    return t ? deserialize(t) : null;
-  } catch {
-    return null;
-  }
-} };
+};
 var LOOKS = ["a", "b"];
 async function start2() {
   const canvas = $2("gl"), view = new View(canvas);
@@ -26631,6 +26904,22 @@ async function start2() {
     }
   };
   requestAnimationFrame(loop);
+  let dark = 0;
+  setInterval(() => {
+    const on = game.state && !document.hidden && !tst.paused && view.post.fadeA > 0.9 && !view.tw.length && !ui.modal && ![...bake_flying.values()].some((p) => p.j.pri > 0);
+    dark = on ? dark + 1 : 0;
+    if (dark < 6) return;
+    dark = 0;
+    errs.push("暗いまま止まった");
+    if (!view.scene || view.scene === view.titleS) return;
+    view.fade(0, 400);
+    if (game.busy) ui.say(null, "画面が止まっていたため、もどしました。\nうまく動かないときは、ひらき直すと、記録したところから遊べます。").catch(quiet);
+  }, 1e3);
+  addEventListener("storage", (e) => {
+    if (e.key !== KEY2 || !game.state || game.noSave) return;
+    game.noSave = true;
+    ui.toast("別の画面で旅が進みました", "この画面では、もう記録しません。つづきは、ひらき直すと遊べます", 9e3);
+  });
   await ready;
   await Promise.race([document.fonts?.load?.("16px DotGothic16") || 0, new Promise((r) => setTimeout(r, 2500))]).catch(() => {
   });
@@ -26678,7 +26967,9 @@ async function start2() {
 // 遅い機械では、細かさ→遠くの草の順に軽くする。軽くしても速くならないとき（省電力の30回制限など）は元へもどす
 function adapt(view) {
   const s = view.ad ||= { n: 0, wait: 0, stop: 0, rest: 0 }, f = view.fps, q = view.scene?.fine ? "fine" : "hi";
-  if (document.hidden || !view.scene?.smooth || view.game?.busy || !$("load").hidden) { s.rest = 3; return; }
+  // 戦っている間も見はる。場面が替わったら、比べるのをやめて測り直す（軽くしたぶんは残す）
+  if (s.sc !== view.scene) Object.assign(s, { sc: view.scene, n: 0, wait: 0, rest: 3 });
+  if (document.hidden || !view.scene?.smooth || view.game?.busy && view.scene !== view.battleS || view.post.fadeA > 0.05 || !$("load").hidden) { s.rest = 3; return; }
   if (s.rest > 0) { s.rest--; return; }
   if (s.wait > 0) {
     if (--s.wait === 0 && f <= s.f0 * 1.08 + 0.5) { view.opt[s.q] = s.v0; view.low = s.l0; s.stop++; view.resize(); }
@@ -26688,7 +26979,7 @@ function adapt(view) {
   s.n = f < 46 ? s.n + 1 : Math.max(0, s.n - 1);
   if (s.n < 3) return;
   Object.assign(s, { n: 0, wait: 4, f0: f, q, v0: view.opt[q], l0: view.low });
-  if (view.opt[q] > 520) view.opt[q] = Math.round(view.opt[q] * 0.82);
+  if (view.opt[q] > 520) view.opt[q] = Math.max(450, Math.round(view.opt[q] * (f < 24 ? 0.66 : 0.82)));
   else if (!view.low) view.low = true;
   else { s.stop = 9; s.wait = 0; return; }
   view.resize();
@@ -26696,6 +26987,7 @@ function adapt(view) {
 async function title({ view, ui, input, game, show }) {
   let on = false;
   const play2 = () => {
+    if (!on && store2.peek?.opt?.full && canFull()) addEventListener("pointerup", () => goFull(true), { once: true, capture: true });
     if (!on) {
       on = true;
       audio.init().then(() => {
@@ -26705,7 +26997,12 @@ async function title({ view, ui, input, game, show }) {
     }
   };
   for (; ; ) {
-    const saved = store2.load(), pick = await new Promise((res) => {
+    const saved = store2.peek = store2.load();
+    if (store2.fixed || store2.broken) {
+      await ui.say(null, store2.fixed ? "記録の一部がこわれていたため、1つ前の記録からつづけられるようにしました。" : "記録がこわれていて、読みこめませんでした。\n「記録を書き出す」で控えた文字があれば、「記録を読みこむ」から戻せます。");
+      store2.fixed = store2.broken = false;
+    }
+    const pick = await new Promise((res) => {
       let ls = null;
       const L2 = ui.open("title", (k) => {
         play2();
@@ -26717,7 +27014,7 @@ async function title({ view, ui, input, game, show }) {
         if (ls) return;
         audio.se("ok");
         m.replaceChildren();
-        const its = [saved && { id: "cont", label: "つづきから", sub: `${saved.name}　灯紋${saved.badges.length}　${fmtTime(saved.time)}` }, { id: "new", label: "さいしょから" }, { id: "code", label: "記録を読みこむ" }, window.__top && { id: "top", label: "ほかのゲームをえらぶ" }].filter(Boolean);
+        const its = [saved && { id: "cont", label: "つづきから", node: h("span", "lb", "つづきから", h("span", "tpt", ...saved.party.slice(0, 6).map((q) => view.thumb(q.id)).filter(Boolean))), sub: `${saved.name}　灯紋${saved.badges.length}　${fmtTime(saved.time)}` }, { id: "new", label: "さいしょから" }, { id: "code", label: "記録を読みこむ" }, window.__top && { id: "top", label: "ほかのゲームをえらぶ" }].filter(Boolean);
         ls = ui.list(m, its, { onPick: (i) => {
           audio.se("ok");
           if (its[i].id === "top") {

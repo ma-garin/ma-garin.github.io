@@ -7,7 +7,7 @@
     if (!ac) {
       const C = window.AudioContext || window.webkitAudioContext;
       if (!C) return false;
-      ac = new C();
+      try { ac = new C(); } catch (e) { return false; } // 音の装置を開けない端末でも、ゲームは続ける
       const out = ac.createDynamicsCompressor(); out.connect(ac.destination);
       sfx = ac.createGain(); sfx.gain.value = .5; sfx.connect(out);
       bgm = ac.createGain(); bgm.gain.value = .17; bgm.connect(out);
