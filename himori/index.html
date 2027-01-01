@@ -1,27 +1,40 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ゲームをえらぶ</title>
-<meta name="description" content="ブラウザで遊べるゲーム：灯守と夜のくじら、ハコニワロボ、ヨリビ、ヨリビ 3D、パネルパズル、バグ退治で合格">
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ゲームと学習</title>
+<meta name="description" content="ブラウザで遊べるゲーム：灯守と夜のくじら、ハコニワロボ、ヨリビ、ヨリビ 3D、パネルパズル。学習：JSTQB ALTA、ALTM">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="ゲーム"><meta name="theme-color" content="#10161c">
 <style>
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 body{background:#10161c;color:#f4efe4;font:16px/1.6 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;min-height:100dvh;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-main{max-width:1240px;margin:auto;display:grid;gap:18px}h1{font-size:22px;font-weight:600;padding:4px 2px 2px}
+main{max-width:1240px;margin:auto;display:grid;gap:18px}section{display:grid;gap:18px}section[hidden]{display:none}
+.tab{display:flex;gap:6px;background:#1a232c;border-radius:14px;padding:5px;max-width:460px;width:100%;margin-top:42px}.tab button{flex:1;min-height:48px;border:0;border-radius:10px;background:none;color:#c3ced6;font-family:inherit;font-size:16.5px;font-weight:700;cursor:pointer;touch-action:manipulation}.tab [aria-selected=true]{background:#ffd27a;color:#2a1c04}.tab button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#study img{object-position:50% 50%}#study .t b small{display:block;font-size:14.5px;font-weight:600;color:#d8e0e6}.pg{grid-column:1/-1;display:grid;gap:5px;margin-top:9px;font-size:13.5px;color:#d3dce3}.pg i{display:block;height:8px;border-radius:4px;background:linear-gradient(90deg,#ffd27a var(--p),#3a4753 var(--p))}
 a,.soon{display:grid;color:inherit;text-decoration:none;background:#1a232c;border-radius:14px;overflow:hidden;position:relative;align-content:start}
 a{transition:transform .16s,background .16s}a:hover,a:focus-visible{background:#26333f}a:active{transform:scale(.985)}a:focus-visible{outline:3px solid #ffd27a;outline-offset:3px}
 img{display:block;width:100%;height:auto;aspect-ratio:2.05;object-fit:cover;object-position:50% 18%;background:#0b1015}.t{padding:12px 16px 14px;display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:center}.t b{display:block;font-size:19px;line-height:1.4}.t p{color:#b4c0c9;font-size:14px;margin-top:3px}
 .go{grid-column:2;grid-row:1/3;white-space:nowrap;padding:7px 18px;border-radius:99px;background:#ffd27a;color:#2a1c04;font-weight:700;font-size:15px}.soon .go{background:#3a4753;color:#d3dce3}.soon img{filter:saturate(.75)}
-@media(min-width:820px){img{aspect-ratio:16/9}main{grid-template-columns:repeat(2,1fr)}h1{grid-column:1/-1}}@media(prefers-reduced-motion:reduce){a{transition:none}}
-</style></head><body><main><h1>ゲームをえらぶ</h1>
+@media(min-width:820px){img{aspect-ratio:16/9}section{grid-template-columns:repeat(2,1fr)}}@media(prefers-reduced-motion:reduce){a{transition:none}}
+</style></head><body><main><div class="tab" role="tablist" aria-label="えらぶ"><button role="tab" id="tg" aria-controls="game" aria-selected="true">ゲームを選ぶ</button><button role="tab" id="ts" aria-controls="study" aria-selected="false">学習する</button></div>
+<section id="game" role="tabpanel" aria-labelledby="tg">
 <a href="kujira/" data-save="himori.save"><img src="card-kujira.webp" alt="" width="960" height="540"><div class="t"><b>灯守と夜のくじら</b><p>日の昇らない島々の、灯をともす旅</p><span class="go">はじめる</span></div></a>
 <a href="hakoniwa/" data-save="hakoniwa-gear-v1"><img src="card-hakoniwa.webp" alt="" width="960" height="540"><div class="t"><b>ハコニワロボ</b><p>5つの部位を組み替えて戦う、箱庭のロボット対戦</p><span class="go">はじめる</span></div></a>
 <a href="torou/" data-save="torou.save"><img src="card-torou.webp?2" alt="" width="960" height="540"><div class="t"><b>ヨリビ</b><p>灯に寄ってくる生きもの「ヨリビ」を招き、育て、旅をする</p><span class="go">はじめる</span></div></a>
 <a href="../yoribi3d/" data-save="yoribi3d.save"><img src="card-yoribi3d.webp" alt="" width="960" height="540"><div class="t"><b>ヨリビ 3D</b><p>草原や海辺を、ななめ上から見わたして歩く3Dの旅</p><span class="go">はじめる</span></div></a>
 <a href="../panel-puzzle/" data-save="panel-puzzle.game"><img src="../panel-puzzle/card.webp" alt="" width="960" height="540"><div class="t"><b>パネルパズル（仮）</b><p>隣どうしを入れ替え、3枚以上そろえて消すパズル</p><span class="go">はじめる</span></div></a>
-<a href="../jstqb-al/" data-save="jstqb-al.save"><img src="../jstqb-al/card.webp" alt="" width="960" height="540"><div class="t"><b>バグ退治で合格（仮）</b><p>ALTA・ALTMを、動画と実習とバトルで学ぶ</p><span class="go">はじめる</span></div></a>
-</main><script>for(const e of document.querySelectorAll('[data-save]'))try{if(localStorage.getItem(e.dataset.save))e.querySelector('.go').textContent='つづきを遊ぶ'}catch{}
+</section>
+<section id="study" role="tabpanel" aria-labelledby="ts" hidden></section>
+</main><script src="../jstqb-al/exams.js"></script><script>
+// 学習のカード。試験の設定（jstqb-al/exams.js）にあるものを、1つずつ並べる
+(()=>{const g=document.getElementById('game'),s=document.getElementById('study'),T=[document.getElementById('tg'),document.getElementById('ts')];let sv={};try{sv=JSON.parse(localStorage.getItem('jstqb-al.save'))||{}}catch{}
+const el=(t,p,...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k.filter(Boolean));return e};
+for(const [x,E] of Object.entries(window.EXAMS||{})){const pts=E.parts.reduce((a,p)=>a+p.pts,0),ps=E.parts.reduce((a,p)=>a+p.pass,0),D=Object.keys(sv.log||{}).filter(k=>sv.log[k][x]>0).sort(),n=D.length?sv.log[D.pop()][x]:0,used=Object.keys(sv.q||{}).some(k=>k.toLowerCase().startsWith(x+'-')),d=sv.date?.[x]?Math.ceil((new Date(sv.date[x]+'T00:00')-new Date(new Date().setHours(0,0,0,0)))/864e5):-1;
+const go=el('span',{className:'go',textContent:used?'つづきから':'はじめる'}),b=el('b',{textContent:'JSTQB '+E.code},el('small',{textContent:E.name+' '+E.ver})),bar=el('i');bar.style.setProperty('--p',Math.min(100,n/ps*100)+'%');
+s.append(el('a',{href:'../jstqb-al/?x='+x},el('img',{src:'../jstqb-al/'+E.card,alt:'',width:960,height:540}),el('div',{className:'t'},b,el('p',{textContent:E.about}),go,used&&el('div',{className:'pg'},el('span',{textContent:`見込み得点 ${n} / ${pts}（合格 ${ps}）${d>=0?`　試験まで${d}日`:''}`}),bar))))}
+const set=(k,f)=>{g.hidden=k;s.hidden=!k;T.forEach((b,i)=>{b.setAttribute('aria-selected',i===k);b.tabIndex=i===k?0:-1});if(f){history.replaceState(null,'',k?'#study':location.pathname);try{localStorage.setItem('iriguchi.tab',k)}catch{}scrollTo(0,0)}};
+T.forEach((b,i)=>{b.onclick=()=>set(i,1);b.onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){set(1-i,1);T[1-i].focus()}}});let k=0;try{k=+localStorage.getItem('iriguchi.tab')||0}catch{}set(location.hash==='#study'?1:k);addEventListener('hashchange',()=>{if(location.hash==='#study')set(1)})})();
+for(const e of document.querySelectorAll('[data-save]'))try{if(localStorage.getItem(e.dataset.save))e.querySelector('.go').textContent='つづきを遊ぶ'}catch{}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script><script>(()=>{ // 更新のボタン：題の画面にはいつも、遊んでいる間は新しい版があるときだけ手帳に出す。版は ver.json（公開のたびに変わる）
-const K={"title": "", "menu": "", "pos": "right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))", "get": ["./", "kujira/", "torou/", "hakoniwa/", "../yoribi3d/"], "keep": [["./", "iriguchi-"], ["kujira/", "himori-"], ["torou/", "torou-"], ["../yoribi3d/", "yoribi3d-"]]},V='8053700d9c8f',T='12/31 23:54';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
+const K={"title": "", "menu": "", "pos": "right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))", "get": ["./", "kujira/", "torou/", "hakoniwa/", "../yoribi3d/"], "keep": [["./", "iriguchi-"], ["kujira/", "himori-"], ["torou/", "torou-"], ["../yoribi3d/", "yoribi3d-"]]},V='9bd5b25411d8',T='1/1 11:08';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
 const st=document.createElement('style');st.textContent='#upd{position:fixed;'+K.pos+';z-index:60;padding:7px 14px;min-height:36px;white-space:nowrap;max-width:94vw;border:1px solid rgba(255,255,255,.4);border-radius:99px;background:rgba(12,20,30,.82);color:#f4efe4;font:600 13px/1.4 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;touch-action:manipulation;cursor:pointer}#upd[hidden]{display:none}#upd.nw{background:#ffd27a;color:#2a1c04;border-color:#ffd27a}';document.head.append(st);
 const say=(t)=>{b.textContent=t},rest=()=>{b.classList.toggle('nw',!!nw);say(nw?'新しい版に更新':'更新を確認')};
 const get=async()=>{const r=await fetch('ver.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r.json()};
