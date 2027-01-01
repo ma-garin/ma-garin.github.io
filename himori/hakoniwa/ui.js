@@ -4,7 +4,7 @@
   const HG = g.HG, A = HG.Audio;
   const $ = s => document.querySelector(s);
   const app = $('#app'), ui = $('#ui'), pops = $('#popups'), load = $('#load');
-  const STORE = 'hakoniwa-gear-v1', PADH = 264, BUILD = '3.0';
+  const STORE = 'hakoniwa-gear-v1', PADH = 264, BUILD = '3.1';
 
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   const ICON = {
@@ -81,7 +81,7 @@
   /* ---------- タイトル ---------- */
   function title() {
     fight = null; last = null; back = null;
-    const s = screen('title', 'title'), head = el('div', 'logo'); const lg = el('div', 'lg'); lg.append(el('b', '', 'ハコニワ'), el('i', '', 'ギア')); head.appendChild(lg); const ky = el('img', 'key'); ky.alt = ''; ky.src = 'cast/sora.webp?v=b266af5f14a1'; s.appendChild(ky); head.appendChild(el('p', '', '5つの部位を組み替える 箱庭バトルRPG'));
+    const s = screen('title', 'title'), head = el('div', 'logo'); const lg = el('div', 'lg'); lg.append(el('b', '', 'ハコニワ'), el('i', '', 'ギア')); head.appendChild(lg); const ky = el('img', 'key'); ky.alt = ''; ky.src = 'cast/sora.webp?v=97e4d51d6502'; s.appendChild(ky); head.appendChild(el('p', '', '5つの部位を組み替える 箱庭バトルRPG'));
     const m = el('div', 'tstart'), st = el('button', 'push', isKb() ? 'PUSH ENTER' : 'TAP TO START'), sm = el('div', 'tsm'), stop = b => { b.addEventListener('click', e => e.stopPropagation()); return b; }; st.type = 'button';
     const snd = stop(btn(save.mute ? '音 OFF' : '音 ON', () => { save.mute = !save.mute; A.setMute(save.mute); persist(); snd.lastChild.textContent = save.mute ? '音 OFF' : '音 ON'; }, 'btn small', 'sound'));
     const q = document.querySelector('meta[name=build]'), ok = q && q.content === BUILD, lb = stop(landBtn()); lb.classList.add('small'); sm.append(snd, lb); m.append(st, sm, el('p', 'ver', ok ? 'Ver.' + BUILD : '古いファイルが残っています。ページを再読み込みしてください'));
@@ -140,7 +140,7 @@
   }
 
   /* ---------- ステージ選択 ---------- */
-  const photo = (e, k) => e.style.setProperty('--ph', 'url(cast/st_' + k + '.webp?v=b266af5f14a1)');
+  const photo = (e, k) => e.style.setProperty('--ph', 'url(cast/st_' + k + '.webp?v=97e4d51d6502)');
   function stages(o) {
     let cur = HG.ARENAS[o.cur] ? o.cur : 'dojo'; const keys = Object.keys(HG.ARENAS);
     const draw = () => {
