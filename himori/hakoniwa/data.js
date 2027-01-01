@@ -160,7 +160,7 @@
         intro: [
           ['banshou', '小僧。部下が世話になったな。'],
           ['sora', '町のギアを元に戻して。'],
-          ['banshou', '力ずくで聞かせてみろ。このレッドラインは追い詰めるほど熱くなるぞ。']],
+          ['banshou', '力ずくで聞かせてみろ。このレッドラインは、頭の上から一気に落ちてくるぞ。']],
         win: [
           ['banshou', '見事だ……。黒箱の本丸は全国大会の会場の地下。首領の名は、シキ。'],
           ['genji', 'シキじゃと……。わしの、最初の弟子じゃ。']],
@@ -170,9 +170,9 @@
       { id: 'b7', arena: 'stadium', foe: { who: 'tenma', name: 'テンマ', loadout: L('mirage', 'disc', 'mine', 'decoy', 'quad'), level: 0.6, hpMul: 1.0, dmgMul: 0.85 },
         intro: [
           ['narr', '全国大会。勝ち進めば、地下の黒箱に近づける。'],
-          ['tenma', 'やあやあ地元の星くん。ボクの分身、本物はどーれだ？'],
-          ['sora', '全部撃てば当たる。'],
-          ['tenma', 'わお、力わざ。']],
+          ['tenma', 'やあやあ地元の星くん。ダッシュ中のボクは消える。さあ、どーこだ？'],
+          ['sora', '消えていても、ボムなら当たる。'],
+          ['tenma', 'わお、もうタネがばれてる。']],
         win: [['tenma', '負け負け！　お詫びに手品のタネをあげる。']],
         reward: { body: ['mirage'], back: ['decoy', 'jet'] } },
       { id: 'b8', arena: 'core', foe: { who: 'kaguya', name: 'カグヤ', loadout: L('aegis', 'bee', 'frost', 'jet', 'spring'), level: 0.66, hpMul: 1.05, dmgMul: 0.9 },
