@@ -17,7 +17,7 @@ void main(){
   vec2 h=(b.xz+p.xz)-uHero.xz;float r=length(h),q=smoothstep(.62,.08,r)*step(abs(uHero.y-b.y),1.);p.xz+=normalize(h+1e-4)*q*fx*.3;p.y*=1.-q*.62;
  }else{p.x+=(bend*.035*p.y+sin(uT*3.1+aP.x*9.+ph)*.012)*fx*min(uWind,2.);p.y+=sin(uT*2.7+aP.z*8.+ph)*.008*fx;}
  vec3 w=p+b;
- if(uHole.z>0.){vec2 e=abs(b.xz-uHole.xy)-uHole.zw;float m=uGrass>.5?0.:.75;if(e.x<m&&e.y<(uGrass>.5&&b.z>uHole.y?1.05:m)||(uGrass<.5&&e.x<m&&b.z>uHole.y&&e.y<3.4))w=vec3(0.,-99.,0.);}
+ if(uHole.z>0.){vec2 e=abs(b.xz-uHole.xy)-uHole.zw;float m=uGrass>.5?0.:.75;if(e.x<m&&e.y<(uGrass>.5&&b.z>uHole.y?1.4:m)||(uGrass<.5&&e.x<m&&b.z>uHole.y&&e.y<3.4))w=vec3(0.,-99.,0.);}
  vL=aP;vU=aU;vAO=max(aN.w,0.);vN=n;vTop=iB.w;
  vec3 col=aC.rgb;
  if(aU.x<-5.5)col=mix(uPal[0]*vec3(.2,.3,.27),uPal[1]*vec3(.5,.8,.5),aU.y*(.5+.6*aC.g))*(.85+.3*vn(b.xz*.9));

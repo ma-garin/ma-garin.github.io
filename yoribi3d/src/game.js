@@ -1151,10 +1151,10 @@ function build(L2) {
     } })),
     prop("table", 7, 4, { block: false }),
     prop("table", 9, 4, { block: false }),
-    { t: "ev", id: "ev_labout", x: 5, y: 9, w: 3, h: 1, if: (f2) => !!f2.partner && !f2.riv1, run: async (g) => {
+    { t: "ev", id: "ev_labout", x: 5, y: 9, w: 3, h: 2, if: (f2) => !!f2.partner && !f2.riv1, run: async (g) => {
       await scene.riv1(g);
     } },
-    { t: "ev", id: "ev_labno", x: 5, y: 9, w: 3, h: 1, if: (f2) => !!f2.sc_stop && !f2.partner, run: async (g) => {
+    { t: "ev", id: "ev_labno", x: 5, y: 9, w: 3, h: 2, if: (f2) => !!f2.sc_stop && !f2.partner, run: async (g) => {
       await g.say("トネリコ先生", "待ちな、待ちな。まだ選んでいないだろう？");
       await g.walk("hero", "n");
     } },
@@ -3764,21 +3764,21 @@ var init_props1 = __esm({
     DOORC = [4164240, 11884095, 5993640, 9855550, 6263908];
     PANE = [7321792, 8833476, 6267832, 8369364, 7321792, 9686964, 14722396, 13598604, 15126406];
     houseDims = (v) => {
-      const w = v.w || 4, h2 = v.h || 3, hw = w / 2, dr = v.door ?? 1, zf = -0.1, zb = -h2 + 0.08, over = 0.1, eave = 1.14, rise = Math.min(1.2, 0.45 + h2 * 0.2), run = (zf - zb) / 2 + over, zr = (zf + zb) / 2, dx = -hw + dr + 0.5;
+      const w = v.w || 4, h2 = v.h || 3, hw = w / 2, dr = v.door ?? 1, zf = -0.1, zb = -h2 + 0.08, over = 0.1, eave = 1.14, rise = Math.min(1.2, 0.45 + h2 * 0.2), run = (zf - zb) / 2 + over, zr = (zf + zb) / 2, dw = v.dc === void 0 ? 0 : 1, dx = dw ? -hw + v.dc : -hw + dr + 0.5;
       let sd = 7 + w * 31 + h2 * 17 + dr * 101;
       for (const c of (v.roof || "") + (v.wall || "") + (v.sign || "") + (v.n || "")) sd = (sd * 33 + c.charCodeAt(0)) % 99991;
-      const side = dr + 1 < w ? 1 : -1, W2 = 0.97, sx2 = v.sign ? dx + side * 0.7 : 99, can = (q) => Math.abs(q - dx) > W2 + 0.34 && Math.abs(q - sx2) > W2 + 0.3, L2 = [-side, side].map((q) => q * (hw - W2 - 0.02)).filter(can);
+      const side = dr + 1 < w ? 1 : -1, W2 = 0.97, sx2 = v.sign ? dx + side * (dw ? 1.05 : 0.7) : 99, can = (q) => Math.abs(q - dx) > W2 + (dw ? 0.72 : 0.34) && Math.abs(q - sx2) > W2 + 0.3, L2 = [-side, side].map((q) => q * (hw - W2 - 0.02)).filter(can);
       let type = w >= 7 ? 1 : w >= 5 ? [1, 1, 2, 1, 3, 2, 1, 2, 3, 2][sd % 10] : w === 4 ? [1, 0, 0, 1, 0][sd % 5] : 0;
       if (type === 2 && !L2.length) type = 1;
-      const wing = type === 1 || type === 2, ww = type === 2 ? W2 : 0.68, wx = type === 2 ? L2[0] : Math.max(-hw + ww + 0.04, Math.min(hw - ww - 0.04, dx));
-      return { w, h: h2, hw, dr, zf, zb, over, eave, rise, ridge: eave + rise, run, zr, dx, sd, type, wing, ww, wx, zw: 0.07, zd: type === 1 ? 0.07 : zf, side, cx: (type === 2 ? wx > 0 : dx > 0) ? -hw + 0.7 : hw - 0.7 };
+      const wing = type === 1 || type === 2, ww = type === 2 ? W2 : dw ? 0.98 : 0.68, wx = type === 2 ? L2[0] : Math.max(-hw + ww + 0.04, Math.min(hw - ww - 0.04, dx));
+      return { w, h: h2, hw, dr, zf, zb, over, eave, rise, ridge: eave + rise, run, zr, dx, dw, sd, type, wing, ww, wx, zw: 0.07, zd: type === 1 ? 0.07 : zf, side, cx: (type === 2 ? wx > 0 : dx > 0) ? -hw + 0.7 : hw - 0.7 };
     };
     houseSpots = (v) => {
       const d = houseDims(v || {});
-      return { chimney: v?.chimney ? [d.cx, d.ridge + 0.55, d.zr - 0.1] : null, lamp: [d.dx - d.side * 0.4, 0.82, d.zd + 0.16], door: [d.dx, 0, d.zd] };
+      return { chimney: v?.chimney ? [d.cx, d.ridge + 0.55, d.zr - 0.1] : null, lamp: [d.dx - d.side * (d.dw ? 0.84 : 0.4), 0.82, d.zd + 0.16], door: [d.dx, 0, d.zd] };
     };
     HOUSE = prop2("house", 54, (m, v) => {
-      const { w, h: h2, hw, dr, zf, zb, over, eave, rise, ridge, run, zr, dx, sd, type, wing, ww, wx, zw, zd, side, cx } = houseDims(v), kind = ROOF[v.roof] ? v.roof : "red", R5 = ROOF[kind], wk = WALL[v.wall] ? v.wall : "plaster", W2 = WALL[wk], lit2 = v.lit, thatch = kind === "straw", cap2 = kind === "glass" ? 13212242 : kind === "white" ? 14258332 : R5[2];
+      const { w, h: h2, hw, dr, zf, zb, over, eave, rise, ridge, run, zr, dx, dw, sd, type, wing, ww, wx, zw, zd, side, cx } = houseDims(v), kind = ROOF[v.roof] ? v.roof : "red", R5 = ROOF[kind], wk = WALL[v.wall] ? v.wall : "plaster", W2 = WALL[wk], lit2 = v.lit, thatch = kind === "straw", cap2 = kind === "glass" ? 13212242 : kind === "white" ? 14258332 : R5[2];
       HOUSE.opt.res = Math.round(1.12 * Math.max(w + 0.4, h2 + 0.3) / Math.sqrt((w * 6.2 + h2 * 3.4 + w * h2 * 1.35 + (type === 2 ? 8 : wing ? 5 : 0)) / (w > 6 ? 7150 : 7800)));
       const r = rng(sd), pick = (a) => a[Math.floor(r() * a.length)];
       const L2 = Math.hypot(run, rise), th = Math.atan2(rise, run), deg = th * 57.3, zc = zr, hd = (zf - zb) / 2, st2 = wk === "salt" ? 12890050 : 9082018;
@@ -3809,16 +3809,23 @@ var init_props1 = __esm({
           m.col(5219954).k(0.03).ell(wx - 0.3, 0.1, zw + 0.16, 0.2, 0.12, 0.1).ell(wx + 0.26, 0.09, zw + 0.16, 0.22, 0.11, 0.1).k(0);
         }
       }
-      m.col(W2[2]).box(dx, 0.42, zd + 0.02, 0.3, 0.44, 0.06, 0.02).col(pick(DOORC)).box(dx, 0.39, zd + 0.05, 0.215, 0.38, 0.05, 0.03).col(16043890, 0.4).ball(dx - side * 0.12, 0.4, zd + 0.11, 0.045).col(st2).box(dx, 0.035, zd + 0.13, 0.31, 0.05, 0.12, 0.02);
-      m.col(5915704).cap(dx - side * 0.4, 0.92, zd - 0.04, dx - side * 0.4, 0.92, zd + 0.16, 0.04).col(lit2 ? WARM : 4872824, lit2 ? 1 : 0.05).ell(dx - side * 0.4, 0.78, zd + 0.16, 0.065, 0.085, 0.065);
+      if (dw) {
+        const dc = pick(DOORC);
+        m.col(W2[2]).box(dx, 0.44, zd + 0.02, 0.7, 0.47, 0.06, 0.02).col(st2).box(dx, 0.035, zd + 0.15, 0.94, 0.05, 0.16, 0.02);
+        for (const q of [-1, 1]) m.col(dc).box(dx + q * 0.305, 0.42, zd + 0.05, 0.285, 0.4, 0.05, 0.03).col(16043890, 0.4).ball(dx + q * 0.085, 0.42, zd + 0.11, 0.045);
+        for (const q of v.sign ? [-side] : [-1, 1]) m.col(5915704).cap(dx + q * 0.84, 0.92, zd - 0.04, dx + q * 0.84, 0.92, zd + 0.16, 0.04).col(lit2 ? WARM : 4872824, lit2 ? 1 : 0.05).ell(dx + q * 0.84, 0.78, zd + 0.16, 0.065, 0.085, 0.065);
+      } else {
+        m.col(W2[2]).box(dx, 0.42, zd + 0.02, 0.3, 0.44, 0.06, 0.02).col(pick(DOORC)).box(dx, 0.39, zd + 0.05, 0.215, 0.38, 0.05, 0.03).col(16043890, 0.4).ball(dx - side * 0.12, 0.4, zd + 0.11, 0.045).col(st2).box(dx, 0.035, zd + 0.13, 0.31, 0.05, 0.12, 0.02);
+        m.col(5915704).cap(dx - side * 0.4, 0.92, zd - 0.04, dx - side * 0.4, 0.92, zd + 0.16, 0.04).col(lit2 ? WARM : 4872824, lit2 ? 1 : 0.05).ell(dx - side * 0.4, 0.78, zd + 0.16, 0.065, 0.085, 0.065);
+      }
       const fl = pick([16748422, 16765806, 16047352]);
       for (let i = 0; i < w; i++) {
-        if (i === dr || v.sign && i === dr + side) continue;
+        if (dw ? Math.abs(-hw + i + 0.5 - dx) < 0.95 || v.sign && Math.abs(-hw + i + 0.5 - dx - side * 1.05) < 0.5 : i === dr || v.sign && i === dr + side) continue;
         let X = -hw + i + 0.5 + (i === 0 ? 0.08 : i === w - 1 ? -0.08 : 0) + (i === dr - side ? -side * 0.12 : 0);
         const y = 0.62;
         if (type === 2 && Math.abs(X - wx) < ww + 0.14) continue;
         if (wing && Math.abs(X - wx) < ww + 0.27) X = wx + Math.sign(X - wx) * (ww + 0.27);
-        if (Math.abs(X - dx) < 0.5) continue;
+        if (Math.abs(X - dx) < (dw ? 0.94 : 0.5)) continue;
         if (Math.abs(X) > hw - 0.3) continue;
         m.col(W2[2]).box(X, y, zf + 0.02, 0.26, 0.24, 0.055, 0.02).col(lit2 ? WARM : 4150648, lit2 ? 0.85 : 0.04).box(X - 0.1, y, zf + 0.055, 0.08, 0.17, 0.04, 0.01).box(X + 0.1, y, zf + 0.055, 0.08, 0.17, 0.04, 0.01);
         if (r() > 0.4) m.col(5219954).k(0.03).ell(X - 0.1, 0.1, zf + 0.19, 0.16, 0.12, 0.1).ell(X + 0.13, 0.09, zf + 0.19, 0.14, 0.1, 0.1).k(0).col(fl).ball(X - 0.17, 0.19, zf + 0.24, 0.055).ball(X + 0.02, 0.21, zf + 0.23, 0.055).ball(X + 0.2, 0.17, zf + 0.25, 0.055);
@@ -3878,7 +3885,7 @@ var init_props1 = __esm({
       }
       if (v.chimney) m.col(11564383).box(cx, ridge - 0.02, zr - 0.1, 0.17, 0.42, 0.17, 0.03, { rot: [0, 0, 3] }).col(13867644).box(cx - 0.02, ridge + 0.4, zr - 0.1, 0.22, 0.055, 0.22, 0.02, { rot: [0, 0, 3] }).col(2762288).cyl(cx - 0.02, ridge + 0.455, zr - 0.1, 0.12, 0.02, 5e-3);
       if (v.sign) {
-        const sx2 = dx + side * (type === 1 ? 0.74 : 0.66), z = zd + (type === 1 ? 0.22 : 0.3);
+        const sx2 = dx + side * ((type === 1 ? 0.74 : 0.66) + (dw ? 0.36 : 0)), z = zd + (type === 1 ? 0.22 : 0.3);
         m.col(5915704).cap(sx2, 1, zf, sx2, 1.04, z + 0.06, 0.045).cap(sx2, 1, z, sx2, 0.92, z, 0.03);
         signIcon(m, v.sign, sx2, 0.68, z, 1);
       }
@@ -9315,15 +9322,15 @@ var init_shops = __esm({
     DK = 3818064;
     base3 = (M5, v, wall, foot) => {
       const w = v.w || 6, h2 = v.h || 4, hw = w / 2;
-      return { w, h: h2, hw, dx: -hw + (v.door ?? 2) + 0.5 };
+      return { w, h: h2, hw, dw: v.dc === void 0 ? 0 : 1, dx: -hw + (v.dc ?? (v.door ?? 2) + 0.5) };
     };
     MISE = prop2("mise_b", 60, (m, v) => {
-      const o = base3(m, v), { w, h: h2, hw, dx } = o, BL = 2386120, B2 = 4163300, LB = 10473718, YE = 16765514;
+      const o = base3(m, v), { w, h: h2, hw, dx, dw } = o, BL = 2386120, B2 = 4163300, LB = 10473718, YE = 16765514;
       MISE.opt.res = Math.round(Math.max(w + 0.5, h2 + 0.5) * 11.5);
       m.k(0).col(WH2).box(0, 0.64, -h2 / 2, hw - 0.08, 0.64, h2 / 2 - 0.06, 0.02).col(GR).box(0, 0.07, -h2 / 2 + 0.03, hw - 0.04, 0.08, h2 / 2 - 0.03, 0.02);
       for (let i = 0; i < w; i++) {
         const x = -hw + i + 0.5;
-        if (Math.abs(x - dx) < 0.4) continue;
+        if (Math.abs(x - dx) < (dw ? 0.9 : 0.4)) continue;
         m.col(16773320, 0.3).box(x, 0.52, -0.05, 0.42, 0.36, 0.04, 0.01);
         m.col([15231578, 5945482, 15906890, 6982368][i % 4], 0.35).box(x - 0.18, 0.36, -0.02, 0.11, 0.1, 0.035, 0.01).box(x + 0.14, 0.37, -0.02, 0.13, 0.11, 0.035, 0.01);
         m.col([15906890, 6982368, 15231578, 5945482][i % 4], 0.35).box(x, 0.62, -0.02, 0.2, 0.07, 0.035, 0.01);
@@ -9332,7 +9339,8 @@ var init_shops = __esm({
       m.col(15330800);
       for (let i = 0; i <= w; i++) m.box(-hw + i + (i === 0 ? 0.1 : i === w ? -0.1 : 0), 0.52, -0, 0.035, 0.42, 0.05, 0.01);
       m.box(0, 0.13, 0, hw - 0.08, 0.035, 0.05, 0.01).box(0, 0.93, 0, hw - 0.08, 0.035, 0.05, 0.01);
-      m.col(12116722, 0.12).box(dx, 0.48, 0.01, 0.33, 0.4, 0.035, 0.01).col(DK).box(dx, 0.48, 0.045, 0.012, 0.4, 0.012, 4e-3).box(dx, 0.885, 0.03, 0.36, 0.025, 0.03, 0.01).col(B2).box(dx, 0.02, 0.2, 0.34, 0.018, 0.15, 0.01);
+      if (dw) m.col(12116722, 0.12).box(dx - 0.41, 0.48, 0.01, 0.385, 0.4, 0.035, 0.01).box(dx + 0.41, 0.48, 0.01, 0.385, 0.4, 0.035, 0.01).col(DK).box(dx, 0.48, 0.045, 0.016, 0.4, 0.012, 4e-3).box(dx - 0.82, 0.48, 0.04, 0.02, 0.42, 0.02, 4e-3).box(dx + 0.82, 0.48, 0.04, 0.02, 0.42, 0.02, 4e-3).box(dx, 0.885, 0.03, 0.85, 0.025, 0.03, 0.01).col(B2).box(dx, 0.02, 0.22, 0.94, 0.018, 0.18, 0.01);
+      else m.col(12116722, 0.12).box(dx, 0.48, 0.01, 0.33, 0.4, 0.035, 0.01).col(DK).box(dx, 0.48, 0.045, 0.012, 0.4, 0.012, 4e-3).box(dx, 0.885, 0.03, 0.36, 0.025, 0.03, 0.01).col(B2).box(dx, 0.02, 0.2, 0.34, 0.018, 0.15, 0.01);
       m.col(WH2, 0.2).box(0, 1.12, 0.06, hw - 0.02, 0.17, 0.07, 0.02).col(BL, 0.1).box(0, 1.21, 0.085, hw - 0.01, 0.045, 0.062, 0.01).col(LB, 0.1).box(0, 1.02, 0.085, hw - 0.01, 0.028, 0.062, 0.01);
       m.col(BL).box(0, 1.76, -0.04, 1.32, 0.27, 0.06, 0.03).col(WH2, 0.35).box(0, 1.76, 0.025, 1.24, 0.2, 0.02, 0.01).col(LB, 0.2).box(0, 1.6, 0.035, 1.24, 0.035, 0.02, 6e-3);
       for (const q of [-1, 1]) m.col(GR).box(q * 0.9, 1.48, -0.06, 0.05, 0.08, 0.04, 0.01);
@@ -9348,20 +9356,20 @@ var init_shops = __esm({
       m.col(5945482).box(-s * (hw - 0.24), 0.16, 0.17, 0.1, 0.15, 0.08, 0.02).col(15906890).box(-s * (hw - 0.46), 0.16, 0.17, 0.1, 0.15, 0.08, 0.02).col(DK).box(-s * (hw - 0.35), 0.27, 0.25, 0.16, 0.02, 0.01, 4e-3);
     }, { h: 1.7 });
     YU = prop2("yu_b", 60, (m, v) => {
-      const o = base3(m, v), { w, h: h2, hw, dx } = o, RE = 14235694, R22 = 15489612, PK2 = 16766672;
+      const o = base3(m, v), { w, h: h2, hw, dx, dw } = o, RE = 14235694, R22 = 15489612, PK2 = 16766672;
       YU.opt.res = Math.round(Math.max(w + 0.5, h2 + 0.5) * 11.5);
       m.k(0).col(WH2).box(0, 0.64, -h2 / 2, hw - 0.08, 0.64, h2 / 2 - 0.06, 0.03).col(14673128).box(0, 0.08, -h2 / 2 + 0.03, hw - 0.04, 0.09, h2 / 2 - 0.03, 0.02).col(RE).box(0, 0.22, -0.02, hw - 0.07, 0.022, 0.05, 6e-3);
       for (let i = 0; i < w; i++) {
         const x = -hw + i + 0.5;
-        if (Math.abs(x - dx) < 0.95 || Math.abs(x) > hw - 0.35) continue;
+        if (Math.abs(x - dx) < (dw ? 1.2 : 0.95) || Math.abs(x) > hw - 0.35) continue;
         m.col(14673128).box(x, 0.62, 0, 0.3, 0.25, 0.05, 0.02).col(16773580, 0.35).box(x, 0.62, 0.035, 0.25, 0.2, 0.035, 0.01).col(WH2).box(x - 0.17, 0.62, 0.06, 0.06, 0.19, 0.02, 0.01).box(x + 0.17, 0.62, 0.06, 0.06, 0.19, 0.02, 0.01).box(x, 0.62, 0.065, 0.012, 0.2, 0.012, 4e-3);
         m.col(5219954).k(0.03).ell(x - 0.1, 0.1, 0.1, 0.17, 0.1, 0.09).ell(x + 0.14, 0.09, 0.1, 0.15, 0.09, 0.09).k(0).col(16748422).ball(x - 0.12, 0.19, 0.15, 0.04).ball(x + 0.08, 0.18, 0.15, 0.04);
       }
-      m.col(12116722, 0.12).box(dx, 0.46, 0.02, 0.42, 0.4, 0.04, 0.01).col(10134702).box(dx, 0.46, 0.06, 0.014, 0.4, 0.014, 4e-3).box(dx - 0.44, 0.46, 0.03, 0.025, 0.42, 0.05, 6e-3).box(dx + 0.44, 0.46, 0.03, 0.025, 0.42, 0.05, 6e-3);
+      m.col(12116722, 0.12).box(dx, 0.46, 0.02, dw ? 0.84 : 0.42, 0.4, 0.04, 0.01).col(10134702).box(dx, 0.46, 0.06, 0.014, 0.4, 0.014, 4e-3).box(dx - (dw ? 0.86 : 0.44), 0.46, 0.03, 0.025, 0.42, 0.05, 6e-3).box(dx + (dw ? 0.86 : 0.44), 0.46, 0.03, 0.025, 0.42, 0.05, 6e-3);
       for (const q of [-1, 1]) m.col(RE).box(dx + q * 0.1, 0.46, 0.07, 0.014, 0.11, 0.014, 4e-3);
-      m.col(RE).box(dx, 0.98, 0.26, 0.68, 0.05, 0.3, 0.02).col(R22).box(dx, 1.035, 0.26, 0.6, 0.012, 0.25, 6e-3);
-      for (const q of [-1, 1]) m.col(WH2).cap(dx + q * 0.6, 0.04, 0.48, dx + q * 0.6, 0.95, 0.48, 0.035);
-      m.col(PK2).box(dx, 0.02, 0.3, 0.42, 0.018, 0.24, 0.01);
+      m.col(RE).box(dx, 0.98, 0.26, dw ? 1.12 : 0.68, 0.05, 0.3, 0.02).col(R22).box(dx, 1.035, 0.26, dw ? 1.04 : 0.6, 0.012, 0.25, 6e-3);
+      for (const q of [-1, 1]) m.col(WH2).cap(dx + q * (dw ? 1.04 : 0.6), 0.04, 0.48, dx + q * (dw ? 1.04 : 0.6), 0.95, 0.48, 0.035);
+      m.col(PK2).box(dx, 0.02, 0.3, dw ? 0.94 : 0.42, 0.018, 0.24, 0.01);
       const heart = (X, Y2, Z4, s, flat4) => {
         const p = (x, y, r) => flat4 ? m.ell(X + x * s, Z4, Y2 - y * s, r * s, 0.035, r * s) : m.ell(X + x * s, Y2 + y * s, Z4, r * s, r * s, 0.035);
         m.k(0.02).col(RE, 0.35);
@@ -13851,7 +13859,7 @@ function buildTerrain(map, tiles0, f2 = {}, lazy = false) {
     for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) b.quad(face[i][j], face[i][j + 1], face[i + 1][j + 1], face[i + 1][j]);
   };
   const walls3 = () => {
-    const wd = tiles.map((r) => [...r].filter((c) => c !== "#" && c !== " ").length), fl = (x, y) => inside6(x, y) && wd[y] >= 3 && tiles[y][x] !== "#" && tiles[y][x] !== " ", HW = 1.7, q = 0.2, bx = (a, b, c, d, h) => { const f3 = box(a, b, c, d, 0, h, wm, 37, 0.6); f3(a, d, c, d, 0, 1); f3(c, d, c, b, 1, 0); f3(a, b, a, d, -1, 0); f3(c, b, a, b, 0, -1); };
+    const wd = tiles.map((r) => [...r].filter((c) => c !== "#" && c !== " ").length), fl = (x, y) => inside6(x, y) && wd[y] >= 3 && !map.slim?.has(y) && tiles[y][x] !== "#" && tiles[y][x] !== " ", HW = 1.7, q = 0.2, bx = (a, b, c, d, h) => { const f3 = box(a, b, c, d, 0, h, wm, 37, 0.6); f3(a, d, c, d, 0, 1); f3(c, d, c, b, 1, 0); f3(a, b, a, d, -1, 0); f3(c, b, a, b, 0, -1); };
     for (let y = -1; y <= D7; y++) for (let x = -1; x <= W2; x++) { if (fl(x, y) || inside6(x, y) && tiles[y][x] !== "#" && tiles[y][x] !== " ") continue; const s = fl(x, y + 1), n = fl(x, y - 1), e = fl(x + 1, y), w = fl(x - 1, y);
       if (s) bx(x, y + 1 - q, x + 1, y + 1, n || fl(x, y - 2) ? 0.85 : HW); if (n) bx(x, y, x + 1, y + q, 0.26); if (e) bx(x + 1 - q, y, x + 1, y + 1, HW); if (w) bx(x, y, x + q, y + 1, HW);
       if (!s && !e && fl(x + 1, y + 1)) bx(x + 1 - q, y + 1 - q, x + 1, y + 1, HW); if (!s && !w && fl(x - 1, y + 1)) bx(x, y + 1 - q, x + q, y + 1, HW); if (!n && !e && fl(x + 1, y - 1)) bx(x + 1 - q, y, x + 1, y + q, 0.26); if (!n && !w && fl(x - 1, y - 1)) bx(x, y, x + q, y + q, 0.26); }
@@ -14199,7 +14207,7 @@ function inside2() {
   const W2 = "#".repeat(19), O = (s) => "#" + s + "#";
   maps5.tou_1 = tower(1, [W2, W2, O("................."), O("................."), O("..##.........##.."), O("..##.........##.."), O("................."), O("................."), O("..##.........##.."), O("..##.........##.."), O("................."), O("................."), O("..##.........##.."), O("..##.........##.."), O("................."), O("................."), O("................."), O("................."), "#########.#########", "#########.#########"], { objects: [{ t: "exit", x: 9, y: 19, to: back4(355, 92) }, { t: "stairs", x: 16, y: 3, up: true, to: ["tou_2", 16, 4, "s"] }, ...[[5, 6], [13, 6], [5, 10], [13, 10], [5, 14], [13, 14], [8, 4], [10, 4]].map(([x, y]) => prop("gravestone", x, y, { text: "「いつまでも、いっしょ」と刻まれている。" })), npc("a", 7, 16, "oldwoman", "静かに歩いておくれ。\nみんな、ねむっているからね。", { dir: "e" }), npc("b", 13, 7, "boy", "ぼくのクワノコ、ここにいるんだ。\n毎月、桑の葉をもってくるの。", { dir: "n" }), { t: "ev", id: "ev_tou_riv", x: 7, y: 11, w: 5, h: 1, once: 1, run: async (g) => {
     await scene4.riv5(g);
-  } }, prop("lantern_table", 8, 17), prop("lantern_table", 10, 17)] });
+  } }, prop("lantern_table", 7, 17), prop("lantern_table", 11, 17)] });
   const fl = (n, grid, objs) => {
     maps5["tou_" + n] = tower(n, grid, { objects: objs });
   };
@@ -15265,6 +15273,15 @@ var OPP = { n: "s", s: "n", e: "w", w: "e" };
 var SIZE = { bed: [1, 2], boat: [2, 1], hearth: [2, 1], furnace: [2, 2], telescope: [2, 2], orrery: [2, 2], machinery: [2, 1], wreck: [3, 2] };
 var THROUGH = /* @__PURE__ */ new Set(["rug", "rail", "flower", "net", "laundry", "scroll", "chart"]);
 var SOLID = /* @__PURE__ */ new Set(["npc", "sign", "item", "berry", "lever", "block", "cut", "rock", "boulder"]);
+// 建物の入口は、横2マスぶん。x は踏めるマス（建物の左端から数える）、c は扉のまん中
+// 扉がちょうどまん中のマスにある建物は、左右へ半マスずつ広げる（となりの2マスからも入れる）
+var doorOf = (o) => {
+  const d = o.door ?? 1, c = o.w / 2;
+  if (o.t !== "house" || o.w < 4) return { x: [d], c: d + 0.5 };
+  if (d + 0.5 === c) return { x: [d - 1, d, d + 1], c };
+  const n = d + 0.5 < c ? d + 1 : d - 1;
+  return { x: [Math.min(d, n), Math.max(d, n)], c: Math.max(d, n) };
+};
 var Field = class {
   constructor(game) {
     this.g = game;
@@ -15313,7 +15330,7 @@ var Field = class {
         r.open = !!o.open?.(f2);
         if (!r.open) this._mark(r);
       } else if (SOLID.has(o.t) || o.t === "prop" && o.block !== false && !THROUGH.has(o.p)) this._mark(r);
-      if (o.t === "house" || o.t === "mouth") this.doors.set(o.x + (o.door ?? 1) + "," + (o.y + o.h - 1), r);
+      if (o.t === "house" || o.t === "mouth") for (const q of doorOf(o).x) this.doors.set(o.x + q + "," + (o.y + o.h - 1), r);
       if (o.tr && !this.g.state.tr[o.id]) this.see.push(r);
       if (r.step || o.t === "ev") for (let j2 = 0; j2 < r.h; j2++) for (let i = 0; i < r.w; i++) {
         const k = r.x + i + "," + (r.y + j2);
@@ -15470,6 +15487,32 @@ var Field = class {
   }
 };
 
+// 広げた入口・出口のはしを通ったときは、着く場所も同じだけ横へずらす（着く所に立てるときだけ）。横の位置が飛んで見えない
+var sideTo = (to, q) => {
+  const m = q && to && MAPS[to[0]];
+  if (!m) return to;
+  const x = to[1] + q, y = to[2], on = (o) => { const z = SIZE[o.p] || [1, 1], w = o.w || (o.t === "prop" ? z[0] : 1), h = o.h || (o.t === "prop" ? z[1] : 1); return x >= o.x && x < o.x + w && y >= o.y && y < o.y + h; };
+  if (!isWalk(m.tiles[y]?.[x] ?? "#") || m.objects.some((o) => on(o) && (SOLID.has(o.t) || o.t === "gate" || o.t === "ev" || o.t === "exit" || o.t === "stairs" || o.t === "prop" && o.block !== false && !THROUGH.has(o.p)))) return to;
+  return [to[0], x, ...to.slice(2)];
+};
+// slim＝もともと3マスより細い通り道だった行。広げても部屋の一部とは数えず、壁や外の景色の切りぬきを前のままにする
+// 建物の出口は、横3マス。外へ出る口の両どなりが壁で、部屋の側が歩ける所だけ、壁をあけて同じ行き先の口を足す
+for (const m of Object.values(MAPS)) {
+  if (m.kind !== "interior" && m.kind !== "tower") continue;
+  const T = m.tiles, H = T.length, at = (x, y) => T[y]?.[x] ?? " ", put = (x, y) => { T[y] = T[y].slice(0, x) + "." + T[y].slice(x + 1); };
+  for (const e of m.objects.filter((o) => o.t === "exit" && (o.y === H - 1 || o.to?.[0] === "land"))) {
+    const k = at(e.x, e.y - 1) === "#" || at(e.x, e.y - 1) === " " ? 1 : -1;
+    for (const q of [-1, 1]) {
+      const x = e.x + q, Y = [];
+      let y = e.y;
+      while (at(x, y) === "#" && at(e.x, y) !== "#" && Y.length < 4) { Y.push(y); y += k; }
+      if (!Y.length || !isWalk(at(x, y))) continue;
+      for (const v of Y) { if ([...T[v]].filter((c) => c !== "#" && c !== " ").length < 3) (m.slim ||= new Set()).add(v); put(x, v); }
+      m.objects.push({ ...e, x, wide: 1, to: sideTo(e.to, q) });
+    }
+  }
+}
+
 // js/view/sky.js
 var H3 = (h2) => [(h2 >> 16 & 255) / 255, (h2 >> 8 & 255) / 255, (h2 & 255) / 255];
 var norm2 = (a) => {
@@ -15614,9 +15657,9 @@ var FieldScene = class {
   stat(r) {
     const o = r.o, x = r.x + r.w / 2, z = r.y + r.h / 2;
     if (o.t === "house") {
-      const lm = { x: o.x + (o.door ?? 1) + 0.5, z: o.y + o.h + 0.35, y: 0.7, r: 2.2, k: 0.3 };
-      if (o.sign === "item" || o.sign === "inn") return { id: o.sign === "item" ? "mise_b" : "yu_b", v: { w: o.w, h: o.h, door: o.door ?? 1 }, x: o.x + o.w / 2, z: o.y + o.h, lamp: { ...lm, r: 3, k: 0.4 } };
-      return { id: "house", v: { w: o.w, h: o.h, roof: o.roof || "red", wall: o.wall || "plaster", sign: o.sign || "", chimney: o.chimney ? 1 : 0, door: o.door ?? 1, lit: 1 }, x: o.x + o.w / 2, z: o.y + o.h, lamp: lm };
+      const dc = doorOf(o).c, lm = { x: o.x + dc, z: o.y + o.h + 0.35, y: 0.7, r: 2.2, k: 0.3 };
+      if (o.sign === "item" || o.sign === "inn") return { id: o.sign === "item" ? "mise_b" : "yu_b", v: { w: o.w, h: o.h, door: o.door ?? 1, dc }, x: o.x + o.w / 2, z: o.y + o.h, lamp: { ...lm, r: 3, k: 0.4 } };
+      return { id: "house", v: { w: o.w, h: o.h, roof: o.roof || "red", wall: o.wall || "plaster", sign: o.sign || "", chimney: o.chimney ? 1 : 0, door: o.door ?? 1, dc, lit: 1 }, x: o.x + o.w / 2, z: o.y + o.h, lamp: lm };
     }
     if (o.t === "mouth") return { id: o.look || "w_cave", v: null, x, z: r.y + r.h - 0.75, s: o.s || 2.15 };
     if (o.t === "prop" && !o.if) return this.propOf(r);
@@ -16091,7 +16134,7 @@ var FieldScene = class {
       const o = r.door.o;
       if (o.to && !(o.lock && o.lock(g.f, g.state))) {
         this.v.audio.se("door");
-        g.warp(o.to).catch(quiet);
+        g.warp(r.door.t === "house" ? sideTo(o.to, F2.hero.x - (o.x + (o.door ?? 1))) : o.to).catch(quiet);
       } else g.run((G3) => G3.say(null, o.locked || "鍵がかかっている。")).catch(quiet);
       return true;
     }
@@ -19828,7 +19871,8 @@ var Battle = class {
     if (this.ab(1) === "kagefumi") return "影をつながれて、もどれない！";
     return "";
   }
-  swap(s, i) {
+  // quiet：場に出たときの効果と勝ち負けを、ここでは調べない（倒したあとの入れかえで使う）
+  swap(s, i, quiet = false) {
     const d = this.sd[s];
     if (alive(this.mon(s))) {
       this.say(s ? `${this.full()}は${nameOf(this.mon(s))}を引っこめた！` : `${nameOf(this.mon(0))}、もどれ！`, { q: 1 });
@@ -19848,6 +19892,7 @@ var Battle = class {
     }
     this.ev.push({ t: "send", s, ...this.snap(s) });
     this.say(s ? `${this.full()}は${nameOf(this.mon(1))}をくり出した！` : `ゆけっ！ ${nameOf(this.mon(0))}！`, { q: 1 });
+    if (quiet) return;
     this.enter(s);
     this.dead();
   }
@@ -20375,11 +20420,17 @@ var Battle = class {
     this.need = "act";
     this.swap(1, this.nf);
   }
+  // 「いれかえますか？」への答え。ここでは相手がまだ倒れたままなので、次の相手が出てから、効果と勝ち負けを調べる
+  // （先に調べると、もう一度「倒れた」になり、経験値も質問もくり返される）
   next(i) {
     if (this.need !== "shift") return [];
     this.need = "act";
-    if (i !== null && i !== void 0) this.swap(0, i);
-    if (!this.over && this.need === "act") this.send1();
+    const own1 = i !== null && i !== void 0;
+    if (own1) this.swap(0, i, true);
+    this.swap(1, this.nf, true);
+    if (own1) this.enter(0);
+    this.enter(1);
+    this.dead();
     return this.flush();
   }
   replace(i) {
