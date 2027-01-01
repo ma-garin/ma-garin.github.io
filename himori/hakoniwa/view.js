@@ -36,7 +36,7 @@
   class FX {
     constructor(view) {
       this.v = view; this.marks = []; this.lights = [];
-      this.p = new HG.Particles(1400, view.gfx.smokeTex); this.b = new HG.Beams(320); this.f = new HG.Flats(120);
+      this.p = new HG.Particles(2400, view.gfx.smokeTex); this.b = new HG.Beams(900); this.f = new HG.Flats(160);
       view.scene.add(this.p.mesh, this.b.mesh, this.f.mesh);
       for (let i = 0; i < 3; i++) { const l = new T.PointLight(0xffffff, 0, 22, 1.8); l.userData = { t: 0, life: 1, k: 0 }; view.scene.add(l); this.lights.push(l); }
     }
@@ -49,25 +49,40 @@
     mark(ty, x, y, z, s, life, c, a, grow) { this.marks.push({ ty, x, y, z, s, life, t: 0, c, a, grow: grow || 0, rot: R(0, 6.28) }); if (this.marks.length > 60) this.marks.shift(); }
     dust(x, y, z, n, s, v) { for (let i = 0; i < n; i++) { const a = R(0, 6.28); this.p.emit(2, x + Math.cos(a) * 0.4, y + 0.25, z + Math.sin(a) * 0.4, Math.cos(a) * v, R(0.2, 0.9), Math.sin(a) * v, R(0.5, 0.95), s * 0.4, s, DUST, 0.34, { drag: 3.5, rv: R(-1, 1) }); } }
     explode(x, y, z, r, h) {
-      const c = hot(h), gnd = y < 1.4;
+      const c = hot(h, 0.14), gnd = y < 1.4;
+      this.p.emit(4, x, y + 0.5, z, 0, 0, 0, 0.2, r * 0.9, r * 2.6, SPK2.copy(c).multiplyScalar(2), 1.3); this.p.emit(6, x, y + 0.5, z, 0, 0, 0, 0.34, r * 0.4, r * 1.9, SPK2, 1.3); this.p.emit(6, x, y + 0.5, z, 0, 0, 0, 0.5, r * 0.2, r * 2.5, SPK2, 0.6, { delay: 0.07 });
       this.light(x, y + 0.8, z, c.clone().lerp(WHITE, 0.25), 3.4 + r * 1.1, 0.42);
-      this.glow(x, y + 0.3, z, WHITE.clone().multiplyScalar(1.5).add(c), r * 0.8, r * 1.5, 0.12);
+      this.glow(x, y + 0.3, z, WHITE.clone().multiplyScalar(0.7).add(c), r * 0.7, r * 1.3, 0.1);
       this.glow(x, y + 0.3, z, c.clone().multiplyScalar(0.7), r * 1.2, r * 2.2, 0.4, 0.7);
       for (let i = 0; i < 13; i++) { const a = R(0, 6.28), u = R(-0.1, 1), q = Math.sqrt(1 - Math.min(1, u * u)), v = r * R(1.2, 3.6); this.fire(x + Math.cos(a) * r * 0.16, y + 0.2 + u * r * 0.16, z + Math.sin(a) * r * 0.16, Math.cos(a) * q * v, u * v * 0.9 + 0.8, Math.sin(a) * q * v, r * R(0.16, 0.26), r * R(0.42, 0.72), R(0.5, 1.05), c, 1, { delay: R(0, 0.06) }); }
-      for (let i = 0; i < 6; i++) { const a = R(0, 6.28); this.p.emit(2, x + Math.cos(a) * r * 0.3, y + R(0.2, 0.8), z + Math.sin(a) * r * 0.3, Math.cos(a) * r * 0.9, R(1, 2.6), Math.sin(a) * r * 0.9, R(1, 1.9), r * 0.3, r * R(0.6, 0.85), SOOT, 0.26, { drag: 1.8, delay: R(0.05, 0.2), rv: R(-0.5, 0.5) }); }
+      for (let i = 0; i < 4; i++) { const a = R(0, 6.28); this.p.emit(2, x + Math.cos(a) * r * 0.3, y + R(0.2, 0.8), z + Math.sin(a) * r * 0.3, Math.cos(a) * r * 0.9, R(1, 2.6), Math.sin(a) * r * 0.9, R(1, 1.9), r * 0.3, r * R(0.6, 0.85), SOOT, 0.26, { drag: 1.8, delay: R(0.05, 0.2), rv: R(-0.5, 0.5) }); }
       for (let i = 0; i < 24; i++) this.spark(x, y + 0.2, z, c, r * R(3, 7.5), R(0.4, 0.95));
       for (let i = 0; i < 7; i++) { const a = R(0, 6.28); this.p.emit(5, x, y + 0.3, z, Math.cos(a) * r * R(1, 3.4), R(4, 11), Math.sin(a) * r * R(1, 3.4), R(0.7, 1.2), R(0.06, 0.15), 0.05, SOOT, 1, { grav: 24, rv: R(-9, 9) }); }
       if (gnd) { const fy = Math.max(0, y - 0.5); this.mark(3, x, 0.05 + (fy > 0.7 ? fy : 0), z, r * 1.9, 0.42, c.clone().multiplyScalar(1.4), 1, 1); this.mark(0, x, 0.03, z, r * 0.95, 11, new T.Color(Math.random(), 0, 0), 0.9); }
       const s = this.v.project(x, y, z); if (s) this.v.gfx.wave(s.u, s.v, clamp((r * 1.5) / s.d, 0.05, 0.4), Math.min(1.4, r * 0.34));
       this.v.shake = Math.max(this.v.shake, 0.16 + r * 0.075);
     }
-    impact(x, y, z, h, big) { const c = col(h); this.glow(x, y, z, SPK2.copy(c).multiplyScalar(2.4), big ? 0.7 : 0.36, big ? 1.7 : 0.8, 0.13); for (let i = 0; i < (big ? 12 : 4); i++) this.spark(x, y, z, 0xffd9a0, big ? 12 : 8, big ? 0.55 : 0.32); }
+    impact(x, y, z, h, big) {
+      /* 星形の閃光・広がる輪・放射状の火花 */
+      const c = col(h), k = big ? 1.7 : 1; this.glow(x, y, z, SPK2.copy(c).multiplyScalar(2.4), 0.5 * k, 1.2 * k, 0.14); this.p.emit(4, x, y, z, 0, 0, 0, 0.17, 1.0 * k, 2.3 * k, SPK2, 1.2, { rot: R(-0.5, 0.5) }); this.p.emit(6, x, y, z, 0, 0, 0, big ? 0.3 : 0.2, 0.3, 1.7 * k, SPK2, 1.1);
+      for (let i = 0; i < (big ? 18 : 7); i++) { const a = R(0, 6.28), b = R(-0.5, 1.2), v = R(8, 16) * k; this.p.emit(1, x, y, z, Math.cos(a) * Math.cos(b) * v, Math.sin(b) * v, Math.sin(a) * Math.cos(b) * v, R(0.16, 0.32), 0.09 * k, 0.02, SPK.copy(i % 3 ? c : WHITE).multiplyScalar(4), 1, { drag: 4, st: 0.07 }); }
+      if (big) for (let i = 0; i < 5; i++) this.fire(x + R(-0.3, 0.3), y + R(-0.3, 0.3), z + R(-0.3, 0.3), R(-3, 3), R(0, 3), R(-3, 3), 0.4, 1.1, 0.35, c, 0.9);
+    }
     update(dt) {
       this.p.update(dt);
       this.lights.forEach(l => { const u = l.userData; u.t += dt; l.intensity = u.t < u.life ? u.k * Math.pow(1 - u.t / u.life, 1.6) : 0; });
       this.marks = this.marks.filter(m => { m.t += dt; if (m.t >= m.life) return false; const k = m.t / m.life; this.f.add(m.ty, m.x, m.y, m.z, m.grow ? m.s * (0.2 + 0.8 * (1 - (1 - k) * (1 - k))) : m.s, m.rot, m.c, m.a * (m.grow ? 1 - k : Math.min(1, (1 - k) * 4))); return true; });
     }
   }
+  /* 弾の形が使う光の道具。c=銃の色 */
+  const WH = new T.Color(1, 1, 1), FOE = new T.Color(1, 0.12, 0.08), E0 = {
+    trail(p, u, l, w, a) { this.B.add(p.x - u.x * l, p.y - u.y * l, p.z - u.z * l, p.x, p.y, p.z, w, this.c, a * 0.75); },
+    beam(p, u, l, w, a, white) { this.B.add(p.x - u.x * l, p.y - u.y * l, p.z - u.z * l, p.x, p.y, p.z, w, white ? WH : this.c, a); },
+    line(a, b, w, k) { this.B.add(a[0], a[1], a[2], b[0], b[1], b[2], w, this.c, k); },
+    flash(p, s) { this.B.add(p.x, p.y - 0.01, p.z, p.x, p.y + 0.01, p.z, s, this.c, 1.2); },
+    ember(x, y, z, s) { if (Math.random() < 0.5 * this.p) this.F.glow(x, y, z, this.c, s, 0.05, 0.4); },
+    flame(x, y, z, vx, vy, vz, k) { if (Math.random() < 0.55 * this.p) this.F.fire(x, y, z, vx, vy, vz, 0.3 * k + 0.1, 0.9 * k + 0.25, 0.34, this.c, 0.85); }
+  };
   const SPK = new T.Color(), SPK2 = new T.Color(), WHITE = new T.Color(1, 1, 1), GREY = new T.Color(0.42, 0.42, 0.44), DUST = new T.Color(0.5, 0.47, 0.42), SOOT = new T.Color(0.075, 0.07, 0.068);
 
   class View {
@@ -196,12 +211,12 @@
       const F = this.fx, r = e.idx !== undefined ? bt.robots[e.idx] : null, G = e.idx !== undefined ? this.gears[e.idx] : null;
       if (e.t === 'boom') F.explode(e.x, e.y, e.z, e.radius * (e.col === undefined ? 1 : 0.62), e.color || 0xfacc15);
       else if (e.t === 'hit') {
-        const big = e.dmg > 60; F.impact(e.x + R(-0.3, 0.3), e.y - 0.3 + R(-0.4, 0.4), e.z + R(-0.3, 0.3), 0xffb35c, big);
+        const big = e.dmg > 60; const by = bt.foe ? bt.foe(e.idx) : null, ic = by && by.p ? by.p.main.color : 0xffb35c; F.impact(e.x + R(-0.3, 0.3), e.y - 0.3 + R(-0.4, 0.4), e.z + R(-0.3, 0.3), ic, big);
         G.U.uFlash.value = Math.max(G.U.uFlash.value, big ? 0.55 : 0.2); if (this.dmg) this.popup(e.dmg, e.x, e.y + 1.3, e.z, (e.idx === 0 ? 'mine' : 'foe') + (big ? ' heavy' : ''));
         if (big) { this.shake = Math.max(this.shake, e.idx === 0 ? 0.42 : 0.24); this.hitCa = 1; }
       } else if (e.t === 'shot') {
-        G.kick(e.kind === 'flame' ? 0.12 : 0.55); const w = r.p.main, c = col(w.color), m = G.muzzleAt(_a);
-        if (e.quiet) { /* 連射中は控えめに */ } else if (e.kind !== 'flame') { F.glow(m.x, m.y, m.z, SPK2.copy(c).multiplyScalar(2.2), 0.42, 0.9, 0.08); F.p.emit(4, m.x, m.y, m.z, 0, 0, 0, 0.07, 0.7, 1, SPK2, 0.9); for (let i = 0; i < 2; i++) F.spark(m.x, m.y, m.z, c, 5, 0.22); }
+        G.kick(e.kind === 'flame' ? 0.12 : 0.55); const w = r.p.main, c = col(HG.deep(w.color)), m = G.muzzleAt(_a);
+        if (e.quiet) { /* 連射中は控えめに */ } else if (e.kind !== 'flame') { const big = w.cd > 0.9 ? 1.5 : 1, fx = Math.sin(r.face), fz = Math.cos(r.face); F.glow(m.x, m.y, m.z, SPK2.copy(c).multiplyScalar(2.2), 0.6 * big, 1.5 * big, 0.1); F.p.emit(4, m.x + fx * 0.3, m.y, m.z + fz * 0.3, 0, 0, 0, 0.11, 0.9 * big, 2.0 * big, SPK2, 1.1); F.p.emit(6, m.x + fx * 0.5, m.y, m.z + fz * 0.5, fx * 3, 0, fz * 3, 0.16, 0.2, 0.7 * big, SPK2, 0.9); for (let i = 0; i < 5; i++) F.p.emit(1, m.x, m.y, m.z, fx * R(6, 13) + R(-3, 3), R(-1, 3), fz * R(6, 13) + R(-3, 3), 0.25, 0.07, 0.02, SPK.copy(c).multiplyScalar(4), 1, { st: 0.06, drag: 2 }); for (let i = 0; i < 2; i++) F.smoke(m.x, m.y, m.z, 0.7, 0.3, undefined, { drag: 2 }); F.light(m.x, m.y, m.z, c, 2.4, 0.12); }
       } else if (e.t === 'rail') { G.kick(1.3); const m = G.muzzleAt(_a), c = col(0x22d3ee); F.glow(m.x, m.y, m.z, c.clone().multiplyScalar(4), 1.2, 2.6, 0.16); F.light(m.x, m.y, m.z, c, 5, 0.3); for (let i = 0; i < 14; i++) F.spark(m.x, m.y, m.z, c, 11, 0.5); this.shake = Math.max(this.shake, 0.3); }
       else if (e.t === 'bomb') G.toss();
       else if (e.t === 'block') { F.glow(e.x, e.y, e.z, col(0x67e8f9).clone().multiplyScalar(2), 0.4, 1.1, 0.16); for (let i = 0; i < 5; i++) F.spark(e.x, e.y, e.z, 0x67e8f9, 7, 0.3); }
@@ -291,27 +306,16 @@
         if (!s.off) { const near = Math.hypot(s.x - bt.robots[s.owner].x, s.z - bt.robots[s.owner].z) < 3.4; if (near && s.kind !== 'bomb' && s.kind !== 'missile') { const m = this.gears[s.owner].muzzleAt(_a); s.off = [m.x - s.x, m.y - s.y, m.z - s.z]; if (Math.hypot(...s.off) > 3.2) s.off = [0, 0, 0]; } else s.off = [0, 0, 0]; }
         const k = Math.exp(-s.age * 11), x = s.x + s.off[0] * k, y = s.y + s.off[1] * k, z = s.z + s.off[2] * k;
         if (s.owner === 1 && s.grav && !this.demo) { const q = (s.vy + Math.sqrt(Math.max(0, s.vy * s.vy + 2 * s.grav * s.y))) / s.grav, l = bt.arena.half; S.add(2, clamp(s.x + s.vx * q, -l, l), 0.06, clamp(s.z + s.vz * q, -l, l), s.btype === 'mini' ? 2 : s.bomb ? Math.min(3.6, s.bomb.radius) : s.boom || 0.8, 0, col(0xff3a20), 1); }
-        if (s.kind === 'bomb') { const m = track(s.id, () => mk('bomb', hc)); m.position.set(x, y, z); m.rotation.set(t * 8, t * 5, 0); if (Math.random() < dt * 40) F.p.emit(0, x, y, z, 0, 0, 0, 0.3, 0.3, 0.05, SPK2.copy(c).multiplyScalar(1.4), 0.9); B.add(x - ux * 0.9, y - uy * 0.9, z - uz * 0.9, x, y, z, 0.24, c, 0.5); }
+        if (s.kind === 'bomb') { const w = s.bomb || bt.robots[s.owner].p.sub, gc = col(HG.deep(w.color || hc)), m = track(s.id, () => HG.bombArt(this.pm, w)); m.position.set(x, y, z); if (m.userData.face) { m.lookAt(x + ux, y + uy, z + uz); m.rotateZ(t * 6); } else m.rotation.set(t * 8, t * 5, 0); m.scale.setScalar(1.25); if (Math.random() < dt * 50) F.p.emit(0, x, y, z, 0, 0, 0, 0.35, 0.42, 0.05, SPK2.copy(gc).multiplyScalar(1.4), 0.9); B.add(x - ux * 2, y - uy * 2, z - uz * 2, x, y, z, 0.4, gc, 0.7); if (s.owner % 2 && !this.demo) B.add(x - ux, y - uy, z - uz, x, y, z, 1.1, FOE, 0.25); }
         else if (s.kind === 'missile') { const m = track(s.id, () => mk('missile', 0xfca5a5)); m.position.set(x, y, z); m.lookAt(x + ux, y + uy, z + uz); B.add(x - ux * 1.5, y - uy * 1.5, z - uz * 1.5, x - ux * 0.5, y - uy * 0.5, z - uz * 0.5, 0.2, FIRE, 1.4); if (Math.random() < dt * 55) F.smoke(x - ux * 0.7, y - uy * 0.7, z - uz * 0.7, 0.75, 0.42); }
         else if (s.kind === 'arm') {
-          const V = s.v, q = s.r, L = (l, w, k) => B.add(x - ux * l, y - uy * l, z - uz * l, x, y, z, w, c, k), px = -uz, pz = ux, orb = (kind, r, spin) => { const m = track(s.id, () => mk(kind, hc)); m.position.set(x, y, z); m.scale.setScalar(r); if (spin) m.rotation.set(t * spin, t * spin * 1.3, 0); else m.lookAt(x + ux, y + uy, z + uz); return m; };
-          if (V === 'laser') { const l = Math.min(5.5, s.trav + 0.6); L(l, q * 1.5, 1.6); }
-          else if (V === 'ball') { orb('orb', q * 0.62); L(q * 2.6, q * 1.7, 0.8); if (q > 1 && Math.random() < dt * 40) F.glow(x, y, z, c, q, q * 0.4, 0.25); }
-          else if (V === 'dark') { orb('dark', q * 0.95, 2.4); if (Math.random() < dt * 40) F.glow(x + R(-q, q), y + R(-q, q), z + R(-q, q), c, 0.3, 0.05, 0.3); }
-          else if (V === 'bubble') { orb('bub', q * (0.95 + 0.07 * Math.sin(t * 9 + s.id)), 1.6); }
-          else if (V === 'comet' || V === 'bird') { orb('orb', q * 0.5); const l = V === 'comet' ? 3.4 : 1.8; L(l, q * 1.5, 1.2); [-1, 1].forEach(k => { const f = q * (1.7 + 0.35 * Math.sin(t * 16)); B.add(x - ux * q * 1.6 + px * f * k, y - uy * q + q * 0.5, z - uz * q * 1.6 + pz * f * k, x, y, z, q * 0.55, c, 1.2); }); if (V === 'comet' && Math.random() < dt * 60) F.fire(x - ux, y - uy, z - uz, -ux * 2, 0.6, -uz * 2, 0.2, 0.7, 0.35, s.owner ? FIRE : c, 0.7); }
-          else if (V === 'fire') { orb('orb', q * 0.42); L(1.2, q * 1.5, 0.9); if (Math.random() < dt * 60) F.fire(x, y, z, -ux * 3, 0.8, -uz * 3, 0.2, 0.8, 0.3, FIRE, 0.8); }
-          else if (V === 'blade') { orb('sword', 0.62); L(1.5, 0.3, 0.7); }
-          else if (V === 'ring') { const m = orb('hoop', q); m.rotation.z = t * 6; }
-          else if (V === 'star') { const a = t * 9 + s.id, k = q * 1.5; [0, 1.05, 2.1].forEach(d => { const e = Math.cos(a + d) * k, h = Math.sin(a + d) * k; B.add(x + px * e, y + h, z + pz * e, x - px * e, y - h, z - pz * e, q * 0.5, c, 1.4); }); if (!s.stp) L(0.8, q * 0.6, 0.6); }
-          else if (V === 'claw') { [-1, 0, 1].forEach(k => B.add(x - ux * 1.1 + px * k * q * 0.8, y - uy * 1.1 + 0.25 * q, z - uz * 1.1 + pz * k * q * 0.8, x + px * k * q * 0.35, y, z + pz * k * q * 0.35, q * 0.55, c, 1.3)); }
-          else if (V === 'boom') { const a = t * 20, k = 0.7; [0, 1.7].forEach(d => { const e = Math.cos(a + d) * k, h = Math.sin(a + d) * k; B.add(x + px * e + ux * h, y, z + pz * e + uz * h, x, y, z, 0.34, c, 1.7); }); L(2.6, 0.22, 0.6); }
-          else if (V === 'drill') { L(1.3, q * 1.5, 1.3); if (Math.random() < dt * 40) F.spark(x, y, z, c, 5, 0.18); }
-          else if (V === 'zap') { let X = x, Y = y, Z = z; for (let i = 1; i < 5; i++) { const nx = x - ux * i * 0.55 + R(-0.24, 0.24), ny = y - uy * i * 0.55 + R(-0.24, 0.24), nz = z - uz * i * 0.55 + R(-0.24, 0.24); B.add(nx, ny, nz, X, Y, Z, 0.24, c, 1.9); X = nx; Y = ny; Z = nz; } }
-          else if (V === 'bee') { const w = Math.sin(t * 46 + s.id) * 0.16; B.add(x - ux * 0.8, y - uy * 0.8 + w, z - uz * 0.8, x, y + w, z, 0.36, c, 1.4); if (Math.random() < dt * 24) F.glow(x, y + w, z, c, 0.24, 0.05, 0.35); }
-          else { const l = clamp(sp * 0.06, 0.9, 2.3); L(l, 0.2 + q * 0.6, 1.3); }
+          /* 銃ごとの形を、銃の色で光らせる。相手の弾には赤い縁を添える */
+          const gc = col(HG.deep(s.color || s.w.color)), G = track(s.id, () => { const q = HG.shotArt(this.pm, s); q.G.userData.art = q; return q.G; }), U = _u.set(ux, uy, uz), busy = bt.shots.length > 26;
+          E0.c = gc; E0.B = B; E0.F = F; E0.p = Math.min(1, dt * 60) * (busy ? 0.35 : 1); E0.from = s.v === 'claw' ? this.gears[s.owner].muzzleAt(_f) : null;
+          G.userData.art.up(s, x, y, z, U, t, Math.max(0.3, s.r), E0); if (s.owner % 2 && !this.demo) B.add(x - ux * 1.6, y - uy * 1.6, z - uz * 1.6, x, y, z, 0.5 + s.r * 1.5, FOE, 0.28);
+          if (s.r > 0.25) S.add(4, x, bt.floorAt(x, z, y) + 0.03, z, 0.5 + s.r, 0, WHITE, 0.3);
         }
-        else if (s.kind === 'pod') { const m = track(s.id, () => mk('pod', hc)); m.position.set(x, y, z); m.rotation.y = t * 7; m.scale.setScalar(1.15); if (s.w && s.w.see && !s.st) S.add(1, x, bt.floorAt(x, z, 99) + 0.05, z, s.w.see * 0.5, t, c, 0.3); if (['dive', 'hang', 'float'].includes(s.mode)) S.add(2, x, bt.floorAt(x, z, 99) + 0.05, z, 1.4, 0, c, 0.6); if (Math.random() < dt * 24) F.glow(x, y + 0.3, z, c, 0.35, 0.08, 0.3); }
+        else if (s.kind === 'pod') { const pc = col((s.w && s.w.color) || hc), m = track(s.id, () => HG.podArt(this.pm, s)); m.position.set(x, y, z); if (m.userData.spin) m.rotation.y = t * 5; else if (Math.hypot(s.vx, s.vz) > 0.4) m.rotation.y = Math.atan2(s.vx, s.vz); m.scale.setScalar(1.6); S.add(1, x, bt.floorAt(x, z, y) + 0.05, z, 0.75, t, c, 0.8); if (s.w && s.w.see && !s.st) S.add(1, x, bt.floorAt(x, z, 99) + 0.05, z, s.w.see * 0.5, t, c, 0.3); if (['dive', 'hang', 'float'].includes(s.mode)) S.add(2, x, bt.floorAt(x, z, 99) + 0.05, z, 1.4, 0, c, 0.6); if (Math.random() < dt * 24) F.glow(x, y + 0.3, z, pc, 0.45, 0.08, 0.3); }
         else if (s.kind === 'disc') { const m = track(s.id, () => mk('disc', hc)); m.position.set(x, y, z); m.rotation.set(0.14, t * 24, 0.1); B.add(x - ux * 1.8, y - uy * 1.8, z - uz * 1.8, x, y, z, 0.42, c, 0.5); }
         else if (s.kind === 'flame') { if (!s.em) { s.em = 1; F.fire(x, y, z, s.vx * 1.25, s.vy + 0.6, s.vz * 1.25, 0.12, R(0.75, 1.15), R(0.36, 0.52), FIRE, 0.95, { drag: 1.6 }); if (Math.random() < 0.3) F.glow(x + s.vx * 0.1, y + s.vy * 0.1, z + s.vz * 0.1, FIRE, 0.7, 1.5, 0.12, 0.6); if (Math.random() < 0.12) F.light(x + s.vx * 0.12, y, z + s.vz * 0.12, FIRE, 2.4, 0.14); } }
         else if (s.kind === 'rail') { const l = Math.min(9, s.age * sp + 1); B.add(x - ux * l, y - uy * l, z - uz * l, x, y, z, 0.62, c, 1.9); if (Math.random() < dt * 90) F.glow(x - ux * R(0, l), y - uy * 2, z - uz * R(0, l), SPK2.copy(c).multiplyScalar(1.6), 0.35, 0.1, 0.3); }
@@ -323,13 +327,15 @@
         if (z.kind === 'blast') {
           const hc = z.owner ? 0xff3a20 : 0x46c8ff, y0 = z.wave ? 0 : bt.floorAt(z.x, z.z, z.y + 1);
           if (z.delay > 0) { S.add(2, z.x, y0 + 0.05, z.z, z.radius * 1.05, 0, col(hc), 1.2); const m = track('f' + z.id, () => mk('bomb', hc)); m.position.set(z.x, z.y + 0.4, z.z); m.scale.setScalar(1 + 0.25 * Math.sin(t * 30)); return; }
-          const k = Math.min(1, z.t * 5) * Math.min(1, (z.T - z.t) * 14 + 0.3), tall = z.h > 5;
-          if (tall || z.T > 1) {
-            const m = track(z.id, () => { const q = new T.Group(), a = new T.Mesh(GEO.tube, HG.fx.pillar(z.owner ? 0xff3414 : 0xff8a1c)), b = new T.Mesh(GEO.tube, HG.fx.pillar(z.owner ? 0xff7a3c : 0x5cc8ff)); a.renderOrder = b.renderOrder = 16; q.add(a, b); return q; });
-            m.position.set(z.x, y0, z.z); m.children[0].scale.set(z.radius * 0.95, z.h, z.radius * 0.95); m.children[1].scale.set(z.radius * 0.6, z.h * 1.1, z.radius * 0.6); m.children.forEach((q, j) => { q.rotation.y = t * (j ? -4 : 3); q.material.uniforms.a.value = k * (tall ? 0.42 : 0.26); });
-          }
-          S.add(2, z.x, y0 + 0.05, z.z, z.radius, t * 0.5, col(hc), k);
-          if (Math.random() < dt * (z.radius > 3 ? 34 : 24)) { const a = R(0, 6.28), q = z.radius * Math.sqrt(R(0, 0.9)); F.fire(z.x + Math.cos(a) * q, y0 + R(0.2, Math.min(3, z.h * 0.5)), z.z + Math.sin(a) * q, 0, tall ? R(5, 11) : R(0.5, 2.5), 0, 0.35, R(0.7, 1.25), R(0.25, 0.45), FIRE, 0.5, { drag: 1.4 }); }
+          /* 爆風: 武器の色の球がふくらみ、当たる範囲そのものを見せる。高い爆風は柱になる */
+          const el = z.T - z.t, gr = 1 - Math.pow(1 - Math.min(1, el * 7), 3), fa = Math.min(1, z.t * 6), tall = z.h > 5, zc = HG.deep(z.color || hc), rr = z.radius * (0.25 + 0.75 * gr) * (1 + 0.03 * Math.sin(t * 40));
+          const m = track(z.id, () => { const q = new T.Group(), A = (G, C) => { const o = new T.Mesh(G, HG.fx.burst(C)); o.renderOrder = 15; q.add(o); return o; }; const zl = HG.lite(zc, 0.4); A(GEO.sph, zc); A(GEO.sph, zl); if (tall) { A(GEO.tube, zc); A(GEO.tube, zl); } return q; });
+          m.position.set(z.x, y0, z.z); const M = m.children; M[0].scale.set(rr, tall ? rr * 0.55 : Math.min(z.h, rr), rr); M[0].rotation.y = t * 1.6; M[1].scale.setScalar(rr * 0.62 * (1 - Math.min(0.55, el))); M[1].position.y = 0.3; M[1].rotation.set(t * 2, -t * 3, 0);
+          if (tall) { M[2].scale.set(rr * 0.9, z.h * gr, rr * 0.9); M[3].scale.set(rr * 0.5, z.h * gr * 1.06, rr * 0.5); M[2].rotation.y = t * 4; M[3].rotation.y = -t * 6; }
+          M.forEach((o, n) => { o.material.uniforms.a.value = fa * (n === 1 || n === 3 ? 0.6 : 0.95); });
+          S.add(2, z.x, y0 + 0.05, z.z, z.radius, t * 0.5, col(hc), fa); S.add(1, z.x, y0 + 0.06, z.z, z.radius * 1.04, -t, col(zc), fa * 0.9);
+          if (Math.random() < dt * 30) { const a = R(0, 6.28); F.spark(z.x + Math.cos(a) * rr * 0.8, y0 + 0.4, z.z + Math.sin(a) * rr * 0.8, col(zc), 9, 0.5); }
+          if (tall && Math.random() < dt * 40) { const a = R(0, 6.28); F.glow(z.x + Math.cos(a) * rr, y0 + R(0, z.h), z.z + Math.sin(a) * rr, col(zc), 0.6, 0.1, 0.4); }
           return;
         }
         if (z.kind === 'pillar') {
@@ -382,7 +388,7 @@
       this.finish(real || dt, this.focus);
     }
   }
-  const _v = new V3(), _a = new V3();
+  const _v = new V3(), _a = new V3(), _u = new V3(), _f = new V3();
   const GEO = { sph: new T.SphereGeometry(1, 36, 22), plate: new T.CylinderGeometry(2.05, 2.05, 2.3, 14, 1, true, -0.62, 1.24), arc: (() => { const G = new T.RingGeometry(0.7, 3.1, 40, 4, -0.5, PI + 1); G.rotateX(PI / 2); const u = G.attributes.uv, n = 41; for (let i = 0; i < u.count; i++) u.setXY(i, (i % n) / 40, Math.floor(i / n) / 4); return G; })(), tube: (() => { const G = new T.CylinderGeometry(0.82, 1, 1, 26, 1, true); G.translate(0, 0.5, 0); return G; })(), plane: new T.PlaneGeometry(1, 1) };
   HG.View = View;
 })(window);

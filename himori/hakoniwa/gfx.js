@@ -198,6 +198,8 @@ void deco(vec2 p,inout vec3 dc,inout float ro,inout float me,inout vec3 em){${gl
   }
   HG.fx = {
     shell: (color, k) => fxMat(`vec4 h=hexc(vUv*vec2(${(k || 14).toFixed(1)},${((k || 14) * 0.6).toFixed(1)}));float e=smoothstep(.07,.0,.5-hexd(h.xy));float f=pow(1.-nv,2.2);float s=h21(h.zw*3.1+floor(t*5.));gl_FragColor=vec4(c*(f*1.6+e*(.35+f)+s*s*s*.35)*a,1.);`, color),
+    /* 爆風: 武器の色がうずまく、厚みのある球 */
+    burst: color => fxMat('float n=fbm(vec2(vUv.x*9.+vUv.y*2.,vUv.y*5.-t*1.7),64.),r=pow(1.-nv,1.5),h=smoothstep(.34,.7,n);vec3 q=mix(c*.75,c*1.7+vec3(.05),h);q=mix(q,c*1.6+vec3(1.1,1.,.8),smoothstep(.74,.98,n+r*.22));float al=clamp(.42+.4*h+r*.45,0.,1.);gl_FragColor=vec4(q*al*a,al*a*.72);', color, { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendEquation: T.AddEquation, premultipliedAlpha: true }),
     plate: color => fxMat('vec2 q=abs(vUv-.5)*2.;float b=max(smoothstep(.93,.99,q.x),smoothstep(.94,.99,q.y));vec4 h=hexc(vUv*vec2(9.,11.));float e=smoothstep(.07,.0,.5-hexd(h.xy));gl_FragColor=vec4(c*(b*1.3+e*.32+.07+.5*smoothstep(.08,0.,abs(fract(vUv.y-t*.8)-.5)))*a,1.);', color),
     plume: color => fxMat('float v=1.-vUv.y;float n=vn(vec2(vUv.x*8.,vUv.y*3.-t*16.),64.);float k=pow(v,1.6)*(.55+.75*n)*smoothstep(0.,.55,nv);gl_FragColor=vec4(mix(c*3.,vec3(5.),pow(v,5.))*k*a,1.);', color),
     pillar: color => fxMat('float n=fbm(vec2(vUv.x*7.,vUv.y*2.4-t*2.6),64.),v=vUv.y;float k=smoothstep(v*.75,v*.75+.35,n)*smoothstep(0.,.5,nv);vec3 q=mix(c*2.2,vec3(5.,3.4,1.6),smoothstep(.45,.9,n*(1.25-v)));gl_FragColor=vec4(q*k*a*(1.-v*.6),1.);', color),
@@ -276,7 +278,7 @@ void main(){float r=length(vQ),f=1.-vK;vec4 o=vec4(0.);
       this.mesh = new T.Mesh(this.geo, new T.ShaderMaterial(Object.assign({}, premul, {
         vertexShader: `attribute vec4 b0,b1,b2;varying vec2 vQ;varying vec4 vC;varying float vL;void main(){vec3 d=b1.xyz-b0.xyz;float l=length(d);d=l>1e-4?d/l:vec3(0.,1.,0.);vec3 c=normalize(cameraPosition-(b0.xyz+b1.xyz)*.5),s=normalize(cross(d,c)+1e-5);float w=b0.w;
  vec3 p=mix(b0.xyz,b1.xyz,position.y+.5)+d*position.y*2.*w+s*position.x*2.*w;vQ=vec2(position.x*2.,position.y*(l+2.*w)/w);vL=l*.5/w;vC=vec4(b2.rgb,b1.w);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-        fragmentShader: 'varying vec2 vQ;varying vec4 vC;varying float vL;void main(){float y=max(0.,abs(vQ.y)-vL),r=length(vec2(vQ.x,y));float tail=smoothstep(-vL-1.,vL,vQ.y);float g=exp(-r*r*5.)*smoothstep(1.,.7,r),k=smoothstep(.2,.04,r)*tail;gl_FragColor=vec4((vC.rgb*g*2.6+(vC.rgb*2.+vec3(1.5))*k)*vC.a*mix(.08,1.,tail*tail),0.);}'
+        fragmentShader: 'varying vec2 vQ;varying vec4 vC;varying float vL;void main(){float y=max(0.,abs(vQ.y)-vL),r=length(vec2(vQ.x,y));float tail=smoothstep(-vL-1.,vL,vQ.y);float g=exp(-r*r*5.)*smoothstep(1.,.7,r),k=smoothstep(.2,.04,r)*tail;float tt=mix(.06,1.,tail*tail);gl_FragColor=vec4((vC.rgb*g*2.+(vC.rgb*1.6+vec3(1.1))*k)*vC.a*tt,clamp(g*1.1*vC.a*tt,0.,.85));}'
       })));
       this.mesh.frustumCulled = false; this.mesh.renderOrder = 21;
     }
