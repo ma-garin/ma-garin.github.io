@@ -353,7 +353,7 @@ float fbm(vec2 p,vec2 per){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p,per);p
 
   HG.buildArena = function (gfx, key, A) {
     const C = new Ctx(gfx, A || { half: 40, obstacles: [] }), _ = (C.cr = C.A.obstacles.some(o => o.crate) ? C.part({ L: { c: 0xc89a62, f: 'wood' }, N: { c: 0x7d5530, f: 'wood' } }, C.texMat(C.tex('wood', 512), 0.35)) : null), info = (BUILD[key] || BUILD.kit)(C);
-    C.finish();
+    C.finish(); (C.late || []).forEach(([i, m]) => C.obs[i].push(m));
     const env = HG.makeEnv(gfx.gl, info.env);
     return {
       key, info, group: C.group, obs: C.obs, field: C.field, env: env.texture,
@@ -361,5 +361,5 @@ float fbm(vec2 p,vec2 per){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p,per);p
       dispose() { if (C.group.parent) C.group.parent.remove(C.group); C.trash.forEach(o => o.dispose && o.dispose()); env.dispose(); }
     };
   };
-  HG.arenaKit = { BUILD, DAY, HALL, DARK, cone };
+  HG.arenaKit = { BUILD, DAY, HALL, DARK, cone, fields: fieldMeshes };
 })(window);

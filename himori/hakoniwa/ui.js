@@ -56,7 +56,7 @@
   function busy(fn, need) {
     $('#tip').textContent = TIPS[(Math.random() * TIPS.length) | 0]; load.classList.add('on'); const keep = mode; mode = 'load';
     const go = () => { mode = keep; fn(); g.requestAnimationFrame(() => g.requestAnimationFrame(() => load.classList.remove('on'))); };
-    g.requestAnimationFrame(() => g.requestAnimationFrame(() => { if (!need) return go(); let d = 0; const f = () => { if (!d) { d = 1; go(); } }; HG.RIG.warm(need).then(f); setTimeout(f, 12000); }));
+    g.requestAnimationFrame(() => g.requestAnimationFrame(() => { if (!need) return go(); let d = 0; const f = () => { if (!d) { d = 1; go(); } }; Promise.all([HG.RIG.warm(need), HG.artWarm ? HG.artWarm() : 0]).then(f); setTimeout(f, 12000); }));
   }
   const arenaKey = a => Object.keys(HG.ARENAS).find(k => HG.ARENAS[k] === a);
 
@@ -83,7 +83,7 @@
   /* ---------- タイトル ---------- */
   function title() {
     fight = null; last = null; back = null;
-    const s = screen('title', 'title'), head = el('div', 'logo'); const lg = el('div', 'lg'); lg.append(el('b', '', 'ハコニワ'), el('i', '', 'ギア')); head.appendChild(lg); const ky = el('img', 'key'); ky.alt = ''; ky.src = 'cast/sora.webp?v=1d8c4ddef0'; s.appendChild(ky); head.appendChild(el('p', '', '5つの部位を組み替える 箱庭バトルRPG'));
+    const s = screen('title', 'title'), head = el('div', 'logo'); const lg = el('div', 'lg'); lg.append(el('b', '', 'ハコニワ'), el('i', '', 'ギア')); head.appendChild(lg); const ky = el('img', 'key'); ky.alt = ''; ky.src = 'cast/sora.webp?v=d22e063fcc'; s.appendChild(ky); head.appendChild(el('p', '', '5つの部位を組み替える 箱庭バトルRPG'));
     const m = el('div', 'tstart'), st = el('button', 'push', isKb() ? 'PUSH ENTER' : 'TAP TO START'), sm = el('div', 'tsm'), stop = b => { b.addEventListener('click', e => e.stopPropagation()); return b; }; st.type = 'button';
     const snd = stop(btn(save.mute ? '音 OFF' : '音 ON', () => { save.mute = !save.mute; A.setMute(save.mute); persist(); snd.lastChild.textContent = save.mute ? '音 OFF' : '音 ON'; }, 'btn small', 'sound'));
     const q = document.querySelector('meta[name=build]'), ok = q && q.content === BUILD, lb = stop(landBtn()); lb.classList.add('small'); sm.append(snd, lb); m.append(st, sm, el('p', 'ver', ok ? 'Ver.' + BUILD : '古いファイルが残っています。ページを再読み込みしてください'));
@@ -119,7 +119,7 @@
   }
   /* 物語の途中で開くメニュー */
   const ADVICE = () => TIPS.slice(0, Math.min(TIPS.length, 5 + save.prog));
-  const GLOSS = [['ギア', '手のひらサイズの対戦用ロボ。体・右腕・左腕・背中・脚の5部位を組み替えます。'], ['ハコニワ', 'ギアを戦わせる光の箱庭。ステージごとに地形と仕掛けが違います。'], ['ガン', '右腕の武器。地上と空中で弾が変わるものが多くあります。'], ['ボム', '左腕の武器。爆風の形と、相手を飛ばす向きが種類ごとに違います。'], ['ポッド', '背中から出す自走弾。場に出せる数に上限があります。'], ['ダウン', '衝撃がたまると倒れます。倒れているあいだに受けるダメージは小さくなります。'], ['REBOOT', '起き上がった直後の無敵の時間です。'], ['空中ダッシュ', '空中で方向を入れて跳ぶ。回数と距離はボディで決まります。'], ['着地の隙', '着地した直後は動けません。高く跳ぶほど長くなります。'], ['体当たり', '突進中は無敵。当たれば必ず倒れますが、外すと隙ができます。'], ['オーバーロード', 'ガンで相手を倒すと、場に残っている相手のガンの弾が消えます。'], ['改造品', '性能を引き上げた部品。挑戦の章で手に入ります。']];
+  const GLOSS = [['ギア', '手のひらサイズの対戦用ロボ。ボディ・ガン・ボム・ポッド・レッグの5部位を組み替えます。'], ['ハコニワ', 'ギアを戦わせる光の箱庭。ステージごとに地形と仕掛けが違います。'], ['ガン', '右腕の武器。地上と空中で弾が変わるものが多くあります。'], ['ボム', '左腕の武器。爆風の形と、相手を飛ばす向きが種類ごとに違います。'], ['ポッド', '背中から出す自走弾。場に出せる数に上限があります。'], ['ダウン', '衝撃がたまると倒れます。倒れているあいだに受けるダメージは小さくなります。'], ['REBOOT', '起き上がった直後の無敵の時間です。'], ['空中ダッシュ', '空中で方向を入れて跳ぶ。回数と距離はボディで決まります。'], ['着地の隙', '着地した直後は動けません。高く跳ぶほど長くなります。'], ['体当たり', '突進中は無敵。当たれば必ず倒れますが、外すと隙ができます。'], ['オーバーロード', 'ガンで相手を倒すと、場に残っている相手のガンの弾が消えます。'], ['改造品', '性能を引き上げた部品。挑戦の章で手に入ります。']];
   function pmenu(ret) {
     const w = win('メニュー', 'pmw'), m = modal(w), sp = el('div', 'tx5'), ds = () => { sp.textContent = ''; sp.appendChild(el('span', '', '文字の速さ')); for (let i = 1; i <= 5; i++) sp.appendChild(btn(String(i), () => { save.txt = i; persist(); ds(); }, 'btn small' + (save.txt === i ? ' on' : ''))); }; ds();
     w.b.append(btn('ゲームにもどる', () => m.shut(), 'btn primary'), btn('カスタマイズ', () => busy(() => garage({ free: false, back: () => busy(ret) })), 'btn', 'garage'), ...(ret === field ? [btn('対戦の記録・相手の強さ', storyMap, 'btn', 'free')] : []), btn('攻略アドバイス', advice, 'btn', 'help'), btn('用語解説', () => textWin('用語解説', GLOSS), 'btn', 'story'), sp, btn('ゲームをやめる', () => busy(menu), 'btn back'));
@@ -342,9 +342,9 @@
   function garage(opt) {
     const one = opt.free ? 'freeLo' : 'lo', un = opt.free ? null : HG.unlockedAt(save.prog, save.cups); let key = gar && gar.opt && gar.opt.sides === opt.sides && opt.sides ? gar.key : one;
     if (opt.ban) HG.SLOTS.forEach(k => { const fit = p => !opt.ban(k, p.id) && (!un || un[k].includes(p.id) || (opt.lend && opt.lend(k, p.id))); if (!fit(HG.part(k, save[one][k]))) { const q = HG.PARTS[k].find(fit); if (q) save[one][k] = q.id; } });
-    gar = { opt, slot: (gar && gar.slot) || 'body', key }; view.demo = false; const s = screen('garage', 'garage'), stage = el('div', 'gstage'), sp = el('div', 'spec'), panel = el('div', 'gpanel'), rows = el('div', 'rows'), info = el('div', 'pinfo'), tools = el('div', 'tools'), foot = el('div', 'foot'), rb = {};
+    gar = { opt, slot: (gar && gar.slot) || 'body', key }; view.demo = false; const s = screen('garage', 'garage'), stage = el('div', 'gstage'), sp = el('div', 'spec'), panel = el('div', 'gpanel'), rows = el('div', 'tabs5'), list = el('div', 'pl5'), info = el('div', 'pinfo'), tools = el('div', 'tools'), foot = el('div', 'foot'), rb = {};
     const bars = spec(save[key]).map(([n, v, m]) => { const r = el('div', 'sp'), i = el('i'), b = el('b', '', v), d = el('em'); const w = el('u'); w.appendChild(i); i.style.width = Math.min(100, (100 * v) / m) + '%'; r.append(el('span', '', n), w, b, d); sp.appendChild(r); return { i, b, d, v }; });
-    const nm = el('div', 'gname'); stage.append(sp, nm); let px = null, open = null;
+    const nm = el('div', 'gname'), top = el('div', 'gtop'); stage.append(sp, nm); let px = null, open = null;
     stage.addEventListener('pointerdown', e => { px = PX(e); try { stage.setPointerCapture(e.pointerId); } catch (x) { /* 合成イベント */ } }); stage.addEventListener('pointermove', e => { if (px !== null) { view.drag((PX(e) - px) / 260); px = PX(e); } }); ['pointerup', 'pointercancel'].forEach(n => stage.addEventListener(n, () => { px = null; }));
     const have = (k, p) => !un || key !== one || un[k].includes(p.id) || (opt.lend && opt.lend(k, p.id)), why = (k, p) => (key === one && opt.ban ? opt.ban(k, p.id) : null), fresh = (k, p) => !opt.free && !save.tried.includes(k + ':' + p.id), hue = p => (p.color ? p.color : HG.LOOK[p.id] ? HG.LOOK[p.id].A : 0x8899bb).toString(16).padStart(6, '0');
     const refresh = () => {
@@ -353,28 +353,35 @@
       nm.textContent = ''; nm.append(el('small', '', HG.SLOT_NAMES[S]), el('b', '', p.name)); info.textContent = ''; info.append(el('b', '', p.name), el('span', '', p.desc)); const q = el('div', 'chips'); chips(S, p).forEach(x => q.appendChild(el('i', '', x))); info.appendChild(q);
       if (open) open.querySelectorAll('.pi').forEach(c => c.classList.toggle('on', c.dataset.id === lo[S]));
     };
-    const shut = () => { if (open) { open.remove(); open = null; panel.classList.remove('picking'); if (isKb()) rb[gar.slot].focus(); } };
-    /* 部位を選ぶと、持っている候補の窓が開く */
+    const shut = () => {};
+    const ORD = ['body', 'main', 'sub', 'back', 'legs'];
+    /* 候補の一覧。選ぶとすぐ機体に付く */
     const pick = k => {
-      gar.slot = k; if (open) open.remove(); const w = open = win(HG.SLOT_NAMES[k] + 'を選ぶ', 'pk'), L = el('div', 'pl0'); panel.classList.add('picking');
-      let kd = ''; HG.PARTS[k].forEach(p => { const y = why(k, p); if (y === 'hide') return; if (k === 'body' && p.kind !== kd) { kd = p.kind; L.appendChild(el('h4', 'pk0', kd)); } const h = have(k, p), ok = h && !y, c = btn('', () => { if (!ok) return; if (save[key][k] === p.id) return shut(); save[key][k] = p.id; persist(); refresh(); }, 'pi' + (ok ? '' : ' locked') + (ok && fresh(k, p) ? ' new' : '')); c.textContent = ''; c.dataset.id = ok ? p.id : ''; c.disabled = !ok; c.style.setProperty('--pc', '#' + hue(p)); c.append(el('b', '', h ? p.name : '？？？')); if (h && p.style) c.appendChild(el('small', 'sty', p.style)); if (y) c.appendChild(el('small', '', '使用済み')); if (ok) c.addEventListener('focus', () => { if (isKb() && save[key][k] !== p.id) { save[key][k] = p.id; persist(); refresh(); } }); L.appendChild(c); });
-      w.b.append(L, btn('決定', shut, 'btn primary')); rows.before(w); refresh(); const on = L.querySelector('.on'); if (on) { L.scrollTop = on.offsetTop - L.clientHeight / 2 + 18; if (isKb()) on.focus({ preventScroll: true }); }
+      gar.slot = k; list.textContent = ''; let kd = '', no = 0;
+      if (extra.childElementCount) list.appendChild(extra);
+      HG.PARTS[k].forEach(p => {
+        const y = why(k, p); if (y === 'hide') return; if (!have(k, p)) { no++; return; } if (k === 'body' && p.kind !== kd) { kd = p.kind; list.appendChild(el('h4', 'pk0', kd)); }
+        const h = have(k, p), ok = h && !y, put = () => { if (!ok || save[key][k] === p.id) return; save[key][k] = p.id; persist(); A.sfx('ui'); refresh(); }, c = btn('', put, 'pi' + (ok ? '' : ' locked') + (ok && fresh(k, p) ? ' new' : ''));
+        c.textContent = ''; c.dataset.id = ok ? p.id : ''; c.disabled = !ok; c.style.setProperty('--pc', '#' + hue(p)); c.append(el('b', '', h ? p.name : '？？？')); if (h && p.style) c.appendChild(el('small', 'sty', p.style)); if (y) c.appendChild(el('small', '', '使用済み')); if (ok) c.addEventListener('focus', () => { if (isKb()) put(); }); list.appendChild(c);
+      });
+      if (no) list.appendChild(el('p', 'pk9', 'まだ手に入れていない部位　' + no + '種')); refresh(); const on = list.querySelector('.pi.on'); list.scrollTop = on ? on.offsetTop - list.clientHeight / 2 + 20 : 0;
     };
+    open = list; const extra = el('div', 'gex');
     const step = (label, get, set) => { const r = el('div', 'rw st0'), v = el('b', '', get()), mv = d => () => { set(d); persist(); v.textContent = get(); }; r.append(el('small', '', label), btn('◀', mv(-1), 'btn small'), v, btn('▶', mv(1), 'btn small')); return r; };
     const fill = () => {
-      shut(); rows.textContent = ''; gar.key = key;
-      if (opt.head || opt.foe) { const f = el('div', 'gh0'); if (opt.sides) { (opt.sides === 'duo' ? [[one, '1P'], ['mateLo', '味方'], ['foeLo', '敵1'], ['foe2Lo', '敵2']] : [[one, '1P　' + save.name], ['foeLo', '2P　' + NM(opt.foe.name)]]).forEach(([k, n]) => f.appendChild(btn(n, () => { key = k; fill(); }, 'btn small sd' + (key === k ? ' on' : '')))); } if (opt.head) f.appendChild(el('span', '', opt.head)); rows.appendChild(f); }
-      HG.SLOTS.forEach(k => { const r = btn('', () => pick(k), 'rw'); r.textContent = ''; r.append(icon(k), el('small', '', HG.SLOT_NAMES[k]), el('b')); r.addEventListener('focus', () => { if (isKb() && gar.slot !== k) { gar.slot = k; refresh(); } }); rb[k] = r; rows.appendChild(r); });
-      if (opt.sides && (key === 'foeLo' || key === 'foe2Lo')) { rows.appendChild(step('相手の強さ', () => 'Lv.' + save.lv + '　' + LVNOTE[save.lv - 1], d => { save.lv = Math.max(1, Math.min(10, save.lv + d)); })); if (opt.sides === 'free') rows.appendChild(step('戦い方', () => TRM[tr.mode], d => { tr.mode = (tr.mode + d + TRM.length) % TRM.length; })); }
-      if (key === 'mateLo') rows.appendChild(step('味方の強さ', () => (vq.mate ? 'Lv.' + vq.mate + '　' + LVNOTE[vq.mate - 1] : '相手と同じ'), d => { vq.mate = (vq.mate + d + 11) % 11; }));
-      if (opt.sides && opt.sides !== 'free' && key !== one) { const W = vq.who; rows.appendChild(step('登場人物', () => (W[key] < 0 ? '指定なし' : NM(HG.BATTLES[W[key]].foe.name)), d => { const n = Math.max(1, Math.min(HG.BATTLES.length, save.prog + 1)); W[key] = ((W[key] + 1 + d + n + 1) % (n + 1)) - 1; if (W[key] >= 0) { save[key] = Object.assign({}, HG.BATTLES[W[key]].foe.loadout); persist(); refresh(); } })); }
-      if (opt.sides && opt.sides !== 'free') rows.appendChild(step('HPハンデ', () => vq.hp[key] + '%', d => { vq.hp[key] = Math.max(25, Math.min(200, vq.hp[key] + d * 25)); }));
-      refresh();
+      shut(); rows.textContent = ''; extra.textContent = ''; top.textContent = ''; gar.key = key;
+      if (opt.head || opt.foe) { const f = el('div', 'gh0'); if (opt.sides) { (opt.sides === 'duo' ? [[one, '1P'], ['mateLo', '味方'], ['foeLo', '敵1'], ['foe2Lo', '敵2']] : [[one, '1P　' + save.name], ['foeLo', '2P　' + NM(opt.foe.name)]]).forEach(([k, n]) => f.appendChild(btn(n, () => { key = k; fill(); }, 'btn small sd' + (key === k ? ' on' : '')))); } if (opt.head) f.appendChild(el('span', '', opt.head)); top.appendChild(f); }
+      ORD.forEach(k => { const r = btn('', () => pick(k), 'rw'); r.textContent = ''; r.append(icon(k), el('small', '', HG.SLOT_NAMES[k]), el('b')); rb[k] = r; rows.appendChild(r); });
+      if (opt.sides && (key === 'foeLo' || key === 'foe2Lo')) { extra.appendChild(step('相手の強さ', () => 'Lv.' + save.lv + '　' + LVNOTE[save.lv - 1], d => { save.lv = Math.max(1, Math.min(10, save.lv + d)); })); if (opt.sides === 'free') extra.appendChild(step('戦い方', () => TRM[tr.mode], d => { tr.mode = (tr.mode + d + TRM.length) % TRM.length; })); }
+      if (key === 'mateLo') extra.appendChild(step('味方の強さ', () => (vq.mate ? 'Lv.' + vq.mate + '　' + LVNOTE[vq.mate - 1] : '相手と同じ'), d => { vq.mate = (vq.mate + d + 11) % 11; }));
+      if (opt.sides && opt.sides !== 'free' && key !== one) { const W = vq.who; extra.appendChild(step('登場人物', () => (W[key] < 0 ? '指定なし' : NM(HG.BATTLES[W[key]].foe.name)), d => { const n = Math.max(1, Math.min(HG.BATTLES.length, save.prog + 1)); W[key] = ((W[key] + 1 + d + n + 1) % (n + 1)) - 1; if (W[key] >= 0) { save[key] = Object.assign({}, HG.BATTLES[W[key]].foe.loadout); persist(); refresh(); } })); }
+      if (opt.sides && opt.sides !== 'free') extra.appendChild(step('HPハンデ', () => vq.hp[key] + '%', d => { vq.hp[key] = Math.max(25, Math.min(200, vq.hp[key] + d * 25)); }));
+      pick(gar.slot);
     };
     const sets = () => { const w = win('セット'), m = modal(w), d = () => { w.b.textContent = ''; [0, 1, 2].forEach(i => { const h = save.presets[i], can = h && HG.SLOTS.every(k => { const p = HG.part(k, h[k]); return have(k, p) && !why(k, p); }), r = el('div', 'rw st1'); r.append(el('b', '', 'セット' + (i + 1) + '　' + (h ? HG.part('body', h.body).name + '・' + HG.part('main', h.main).name : '空き'))); const l = btn('呼び出す', () => { save[key] = Object.assign({}, h); persist(); refresh(); m.shut(); }, 'btn small'); l.disabled = !can; r.append(l, btn('保存', () => { save.presets[i] = Object.assign({}, save[key]); persist(); d(); }, 'btn small ghost')); w.b.appendChild(r); }); w.b.appendChild(btn('閉じる', () => m.shut(), 'btn back')); }; d(); };
     const zoom = btn('拡大', () => { const z = s.classList.toggle('zoom'); zoom.lastChild.textContent = z ? 'もどす' : '拡大'; }, 'btn small'); tools.append(btn('試し撃ち', () => testFire(opt, key), 'btn small', 'main'), zoom, btn('セット', sets, 'btn small'));
     foot.appendChild(btn(opt.backLabel || (opt.go ? 'もどる' : '閉じる'), opt.back, 'btn back')); if (opt.go) foot.appendChild(btn('バトル開始', opt.go, 'btn primary go', 'dash'));
-    const gf = el('div', 'gf'); gf.append(tools, foot); panel.append(el('span', 'wl', 'カスタマイズ'), rows, info, gf); s.append(stage, panel); fill(); if (isKb()) rb[gar.slot].focus(); A.music('title');
+    const gf = el('div', 'gf'); gf.append(tools, foot); panel.append(top, rows, info, list, gf); s.append(stage, panel); fill(); if (isKb()) rb[gar.slot].focus(); A.music('title');
   }
   const LVNOTE = ['ほとんど攻撃しない', 'ときどき撃つ', 'ゆっくり', '少し手ごたえ', '避けはじめる', 'しっかり狙う', '手ごわい', 'かなり強い', '上級者向け', '最強'];
 
@@ -385,7 +392,7 @@
     pick('サウンド', 'mute', [[false, 'ON'], [true, 'OFF']], '', v => A.setMute(v)); pick('カメラアングル', 'cam', [[0, '近い'], [1, 'ふつう'], [2, '遠い']], '対戦中のカメラの距離です。'); pick('文字の速さ', 'txt', [1, 2, 3, 4, 5].map(n => [n, String(n)]), '会話の文字の速さです。5が最も速くなります。'); pick('ダメージの数字', 'num', [[false, '出さない'], [true, '出す']], '当てたダメージを、機体の上に数字で出します。フリーバトルでは常に出ます。');
     pick('画質', 'gq', [['auto', '自動'], ['high', '高'], ['mid', '標準'], ['low', '軽量']], '自動は、動きが重いときに解像度などを下げます。端末が熱くなるときは「軽量」を選んでください。', v => view.setQuality(v));
     sec('画面の向き').append(landBtn(), el('p', 'note', '「横画面にする」を押すと、縦に持ったままでもゲームが横向きになります。端末の上側が左にくるように倒して遊びます。端末の自動回転で横にしたときは、このボタンを使わなくても横画面になります。')); const af = sec('自動射撃'); af.append(autoBtn(), el('p', 'note', 'ONにすると、スティックを離して立ち止まったとき、射程内の相手を自動で撃ちます。射撃ボタンでいつでも撃てます。レールランスとブーストブレードは、撃つと隙ができるため手動です。'));
-    const c = sec('操作'), tb = el('table'); [['操作', 'タッチ', 'キー'], ['移動', '左側を指でドラッグ', 'WASD／矢印'], ['射撃（右腕）', '押しっぱなしで連射', 'J または Z'], ['ボム（左腕）', '長押しで照準を移動、離して投げる', 'K または X'], ['バック（背中）', 'ボタン。ポッドは入力方向へ射出', 'L または C'], ['体当たり', '突進中は無敵。外すと隙', 'Shift または V'], ['ジャンプ', '長押しで高く', 'スペース'], ['空中ダッシュ', '空中で方向＋跳ぶ', '空中でスペース'], ['標的の切り替え', '2on2で「標的」ボタン', 'Q または Tab'], ['一時停止', '右上のボタン', 'Esc']].forEach((r, i) => { const tr = el('tr'); r.forEach(x => tr.appendChild(el(i ? 'td' : 'th', '', x))); tb.appendChild(tr); });
+    const c = sec('操作'), tb = el('table'); [['操作', 'タッチ', 'キー'], ['移動', '左側を指でドラッグ', 'WASD／矢印'], ['ガン（右腕）', '押しっぱなしで連射', 'J または Z'], ['ボム（左腕）', '長押しで照準を移動、離して投げる', 'K または X'], ['ポッド（背中）', 'ボタン。ポッドは入力方向へ射出', 'L または C'], ['体当たり', '突進中は無敵。外すと隙', 'Shift または V'], ['ジャンプ', '長押しで高く', 'スペース'], ['空中ダッシュ', '空中で方向＋跳ぶ', '空中でスペース'], ['標的の切り替え', '2on2で「標的」ボタン', 'Q または Tab'], ['一時停止', '右上のボタン', 'Esc']].forEach((r, i) => { const tr = el('tr'); r.forEach(x => tr.appendChild(el(i ? 'td' : 'th', '', x))); tb.appendChild(tr); });
     c.append(tb, el('p', 'note', '攻撃を当てて衝撃ゲージ（黄）を満たすと相手はダウンします。ダウン中は連打で早く起き上がれます。起き上がった直後（REBOOT）は無敵です。射撃中は足が止まり、着地にも隙ができるので、相手の射撃や着地を狙うのがコツです。90秒で時間切れのときは残りHPの割合で判定します。'));
     const v = sec('セーブデータ'); v.appendChild(el('p', 'note', '進行はこの端末に自動で保存します。下のコードは、いま選んでいるデータ' + (slotNo + 1) + '（' + save.name + '）のものです。端末を変えるときに使えます。')); const ta = el('textarea'); ta.value = saveCode(); ta.rows = 3; ta.id = 'code'; const msg = el('p', 'note'), row = el('div', 'choices');
     row.append(btn('コピー', () => { const fail = () => { ta.select(); msg.textContent = 'コードを長押しでコピーしてください'; }; if (!navigator.clipboard) return fail(); navigator.clipboard.writeText(ta.value).then(() => { msg.textContent = 'コピーしました'; }, fail); }, 'btn small'), btn('このコードで復元', () => { const d = readCode(ta.value); if (!d) { msg.textContent = 'コードを読み取れません'; return; } d.used = true; useSlot(slotNo, d); msg.textContent = '復元しました（' + save.prog + '勝まで）'; }, 'btn small'));
@@ -396,7 +403,7 @@
   const held = new Set(), edge = new Set(), stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
   const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyJ: 'main', KeyZ: 'main', KeyK: 'sub', KeyX: 'sub', KeyL: 'back', KeyC: 'back', Space: 'jump', ShiftLeft: 'atk', ShiftRight: 'atk', KeyI: 'atk', KeyV: 'atk', KeyQ: 'swap', Tab: 'swap' };
   /* キーボードで遊んでいるあいだは、画面のボタンにキー名を出す。指で触れたら消す */
-  const KEYCAP = { main: 'J / Z', sub: 'K / X', back: 'L / C', jump: 'スペース', atk: 'Shift / V', pause: 'Esc' }, KEYHELP = [['W A S D ／ 矢印', '移動'], ['J ／ Z', '射撃'], ['K ／ X', 'ボム（長押しで照準）'], ['L ／ C', 'バック'], ['スペース', '跳ぶ（空中で方向＋もう一度＝空中ダッシュ）'], ['Shift ／ V', '体当たり'], ['Q ／ Tab', '標的の切り替え（2on2）'], ['Esc', '一時停止']];
+  const KEYCAP = { main: 'J / Z', sub: 'K / X', back: 'L / C', jump: 'スペース', atk: 'Shift / V', pause: 'Esc' }, KEYHELP = [['W A S D ／ 矢印', '移動'], ['J ／ Z', '射撃'], ['K ／ X', 'ボム（長押しで照準）'], ['L ／ C', 'ポッド'], ['スペース', '跳ぶ（空中で方向＋もう一度＝空中ダッシュ）'], ['Shift ／ V', '体当たり'], ['Q ／ Tab', '標的の切り替え（2on2）'], ['Esc', '一時停止']];
   const kbd = on => document.body.classList.toggle('kb', on), isKb = () => document.body.classList.contains('kb');
   kbd(!!(g.matchMedia && g.matchMedia('(hover:hover) and (pointer:fine)').matches));
   g.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') kbd(false); else if (e.pointerType === 'mouse') kbd(true); }, true);
@@ -435,7 +442,7 @@
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => zone.addEventListener(n, end)); pad.appendChild(zone);
     const wasd = el('div', 'wasd'), W = {}; [['up', 'W', '↑'], ['left', 'A', '←'], ['down', 'S', '↓'], ['right', 'D', '→']].forEach(([a, t, r]) => { const q = el('div', 'kc k-' + a); q.append(el('b', '', t), el('i', '', r)); wasd.appendChild(q); W[a] = q; }); wasd.appendChild(el('span', '', '移動')); zone.appendChild(wasd);
     const B = {};
-    [['main', '射撃', 'main'], ['sub', 'ボム', 'sub'], ['back', 'バック', 'back'], ['jump', '跳ぶ', 'jump'], ['atk', '体当たり', 'dash']].forEach(([a, label, ic]) => {
+    [['main', 'ガン', 'main'], ['sub', 'ボム', 'sub'], ['back', 'ポッド', 'back'], ['jump', '跳ぶ', 'jump'], ['atk', '体当たり', 'dash']].forEach(([a, label, ic]) => {
       const b = el('div', 'act ' + a), sm = el('small'); b.append(icon(ic), el('b', '', label), sm, el('span', 'kc', KEYCAP[a]));
       b.addEventListener('pointerdown', e => { e.preventDefault(); A.init(); held.add(a); edge.add(a); b.classList.add('down'); try { b.setPointerCapture(e.pointerId); } catch (x) { /* 合成イベント */ } }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => b.addEventListener(n, () => { held.delete(a); b.classList.remove('down'); })); pad.appendChild(b); B[a] = { el: b, sm, lb: b.children[1] };
     });
@@ -498,7 +505,7 @@
     if (r.score) { const q = el('div', 'score'); q.append(el('span', '', 'この対戦　' + r.score + '点'), el('b', r.medal ? 'md' + r.medal : '', '平均　' + r.avg + '点' + (r.medal ? '　' + MEDAL[r.medal] : ''))); b.appendChild(q); }
     if (r.tally) b.appendChild(el('p', 'tally', r.tally));
     if (r.reward) { const g3 = el('div', 'gots'); b.append(el('p', '', '新しいパーツを入手'), g3); Object.entries(r.reward).forEach(([k, ids]) => ids.forEach(id => { const d = el('div', 'got'), p = HG.part(k, id), w = el('span'); w.append(el('small', '', HG.SLOT_NAMES[k]), el('b', '', p.name)); d.append(icon(k), w); g3.appendChild(d); })); } else if (!r.win && !r.vs) b.appendChild(el('p', '', '構成を組み替えて再挑戦できます。相手の脚とボディに注目してください。'));
-    if (r.next) b.appendChild(btn(r.nextLabel || '次の対戦へ', r.next, 'btn primary big')); if (r.retry) b.appendChild(btn(r.win ? 'もう一度戦う' : '再挑戦する', r.retry, 'btn primary big')); if (r.again) b.appendChild(btn('もう一度遊ぶ', r.again, 'btn primary big')); if (!r.win && !r.vs && save.lv > 1) b.appendChild(btn('Lv.' + (save.lv - 1) + ' に下げて再挑戦', () => { save.lv--; persist(); r.retry(); }, 'btn big')); b.appendChild(btn('戻る', r.quit, 'btn')); s.appendChild(b); A.music(null);
+    if (r.next) b.appendChild(btn(r.nextLabel || '次の対戦へ', r.next, 'btn primary big')); if (r.retry) b.appendChild(btn(r.win ? 'もう一度戦う' : '再挑戦する', r.retry, r.next ? 'btn big' : 'btn primary big')); if (r.again) b.appendChild(btn('もう一度遊ぶ', r.again, r.next ? 'btn big' : 'btn primary big')); if (!r.win && !r.vs && save.lv > 1) b.appendChild(btn('Lv.' + (save.lv - 1) + ' に下げて再挑戦', () => { save.lv--; persist(); r.retry(); }, 'btn big')); b.appendChild(btn('戻る', r.quit, 'btn')); s.appendChild(b); A.music(null);
   }
 
   const SFX = { shot: 'shot', rail: 'rail', charge: 'charge', bomb: 'bomb', boom: 'boom', hit: 'hit', block: 'block', jump: 'jump', dash: 'dash', swing: 'swing', atk: 'swing', tackle: 'boom', down: 'down', count: 'ui', launch: 'boom', break: 'boom', crack: 'hit', land: 'down', formed: 'reboot', reboot: 'reboot', back: 'back', go: 'go', pillar: 'boom', out: 'boom', target: 'ui' };
@@ -556,7 +563,7 @@
     A.setMute(save.mute);
     try { view = new HG.View($('#gl'), pops); } catch (e) { $('#tip').textContent = 'このブラウザでは3D表示（WebGL2）を使えません。別のブラウザで開いてください。'; throw e; }
     $('#gl').addEventListener('webglcontextrestored', () => g.location.reload());
-    view.setQuality(HG.forceQ || save.gq); HG.debug.view = view; title(); g.requestAnimationFrame(loop); g.requestAnimationFrame(() => g.requestAnimationFrame(() => load.classList.remove('on')));
+    view.setQuality(HG.forceQ || save.gq); HG.debug.view = view; title(); if (HG.artWarm) setTimeout(HG.artWarm, 1200); g.requestAnimationFrame(loop); g.requestAnimationFrame(() => g.requestAnimationFrame(() => load.classList.remove('on')));
   }
   function boot(hot) { const f = document.fonts, w = f && f.load ? Promise.race([Promise.all([f.load('800 20px "MP"', 'ハコニワ汐見'), f.load('500 20px "MP"', 'あ'), f.load('800 20px Oxanium', 'A')]), new Promise(r => setTimeout(r, 2500))]).catch(() => 0) : Promise.resolve(); w.then(() => g.requestAnimationFrame(() => start(hot))); }
   const H = g.claude && g.claude.hot;
