@@ -241,7 +241,7 @@
         for (let i = 0; i < 12; i++) F.p.emit(2, e.x + R(-0.5, 0.5) * e.w, R(0.3, e.h), e.z + R(-0.5, 0.5) * e.d, R(-3, 3), R(0.5, 2.5), R(-3, 3), R(0.8, 1.4), 0.8, 2, DUST, 0.45, { drag: 2, rv: R(-1, 1) });
         for (let i = 0; i < 18; i++) F.spark(e.x, e.h * 0.6, e.z, 0xffc070, 11, 0.7); F.mark(0, e.x, 0.03, e.z, Math.max(e.w, e.d) * 0.8, 40, new T.Color(Math.random(), 0, 0), 0.9); this.shake = Math.max(this.shake, 0.55);
       }
-      else if (e.t === 'land') { F.dust(r.x, r.y, r.z, 14, 1.3, 5); F.mark(3, r.x, r.y + 0.06, r.z, 3, 0.35, col(TEAM[e.idx]), 1, 1); this.popup('上面：' + ['頭', 'ボディ', 'ポッド', 'ガン', 'ボム', 'レッグ'][e.n - 1], r.x, r.y + 3, r.z, 'info'); this.shake = Math.max(this.shake, 0.25); }
+      else if (e.t === 'land') { F.dust(r.x, r.y, r.z, 14, 1.3, 5); F.mark(3, r.x, r.y + 0.06, r.z, 3, 0.35, col(TEAM[e.idx]), 1, 1); if (e.idx === 0 || this.gears.length < 3) this.popup('上面：' + ['頭', 'ボディ', 'ポッド', 'ガン', 'ボム', 'レッグ'][e.n - 1], r.x, r.y + 3, r.z, 'info'); this.shake = Math.max(this.shake, 0.25); }
       else if (e.t === 'formed') F.glow(r.x, r.y + 1.6, r.z, col(TEAM[e.idx]).clone().multiplyScalar(1.6), 1, 3, 0.25);
       else if (e.t === 'atk') F.glow(r.x, r.y + 1.7, r.z, col(0xff5a2a), 0.8, 2, 0.18);
       else if (e.t === 'tackle') { F.impact(e.x, e.y, e.z, 0xffc060, true); F.p.emit(6, e.x, e.y, e.z, 0, 0, 0, 0.3, 0.8, 4.2, col(0xffb050), 1.6); F.light(e.x, e.y, e.z, FIRE, 6, 0.3); this.shake = Math.max(this.shake, 0.6); this.hitCa = 1.5; const q = this.project(e.x, e.y, e.z); if (q) this.gfx.wave(q.u, q.v, clamp(4 / q.d, 0.08, 0.35), 1.2); }
