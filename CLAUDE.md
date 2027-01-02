@@ -33,6 +33,12 @@ node tools/guard.mjs check  # 全部に入っていれば 0 で終わる
 | ヨリビ | 横向きのスマホで、メニューの「とじる」が画面の外に出る → `@media(max-height:430px)` で2列 |
 | ヨリビ | 勝負で倒したあと「いれかえる」を選ぶと、「倒れた」と同じ質問がくり返され、経験値も重ねて入る → `swap` に `quiet` を足し、`next` で次の相手が出てから効果と勝ち負けを調べる（`yoribi3d/src/game.js` の `swap`・`next` と同じ形） |
 
+## ヨリビ3Dの元
+
+- `yoribi3d/src/` が元。2027-01-03 に統合版（ヨリビ151種・ヨハクA案・改修01〜11）へ入れ替えた。`field3.js` と `shaders3.js` は、このとき `game.js` の中にまとめた
+- ヨリビの形は、画面側（`game.js`）と裏の処理（`worker.js`）の両方に同じものがある。片方だけ直すと、戦闘と連れ歩きで前の姿が出る
+- `pics.webp` は統合版の絵。`pics.py` は前の絵の描き方なので、実行すると統合版の絵が消える
+
 ## ゲーム一覧の場所
 
 一覧は `games/index.html`（https://ma-garin.github.io/games/）。`himori/index.html` は、そこへ移すだけのページで、一覧を書き戻さない。
