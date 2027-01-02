@@ -1,5 +1,5 @@
 // 通信があれば新しいものを、なければ手元のものを出す。公開し直すときは、この版と index.html の ?v= を同じ数だけ上げる（新旧のファイルが混ざるのを防ぐ）
-const C = 'jstqb-al-14', F = ['./', 'style.css', 'core.js', 'movie.js', 'picture.js', 'labs.js', 'hunt.js', 'spot.js', 'exams.js', 'data.js', 'judge.js', 'book-data.js', 'vis.js', 'book.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
+const C = 'jstqb-al-15', F = ['./', 'style.css', 'core.js', 'movie.js', 'picture.js', 'labs.js', 'hunt.js', 'spot.js', 'exams.js', 'data.js', 'judge.js', 'book-data.js', 'vis.js', 'book.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   ...'zk5 zk7 zk9 in5 in7 in8'.split(' ').map(n => `fonts/${n}.woff2`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(F.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('jstqb-al-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
