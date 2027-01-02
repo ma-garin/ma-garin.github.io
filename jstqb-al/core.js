@@ -1,7 +1,10 @@
-// 記録・音・読み上げ
+// 記録・音・共通の部品
 (() => {
+const h = (tag, a, ...k) => { const e = document.createElement(tag); for (const [n, v] of Object.entries(a || {})) { if (v == null || (v === false && !n.startsWith('aria-'))) continue; if (n === 'class') e.className = v; else if (n.startsWith('on')) e.addEventListener(n.slice(2), v); else if (n === 'html') e.innerHTML = v; else e.setAttribute(n, v === true && !n.startsWith('aria-') ? '' : v); } for (const x of k.flat(5)) if (x != null && x !== false && x !== true) e.append(x); return e; };
+const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+Object.assign(window, { h, shuf });
 const KEY = 'jstqb-al.save';
-const base = () => ({ v: 1, set: { se: 1, bgm: 1, voice: 1, speed: 1.25, hint: 0 }, q: {}, node: {}, boss: {}, lab: {}, exam: {}, cur: {}, last: 'ta', days: [], log: {}, date: {}, hunt: {}, conf: [[0, 0], [0, 0]], why: {} });
+const base = () => ({ v: 1, set: { se: 1, bgm: 1, voice: 1, speed: 1.25, hint: 0, rate: 1, auto: 0, theme: 'light', fz: 1 }, q: {}, node: {}, boss: {}, lab: {}, exam: {}, cur: {}, last: 'ta', days: [], log: {}, date: {}, hunt: {}, conf: [[0, 0], [0, 0]], why: {} });
 let S = base();
 try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.v === 1) { const b = base(); S = { ...b, ...r, set: { ...b.set, ...r.set }, exam: { ...b.exam, ...r.exam } }; } } catch {}
 const Store = {
