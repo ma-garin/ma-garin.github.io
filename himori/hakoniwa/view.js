@@ -173,7 +173,7 @@
     stage(key, A, dt, up) { /* up=縦画面の上半分に、ステージ全体を見おろして映す */
       if (this.mode !== 'stage' || !this.arena || this.arena.key !== key) { this.drop(); this.useArena(key, A); this.mode = 'stage'; this.adapt0(); }
       this.t += dt; HG.shared.uTime.value = this.t; if (this.cam.fov !== 44) this.cam.fov = 44; this.up = !!up && this.gfx.w < this.gfx.h; this.resize();
-      const y = this.t * 0.05 + 0.6, r = A.half * 0.9, c = this.cam; if (this.up) { const q = A.half * 2.3; c.position.set(Math.sin(y) * q, A.half * 1.5, Math.cos(y) * q); c.lookAt(0, 0.5, 0); } else { c.position.set(Math.sin(y) * r, 6.2, Math.cos(y) * r); c.lookAt(-Math.sin(y) * 8, 3.2, -Math.cos(y) * 8); } c.updateMatrixWorld();
+      const y = this.t * 0.05 + 0.6, r = A.half * 0.9, c = this.cam; if (this.up) { const q = A.half * 2.3; c.position.set(Math.sin(y) * q, A.half * 1.5, Math.cos(y) * q); c.lookAt(0, 0.5, 0); } else { const hi = key === 'park' ? 9.5 : 6.2; c.position.set(Math.sin(y) * r, hi, Math.cos(y) * r); c.lookAt(-Math.sin(y) * (hi > 7 ? 14 : 8), 3.2, -Math.cos(y) * (hi > 7 ? 14 : 8)); } c.updateMatrixWorld();
       this.arena.update(dt, this.t, null, this); this.fx.b.begin(); this.fx.f.begin(); this.fx.update(dt); this.fx.b.end(); this.fx.f.end(); HG.shared.uCutP.value.forEach(q => { q.w = 0; });
       this.finish(dt, this.up ? A.half * 2.7 : 7);
     }

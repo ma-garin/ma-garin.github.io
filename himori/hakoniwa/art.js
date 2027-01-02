@@ -4,6 +4,9 @@
   const HG = g.HG, T = g.THREE, PI = Math.PI, has = n => !!HG.skin(n), R = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const TX = {}, tex = (n, o) => TX[n] || (TX[n] = (() => { const t = new T.Texture(), i = new Image(); t.encoding = T.sRGBEncoding; t.anisotropy = 4; Object.assign(t, o); t.ok = false; i.decoding = 'async'; t.wait = new Promise(r => { i.onload = () => { t.image = i; t.needsUpdate = true; t.ok = true; r(); }; i.onerror = () => r(); }); i.src = HG.skin(n); return t; })());
 
+  /* 戦場の絵を先に読んでおく。読み終わる前に対戦が始まると、床が黒く見えるため */
+  let warm = null; HG.artWarm = () => warm || (warm = Promise.all((HG.SKIN || []).filter(n => /^(fx|stage|robot)_/.test(n)).map(n => tex(n).wait)));
+
   /* ---------- コマ絵を並べて描く ---------- */
   const VS = `attribute vec4 p0,p1,p2,p3;varying vec2 vU;varying vec4 vC;varying float vM;uniform vec2 grid;void main(){vec2 q=position.xy;vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]),f=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]);vec3 c=p0.xyz;float k=p2.w;
  if(k<.5){float s=sin(p0.w),o=cos(p0.w);vec2 m=vec2(q.x*p1.x,q.y*p1.y);c+=r*(m.x*o-m.y*s)+u*(m.x*s+m.y*o)+f*.7;}
@@ -78,29 +81,34 @@
   HG.Art = Art;
 
   /* ---------- 和風庭園(汐見公園) ---------- */
-  if (has('stage_garden_floor') && HG.arenaKit) {
-    const K = HG.arenaKit, old = K.BUILD.park, rep = { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping };
+  /* どのステージも、stage_名前_floor・bg・wall・prop(灯籠などの立ち物)がそろえば、この作りに置きかわる。庭園は汐見公園に使う */
+  const LOOKS = { garden: { arena: 'park', prop: 'lantern', out: 0x3f6b2a, motes: [70, 0xffb7d0, 0.16, [34, 16, 34], [0.7, -0.35, 0.3], 1.1], sky: 'c=mix(vec3(.55,.78,1.),vec3(.12,.36,.86),pow(max(r.y,0.),.5))*1.1;' } };
+  Object.keys(HG.ARENAS).forEach(k => { if (!LOOKS[k] && k !== 'park') LOOKS[k] = { arena: k, prop: 'prop', dark: !/dojo|toyrail|athletic|snow|rink/.test(k) }; });
+  if (HG.arenaKit) Object.keys(LOOKS).forEach(name => {
+    const Lk = LOOKS[name], N = s => 'stage_' + name + '_' + s; if (!has(N('floor')) || !has(N('wall')) || !has(N('bg'))) return;
+    const K = HG.arenaKit, rep = { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping };
     const own = (n, o) => { const t = tex(n).clone(); Object.assign(t, rep, o); tex(n).wait.then(() => { t.image = tex(n).image; t.needsUpdate = true; }); return t; };
-    K.BUILD.park = C => {
-      const H = C.H, std = (map, o) => C.keep(new T.MeshStandardMaterial(Object.assign({ map, roughness: 0.92, metalness: 0 }, o))), add = (G, M, sh) => { const m = new T.Mesh(C.keep(G), M); m.receiveShadow = true; m.castShadow = !!sh; C.group.add(m); return m; };
-      const ft = C.keep(own('stage_garden_floor')); ft.repeat.set(H * 2 / 7, H * 2 / 7); const fl = add(new T.PlaneGeometry(H * 2, H * 2), std(ft, { color: 0x9a9f96 })); fl.rotation.x = -PI / 2;
-      const gr = add(new T.PlaneGeometry(420, 420), std(null, { color: 0x3f6b2a })); gr.rotation.x = -PI / 2; gr.position.y = -0.12;
+    K.BUILD[Lk.arena] = C => {
+      const H = C.H, std = (map, o) => C.keep(new T.MeshStandardMaterial(Object.assign({ map, roughness: 0.92, metalness: 0 }, o))), add = (G, M, sh) => { const m = new T.Mesh(C.keep(G), M); m.receiveShadow = true; m.castShadow = !!sh; C.group.add(m); const q = M && !Array.isArray(M) && M.map; if (q && !q.image) { m.visible = false; HG.artWarm().then(() => { m.visible = true; }); } return m; };
+      const ft = C.keep(own(N('floor'))); ft.repeat.set(H * 2 / 7, H * 2 / 7); const fl = add(new T.PlaneGeometry(H * 2, H * 2), std(ft, { color: 0x9a9f96 })); fl.rotation.x = -PI / 2;
+      const gr = add(new T.PlaneGeometry(420, 420), std(null, { color: Lk.out || (Lk.dark ? 0x0b0f1c : 0x6d7480) })); gr.rotation.x = -PI / 2; gr.position.y = -0.12;
       /* 遠景は筒の内側に貼り、向きを変えても切れ目が出ないよう左右を折り返してつなぐ */
-      const bt = C.keep(own('stage_garden_bg', { wrapS: T.MirroredRepeatWrapping, wrapT: T.ClampToEdgeWrapping })); bt.repeat.set(4, 1); const RD = 118, hh = 2 * PI * RD / 4 * 9 / 16, bg = C.mesh(new T.CylinderGeometry(RD, RD, hh, 64, 1, true), new T.MeshBasicMaterial({ map: bt, side: T.BackSide, fog: false, color: 0xffffff }), 0, 9 + hh * 0.4 - hh / 2, 0, 2); bg.material.color.setScalar(1.25); bg.renderOrder = -9; bg.frustumCulled = false;
-      C.sky('c=mix(vec3(.55,.78,1.),vec3(.12,.36,.86),pow(max(r.y,0.),.5))*1.1;');
+      const bt = C.keep(own(N('bg'), { wrapS: T.MirroredRepeatWrapping, wrapT: T.ClampToEdgeWrapping })); bt.repeat.set(4, 1); const RD = 118, hh = 2 * PI * RD / 4 * 9 / 16, bg = C.mesh(new T.CylinderGeometry(RD, RD, hh, 64, 1, true), new T.MeshBasicMaterial({ map: bt, side: T.BackSide, fog: false, color: 0xffffff }), 0, 9 + hh * 0.4 - hh / 2, 0, 2); bg.material.color.setScalar(1.25); bg.renderOrder = -9; bg.frustumCulled = false;
+      C.sky(Lk.sky || (Lk.dark ? 'c=mix(vec3(.02,.04,.09),vec3(.005,.01,.04),max(r.y,0.));' : 'c=mix(vec3(.6,.8,1.),vec3(.2,.45,.9),max(r.y,0.));'));
       /* 囲い: 内側だけに貼るので、手前の囲いが視界をふさがない */
-      const wh = 3.1, wt = C.keep(own('stage_garden_wall')); wt.repeat.set(H * 2 / wh, 1); const wm = std(wt); [[0, -H, 0], [0, H, PI], [-H, 0, PI / 2], [H, 0, -PI / 2]].forEach(([x, z, r]) => { const m = add(new T.PlaneGeometry(H * 2, wh), wm); m.position.set(x, wh / 2, z); m.rotation.y = r; });
+      const wh = 3.1, wt = C.keep(own(N('wall'))); wt.repeat.set(H * 2 / wh, 1); const wm = std(wt); [[0, -H, 0], [0, H, PI], [-H, 0, PI / 2], [H, 0, -PI / 2]].forEach(([x, z, r]) => { const m = add(new T.PlaneGeometry(H * 2, wh), wm); m.position.set(x, wh / 2, z); m.rotation.y = r; });
       /* 障害物: 石垣。壊せる箱の場所には灯籠を立てる */
-      C.late = []; const st = (w, h) => { const t = C.keep(own('stage_garden_wall')); t.repeat.set(Math.max(0.5, w / 4.4), 0.49 * Math.min(1, h / 2.2)); return std(t, { color: 0xc4cad0 }); }, top = (w, d) => { const t = C.keep(own('stage_garden_wall')); t.repeat.set(Math.max(0.5, w / 4.4), 0.49 * Math.min(1, d / 2.2)); return std(t, { color: 0x8f969c }); };
-      const lan = tex('stage_garden_lantern'), LG = [];
+      C.late = []; const st = (w, h) => { const t = C.keep(own(N('wall'))); t.repeat.set(Math.max(0.5, w / 4.4), 0.49 * Math.min(1, h / 2.2)); return std(t, { color: 0xc4cad0 }); }, top = (w, d) => { const t = C.keep(own(N('wall'))); t.repeat.set(Math.max(0.5, w / 4.4), 0.49 * Math.min(1, d / 2.2)); return std(t, { color: 0x8f969c }); };
+      const lan = has(N(Lk.prop)) ? tex(N(Lk.prop)) : null, LG = [];
       C.A.obstacles.forEach((o, i) => {
-        if (o.crate) { const w = Math.max(2.1, o.w * 1.35), h = w * 640 / 497, G = new T.PlaneGeometry(w, h); G.translate(0, h / 2, 0); const M = C.keep(new T.MeshBasicMaterial({ map: lan, transparent: true, alphaTest: 0.4, side: T.DoubleSide })); M.color.setScalar(1.05); const p = new T.Group(), q = new T.Mesh(C.keep(G), M); q.castShadow = true; q.customDepthMaterial = C.keep(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: lan, alphaTest: 0.5, side: T.DoubleSide })); q.position.set(o.x, 0, o.z); p.add(q); C.group.add(p); LG.push(q); C.late.push([i, p]); return; }
+        if (o.crate && lan) { const w = Math.max(2.1, o.w * 1.35), h = w * 1.29, G = new T.PlaneGeometry(w, h); G.translate(0, h / 2, 0); const M = C.keep(new T.MeshBasicMaterial({ map: lan, transparent: true, alphaTest: 0.4, side: T.DoubleSide })); M.color.setScalar(1.05); const p = new T.Group(), q = new T.Mesh(C.keep(G), M); q.castShadow = true; q.customDepthMaterial = C.keep(new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: lan, alphaTest: 0.5, side: T.DoubleSide })); q.position.set(o.x, 0, o.z); p.add(q); C.group.add(p); LG.push(q); C.late.push([i, p]); return; }
         const G = new T.BoxGeometry(o.w, o.h, o.d); G.translate(o.x, o.h / 2, o.z); const a = st(o.d, o.h), b = st(o.w, o.h), c = top(o.w, o.d); C.late.push([i, add(G, [a, a, c, c, b, b], 1)]);
       });
       C.ticks.push((dt, t, RR, view) => { const c = view ? view.cam : g.HG.debug && g.HG.debug.view && g.HG.debug.view.cam; if (c) LG.forEach(q => { const dx = c.position.x - q.position.x, dz = c.position.z - q.position.z; q.rotation.order = 'YXZ'; q.rotation.y = Math.atan2(dx, dz); q.rotation.x = -Math.atan2(c.position.y, Math.hypot(dx, dz)) * 0.45; }); });
-      C.motes(70, 0xffb7d0, 0.16, [34, 16, 34], [0.7, -0.35, 0.3], 1.1);
+      if (Lk.motes) C.motes(...Lk.motes); if (K.fields && C.A.fields) K.fields(C, { lamp: 0x5cc8ff });
+      if (Lk.dark) return Object.assign(K.DARK({}), { fog: [0x05070f, 0.002], post: { expo: 0.95, bloom: 0.24, sat: 1.12, con: 1.08, vig: 0.26, lo: new T.Color(0x02040a), hi: new T.Color(1, 1, 1.03), dof: 0.15, far0: 40, far1: 160, near0: 5 } });
       return { rubble: 0x8d949c, env: { top: 0x5f9cf0, hor: 0xe6f0f6, gnd: 0x7d9a66, k: 1.05, lights: [[0xfff0cf, 60, -24, 33, 26, 7, 7, 7]] }, sun: [0xfff3d8, 3, -14, 26, 15], rim: [0xbfe0ff, 0.7, 12, 10, -18], fog: [0xbcd9ea, 0.0016], post: { expo: 0.8, bloom: 0.15, sat: 1.18, con: 1.12, vig: 0.16, lo: new T.Color(0x05070c), hi: new T.Color(1.03, 1.01, 0.97), dof: 0.15, far0: 40, far1: 160, near0: 5 }, amb: 0x9fb2bf, smoke: 0xffffff };
     };
-    HG.ARENAS.park.note = '桜の咲く和風の庭園。灯籠は壊せる。石垣は低いほうだけ壊せる';
-  }
+    if (name === 'garden') HG.ARENAS.park.note = '桜の咲く和風の庭園。灯籠は壊せる。石垣は低いほうだけ壊せる';
+  });
 })(window);

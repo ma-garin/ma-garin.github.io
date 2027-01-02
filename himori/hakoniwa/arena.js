@@ -361,5 +361,5 @@ float fbm(vec2 p,vec2 per){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p,per);p
       dispose() { if (C.group.parent) C.group.parent.remove(C.group); C.trash.forEach(o => o.dispose && o.dispose()); env.dispose(); }
     };
   };
-  HG.arenaKit = { BUILD, DAY, HALL, DARK, cone };
+  HG.arenaKit = { BUILD, DAY, HALL, DARK, cone, fields: fieldMeshes };
 })(window);
