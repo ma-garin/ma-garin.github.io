@@ -14,7 +14,7 @@ rep('const faces={};',"const faces={},dl=async u=>{const r=await fetch(u);if(!r.
 rep("$('#md').onclick=()=>go(mode==='view'?'play':'view');","$('#md').onclick=()=>window.__back?__back.ask():location.assign('../himori/');");
 rep("$('#md').textContent=m==='view'?'動かす画面へ':'比べる';",'');
 fs.writeFileSync('web/main.pub.js',s);
-execSync('npx esbuild web/main.pub.js --bundle --minify --format=iife --target=es2020 --outfile=web/main.pub.o.js --log-level=warning',{stdio:'inherit'});
+execSync('npx esbuild web/main.pub.js --bundle --minify --format=iife --target=es2020 --loader:.webp=dataurl --outfile=web/main.pub.o.js --log-level=warning',{stdio:'inherit'});
 let h=fs.readFileSync('web/page.html','utf8');const q=(a,b)=>{if(!h.includes(a))throw new Error('見つからない: '+a.slice(0,60));h=h.replace(a,()=>b)};
 q('<title>セリウス 単体試作</title>','<title>対戦アクション（仮）</title><meta name="description" content="弓使いセリウスの試作。5つの技を的で試せます"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#151a3a">');
 q('<button id="md">比べる</button>','<button id="md">一覧へ</button>');q('モデル未搭載','読み込めませんでした。通信を確かめて、開き直してください');q('#no{position:absolute;inset:0;','#no{position:absolute;inset:0;padding:24px;text-align:center;');
