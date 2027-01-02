@@ -186,7 +186,7 @@
     { title: '第5章　アルゴスの眼', battles: [
       { id: 'b9', arena: 'factory', foe: { who: 'minato', name: '操られたミナト', loadout: L('tsubame', 'scatter', 'gravity', 'jet', 'sprint'), level: 0.72, hpMul: 1.05, dmgMul: 0.9 },
         intro: [
-          ['minato', '……ソラ。ここから先は、通さない。'],
+          ['minato', '……ソラ。ここから先は、通さない。', 'x'],
           ['sora', 'ミナト？　様子がおかしい……。'],
           ['argus', '対象ミナトの操作ログ、同期完了。'],
           ['genji', 'ギアを通して操られとる！　ハコニワで勝てば接続は切れるはずじゃ！']],
