@@ -5,6 +5,7 @@
 ```
 node tools/guard.mjs        # 各ゲームの index.html に、下の部品を書きこむ
 node yoribi3d/src/build.mjs # ヨリビ3Dを直したとき
+node yoribi-colosseum/build.mjs # ヨリビコロシアムを直したとき。このあと guard.mjs も実行する
 node panel-puzzle/build.mjs # パネルパズルを直したとき、または guard.mjs が書きこんだとき
 node puzzle-box/build.mjs   # つぼみパズル・いろガラスを直したとき（元は puzzle-box/src の1つ）、または guard.mjs が書きこんだとき
 node tools/guard.mjs check  # 全部に入っていれば 0 で終わる
@@ -38,6 +39,12 @@ node tools/guard.mjs check  # 全部に入っていれば 0 で終わる
 - `yoribi3d/src/` が元。2027-01-03 に統合版（ヨリビ151種・ヨハクA案・改修01〜11）へ入れ替えた。`field3.js` と `shaders3.js` は、このとき `game.js` の中にまとめた
 - ヨリビの形は、画面側（`game.js`）と裏の処理（`worker.js`）の両方に同じものがある。片方だけ直すと、戦闘と連れ歩きで前の姿が出る
 - `pics.webp` は統合版の絵。`pics.py` は前の絵の描き方なので、実行すると統合版の絵が消える
+
+## ヨリビコロシアムの元
+
+- `yoribi-colosseum/src/` と `build.mjs` が元。`yoribi3d/src/` を読み、2対2に要る所だけを差しかえて組み立てる。ヨリビ3Dの側は書きかえない
+- ヨリビ3Dを直しても、組み立て直すまでコロシアムには入らない。差しこみ口が合わなくなると、`build.mjs` が場所を示して止まる
+- 立ち位置は 0・1 が自分、2・3 が相手。「向かい」は `this.op(s)` で求める
 
 ## ゲーム一覧の場所
 
