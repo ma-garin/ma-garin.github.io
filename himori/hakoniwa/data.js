@@ -58,6 +58,8 @@
   };
 
   HG.HP_SCALE = 1.6;
+  /* 画面に出す数は、HP1000を基準にそろえる(中の計算と対戦の長さは変えない) */
+  HG.D = v => Math.max(v > 0 ? 1 : 0, Math.round(v / HG.HP_SCALE));
 
   /* 体当たり: start=溜め act=突進(無敵) rec=外したときの隙 */
   HG.TACKLE = {
