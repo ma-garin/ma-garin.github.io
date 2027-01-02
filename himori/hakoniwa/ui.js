@@ -83,7 +83,7 @@
   /* ---------- タイトル ---------- */
   function title() {
     fight = null; last = null; back = null;
-    const s = screen('title', 'title'), head = el('div', 'logo'); const lg = el('div', 'lg'); lg.append(el('b', '', 'ハコニワ'), el('i', '', 'ギア')); head.appendChild(lg); const ky = el('img', 'key'); ky.alt = ''; ky.src = 'cast/sora.webp?v=54a97d83cd'; s.appendChild(ky); head.appendChild(el('p', '', '5つの部位を組み替える 箱庭バトルRPG'));
+    const s = screen('title', 'title'), head = el('div', 'logo'); const lg = el('div', 'lg'); lg.append(el('b', '', 'ハコニワ'), el('i', '', 'ギア')); head.appendChild(lg); const ky = el('img', 'key'); ky.alt = ''; ky.src = 'cast/sora.webp?v=0847f8d981'; s.appendChild(ky); head.appendChild(el('p', '', '5つの部位を組み替える 箱庭バトルRPG'));
     const m = el('div', 'tstart'), st = el('button', 'push', isKb() ? 'PUSH ENTER' : 'TAP TO START'), sm = el('div', 'tsm'), stop = b => { b.addEventListener('click', e => e.stopPropagation()); return b; }; st.type = 'button';
     const snd = stop(btn(save.mute ? '音 OFF' : '音 ON', () => { save.mute = !save.mute; A.setMute(save.mute); persist(); snd.lastChild.textContent = save.mute ? '音 OFF' : '音 ON'; }, 'btn small', 'sound'));
     const q = document.querySelector('meta[name=build]'), ok = q && q.content === BUILD, lb = stop(landBtn()); lb.classList.add('small'); sm.append(snd, lb); m.append(st, sm, el('p', 'ver', ok ? 'Ver.' + BUILD : '古いファイルが残っています。ページを再読み込みしてください'));
@@ -132,6 +132,7 @@
     const s = screen('ready', 'rdys'), h = el('h1', 'rdh', 'READY!'), w = win(o.head || '対戦まえの準備'), again = () => busy(() => ready(o)); let gone = false;
     const go = () => { if (gone) return; gone = true; w.remove(); h.textContent = 'BATTLE!'; h.className = 'rdh go'; A.sfx('go'); setTimeout(() => o.go(), 620); };
     const foe = el('div', 'rdf'); foe.append(chip(o.foe.who || 'kuro', 96), el('b', '', NM(o.foe.name)), el('small', '', o.arena.name));
+    HG.cutLoad('sora'); HG.cutLoad(o.foe.who || 'kuro');
     w.b.append(foe, btn('カスタマイズ', () => busy(() => garage(Object.assign({}, o, { go: null, start: go, back: again }))), 'btn', 'garage'), btn('対戦相手の情報', () => busy(() => foeInfo(o, again)), 'btn', 'body'), btn('ステージの情報', () => textWin('ステージ', [[o.arena.name, o.arena.note || '仕掛けのない基本のステージです。'], ['広さ', o.arena.half > 20 ? '広い' : o.arena.half < 18 ? '狭い' : 'ふつう'], ['壊せる物', o.arena.obstacles.filter(q => !q.wall).length + '個'], ['壊せない壁', o.arena.obstacles.filter(q => q.wall).length + '個']]), 'btn', 'land'), btn('攻略アドバイス', advice, 'btn', 'help'), btn('バトル開始', go, 'btn primary big', 'dash'), btn('やめる', o.quit, 'btn back'));
     s.append(h, w); HG.RIG.warm([save.lo, o.foe.loadout]); /* 準備の画面を見ている間に、両方の機体を読み込んでおく */ A.music('title'); const f = w.querySelector('.primary'); if (isKb() && f) f.focus();
   }
@@ -409,7 +410,7 @@
     const c = R0(cur), cx = (c.left + c.right) / 2, cy = (c.top + c.bottom) / 2; let best = null, bd = 1e9; all.forEach(b => { if (b === cur) return; const r = R0(b), dx = (r.left + r.right) / 2 - cx, dy = (r.top + r.bottom) / 2 - cy, f = dx * V[0] + dy * V[1]; if (f < 4) return; const d = f + Math.abs(dx * V[1] + dy * V[0]) * 2.2; if (d < bd) { bd = d; best = b; } }); if (best) best.focus();
   }
   g.addEventListener('keydown', e => { if (KEYS[e.code]) kbd(true); if (mode === 'field' && fd && !ui.querySelector('.modal')) { const a = KEYS[e.code]; if (fd.talk) { if (ui.querySelector('.fcho')) return navKey(e); if (a === 'main' || a === 'jump' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat && fd.next) fd.next(); } return; } if (e.code === 'Escape') { e.preventDefault(); return pmenu(field); } if (e.code === 'Enter' || a === 'jump') { e.preventDefault(); if (!e.repeat) edge.add('main'); return; } if (a) { e.preventDefault(); if (!e.repeat) edge.add(a); held.add(a); } return; }
-    if (!fight || fight.paused && e.code !== 'Escape') return navKey(e); if (e.code === 'Escape') return pause(); const a = KEYS[e.code]; if (!a) return; e.preventDefault(); if (!e.repeat) edge.add(a); held.add(a); });
+    if (!fight || fight.paused && e.code !== 'Escape') return navKey(e); if (fight.vs > 0) { if (fight.vs > 0.3 && fight.vs < 90) fight.vs = 0.3; return; } if (e.code === 'Escape') return pause(); const a = KEYS[e.code]; if (!a) return; e.preventDefault(); if (!e.repeat) edge.add(a); held.add(a); });
   g.addEventListener('keyup', e => { const a = KEYS[e.code]; if (a) held.delete(a); });
   g.addEventListener('blur', () => held.clear());
   document.addEventListener('visibilitychange', () => { if (document.hidden && fight && !fight.paused) pause(); });
@@ -442,6 +443,16 @@
   }
 
   /* ---------- 対戦 ---------- */
+  /* 対戦の始まり: 相手と自分のカットインをぶつける。タップで飛ばせる */
+  function versus(f) {
+    const W0 = VW(), H0 = VH(), me = 'sora', you = f.cfg.who || 'kuro', v = el('div', 'vsc'), W = W0, H = H0 / 2, P = HG.PEOPLE;
+    [[you, NM(f.cfg.foeName || P[you].name), 'up'], [me, NM(P.sora.name), 'lo']].forEach(([k, n, c]) => { const h = el('div', 'vh ' + c), t = el('div', 'vn'); t.append(el('small', '', c === 'up' ? '相手' : 'あなた'), el('b', '', n)); h.append(HG.cutImg(k, W, H * 1.16), t); v.appendChild(h); });
+    v.appendChild(el('i', 'vl')); v.appendChild(el('b', 'vv', 'VS')); v.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (f.vs > 0.3 && f.vs < 90) f.vs = 0.3; });
+    v.style.setProperty('--va', (-Math.atan2(H0 * 0.08, W0) * 57.2958).toFixed(2) + 'deg'); f.vs = 99; f.vsEl = v; const on = () => { if (f.vs === 99) { f.vs = 2.1; v.classList.add('on'); A.sfx('go'); } };
+    Promise.all([HG.cutLoad(me), HG.cutLoad(you)]).then(on); setTimeout(on, 1500); return v;
+  }
+  /* 決着: 勝った側のカットインを帯で見せる */
+  function finish(f, who) { const d = el('div', 'fcut'), h = Math.min(VH() * 0.3, 300); d.style.height = h + 'px'; d.appendChild(HG.cutImg(who, VW(), h)); f.banner.style.top = 'calc(20% + ' + Math.round(h * 0.84) + 'px)'; ui.querySelector('.hud').insertBefore(d, f.banner); }
   function startBattle(cfg) {
     busy(() => {
       held.clear(); edge.clear(); stick.id = null; stick.x = stick.y = 0;
@@ -453,7 +464,7 @@
       const mash = el('div', 'mash', '連打で早く起き上がる'), pb = btn('', pause, 'pause', 'pause'); pb.appendChild(el('span', 'kc', KEYCAP.pause)); s.append(hurt, ret, mash, top, pb, banner, ctl.pad); if (duo) { const sw = btn('標的', () => {}, 'swap', 'land'); sw.addEventListener('pointerdown', e => { e.preventDefault(); edge.add('swap'); }); sw.appendChild(el('span', 'kc', 'Q')); s.appendChild(sw); s.classList.add('duo'); }
       view.demo = false; view.show = -1; view.pad = portraitUI() ? PADH / VH() : 0; view.camK = [0.84, 1, 1.22][save.cam]; view.dmg = save.pop || !!cfg.train; view.setBattle(bt, arenaKey(cfg.arena));
       const tp = cfg.train ? trainPanel(s, bt) : null;
-      fight = { tp, bt, cfg, tags, clock, banner, ret, hurt, mash, stop: 0, buttons: ctl.buttons, keys: ctl.keys, paused: false, endT: 0, bannerT: 0, acc: 0 }; last = null; A.music(cfg.boss ? 'boss' : 'battle');
+      fight = { tp, bt, cfg, tags, clock, banner, ret, hurt, mash, stop: 0, buttons: ctl.buttons, keys: ctl.keys, paused: false, endT: 0, bannerT: 0, acc: 0 }; last = null; if (!cfg.train) s.appendChild(versus(fight)); A.music(cfg.boss ? 'boss' : 'battle');
     }, [cfg.loadout, cfg.foe, cfg.mate, cfg.foe2].filter(Boolean).map(q => q.loadout || q));
   }
   function trainPanel(s, bt) {
@@ -491,17 +502,20 @@
   }
 
   const SFX = { shot: 'shot', rail: 'rail', charge: 'charge', bomb: 'bomb', boom: 'boom', hit: 'hit', block: 'block', jump: 'jump', dash: 'dash', swing: 'swing', atk: 'swing', tackle: 'boom', down: 'down', count: 'ui', launch: 'boom', break: 'boom', crack: 'hit', land: 'down', formed: 'reboot', reboot: 'reboot', back: 'back', go: 'go', pillar: 'boom', out: 'boom', target: 'ui' };
+  /* 当たった瞬間に止める秒数。弱い弾では止めず、続けて当たるときは0.16秒あけて、止まり続けるのを防ぐ */
+  const hitStop = d => d >= 60 ? 0.09 : d >= 35 ? 0.06 : d >= 20 ? 0.035 : 0;
   function updateFight(dt) {
     const f = fight, bt = f.bt;
+    if (f.vs > 0) { if (f.vs < 90) f.vs -= dt; if (f.vs <= 0) f.vsEl.remove(); else if (f.vs < 0.3) f.vsEl.classList.add('bye'); else { view.draw(bt, 0, dt); return; } }
     if (!f.paused) {
       const slow = bt.over && !f.timeup && f.endT < 1.1 ? 0.3 : 1, vd = f.stop > 0 ? dt * 0.04 : dt * slow; f.stop -= dt; f.acc = Math.min(f.acc + vd, 0.1);
       while (f.acc >= 1 / 60) {
         f.acc -= 1 / 60; bt.step(1 / 60, bt.ready > 0 || bt.over ? undefined : readInput(), f.tp && bt.ready <= 0 ? dummy(bt) : undefined);
         for (const e of bt.events) {
           if (f.tp && e.t === 'hit' && e.idx === 1) { f.tp.c += e.dmg; f.tp.m = Math.max(f.tp.m, f.tp.c); f.tp.last = bt.elapsed; f.tp.log.push([bt.elapsed, e.dmg]); }
-          view.event(e, bt); if (e.t === 'tackle') f.stop = 0.1; else if (e.t === 'down') f.stop = Math.max(f.stop, 0.06); if (SFX[e.t]) A.sfx(SFX[e.t]);
+          view.event(e, bt); const hs = e.t === 'hit' ? hitStop(e.dmg) : e.t === 'tackle' ? 0.1 : e.t === 'down' ? 0.08 : e.t === 'end' && !e.timeup ? 0.16 : 0; if (hs && (hs > 0.07 || f.stop < -0.16)) f.stop = Math.max(f.stop, hs); if (SFX[e.t]) A.sfx(SFX[e.t]);
           if (e.t === 'count') say(f, String(e.n), 0.65); if (e.t === 'launch') say(f, 'SHOOT!', 0.8); if (e.t === 'formed' && e.idx === 0) say(f, 'GO!', 0.7); if (e.t === 'mirror') say(f, 'アルゴスが構成を複製', 2, 'sm'); if (e.t === 'hit' && e.idx === 0 && e.dmg > 24) { f.hurt.classList.remove('on'); void f.hurt.offsetWidth; f.hurt.classList.add('on'); }
-          if (e.t === 'out') say(f, ['1P', '敵1', '味方', '敵2'][e.idx] + ' 撃破', 1.3, 'sm'); if (e.t === 'end') { f.timeup = e.timeup; say(f, e.winner === 0 ? (e.timeup ? 'TIME UP' : 'K.O.') : e.winner === 1 ? (e.timeup ? 'TIME UP' : 'BREAK') : 'DRAW', 9); A.music(null); A.sfx(e.winner === 0 ? 'win' : 'lose'); }
+          if (e.t === 'out') say(f, ['1P', '敵1', '味方', '敵2'][e.idx] + ' 撃破', 1.3, 'sm'); if (e.t === 'end') { f.timeup = e.timeup; if (!f.cfg.train && !f.cfg.mate && e.winner >= 0) finish(f, e.winner === 0 ? 'sora' : f.cfg.who || 'kuro'); say(f, e.winner === 0 ? (e.timeup ? 'TIME UP' : 'K.O.') : e.winner === 1 ? (e.timeup ? 'TIME UP' : 'BREAK') : 'DRAW', 9); A.music(null); A.sfx(e.winner === 0 ? 'win' : 'lose'); }
         }
         bt.events.length = 0;
       }

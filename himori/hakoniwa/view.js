@@ -51,10 +51,10 @@
     explode(x, y, z, r, h) {
       const c = hot(h, 0.14), gnd = y < 1.4;
       this.p.emit(4, x, y + 0.5, z, 0, 0, 0, 0.2, r * 0.9, r * 2.6, SPK2.copy(c).multiplyScalar(2), 1.3); this.p.emit(6, x, y + 0.5, z, 0, 0, 0, 0.34, r * 0.4, r * 1.9, SPK2, 1.3); this.p.emit(6, x, y + 0.5, z, 0, 0, 0, 0.5, r * 0.2, r * 2.5, SPK2, 0.6, { delay: 0.07 });
-      this.light(x, y + 0.8, z, c.clone().lerp(WHITE, 0.25), 3.4 + r * 1.1, 0.42);
-      this.glow(x, y + 0.3, z, WHITE.clone().multiplyScalar(0.7).add(c), r * 0.7, r * 1.3, 0.1);
-      this.glow(x, y + 0.3, z, c.clone().multiplyScalar(0.7), r * 1.2, r * 2.2, 0.4, 0.7);
-      for (let i = 0; i < 13; i++) { const a = R(0, 6.28), u = R(-0.1, 1), q = Math.sqrt(1 - Math.min(1, u * u)), v = r * R(1.2, 3.6); this.fire(x + Math.cos(a) * r * 0.16, y + 0.2 + u * r * 0.16, z + Math.sin(a) * r * 0.16, Math.cos(a) * q * v, u * v * 0.9 + 0.8, Math.sin(a) * q * v, r * R(0.16, 0.26), r * R(0.42, 0.72), R(0.5, 1.05), c, 1, { delay: R(0, 0.06) }); }
+      this.light(x, y + 0.8, z, c.clone().lerp(WHITE, 0.1), 1.7 + r * 0.5, 0.5);
+      this.glow(x, y + 0.3, z, WHITE.clone().multiplyScalar(0.5).add(c), r * 0.5, r * 0.95, 0.08);
+      this.glow(x, y + 0.3, z, c.clone().multiplyScalar(0.34), r * 1.2, r * 2.3, 0.45, 0.7);
+      for (let i = 0; i < 13; i++) { const a = R(0, 6.28), u = R(-0.1, 1), q = Math.sqrt(1 - Math.min(1, u * u)), v = r * R(1.2, 3.6); this.fire(x + Math.cos(a) * r * 0.16, y + 0.2 + u * r * 0.16, z + Math.sin(a) * r * 0.16, Math.cos(a) * q * v, u * v * 0.9 + 0.8, Math.sin(a) * q * v, r * R(0.2, 0.32), r * R(0.5, 0.82), R(0.6, 1.2), c, 1, { delay: R(0, 0.07) }); }
       for (let i = 0; i < 4; i++) { const a = R(0, 6.28); this.p.emit(2, x + Math.cos(a) * r * 0.3, y + R(0.2, 0.8), z + Math.sin(a) * r * 0.3, Math.cos(a) * r * 0.9, R(1, 2.6), Math.sin(a) * r * 0.9, R(1, 1.9), r * 0.3, r * R(0.6, 0.85), SOOT, 0.26, { drag: 1.8, delay: R(0.05, 0.2), rv: R(-0.5, 0.5) }); }
       for (let i = 0; i < 24; i++) this.spark(x, y + 0.2, z, c, r * R(3, 7.5), R(0.4, 0.95));
       for (let i = 0; i < 7; i++) { const a = R(0, 6.28); this.p.emit(5, x, y + 0.3, z, Math.cos(a) * r * R(1, 3.4), R(4, 11), Math.sin(a) * r * R(1, 3.4), R(0.7, 1.2), R(0.06, 0.15), 0.05, SOOT, 1, { grav: 24, rv: R(-9, 9) }); }
@@ -220,7 +220,7 @@
       } else if (e.t === 'rail') { G.kick(1.3); const m = G.muzzleAt(_a), c = col(0x22d3ee); F.glow(m.x, m.y, m.z, c.clone().multiplyScalar(4), 1.2, 2.6, 0.16); F.light(m.x, m.y, m.z, c, 5, 0.3); for (let i = 0; i < 14; i++) F.spark(m.x, m.y, m.z, c, 11, 0.5); this.shake = Math.max(this.shake, 0.3); }
       else if (e.t === 'bomb') G.toss();
       else if (e.t === 'block') { F.glow(e.x, e.y, e.z, col(0x67e8f9).clone().multiplyScalar(2), 0.4, 1.1, 0.16); for (let i = 0; i < 5; i++) F.spark(e.x, e.y, e.z, 0x67e8f9, 7, 0.3); }
-      else if (e.t === 'down') { for (let i = 0; i < 26; i++) F.spark(e.x, e.y + 1.4, e.z, 0xffc070, 12, 0.8); F.light(e.x, e.y + 2, e.z, FIRE, 4.5, 0.4); for (let i = 0; i < 5; i++) F.fire(e.x + R(-0.5, 0.5), e.y + R(0.8, 1.9), e.z + R(-0.5, 0.5), R(-2, 2), R(0.5, 3), R(-2, 2), 0.35, R(0.8, 1.3), R(0.4, 0.8)); this.shake = Math.max(this.shake, 0.55); this.hitCa = 1.4; }
+      else if (e.t === 'down') { for (let i = 0; i < 26; i++) F.spark(e.x, e.y + 1.4, e.z, 0xffc070, 12, 0.8); F.light(e.x, e.y + 2, e.z, FIRE, 2.2, 0.45); for (let i = 0; i < 5; i++) F.fire(e.x + R(-0.5, 0.5), e.y + R(0.8, 1.9), e.z + R(-0.5, 0.5), R(-2, 2), R(0.5, 3), R(-2, 2), 0.35, R(0.8, 1.3), R(0.4, 0.8)); this.shake = Math.max(this.shake, 0.55); this.hitCa = 1.4; }
       
       else if (e.t === 'jump') { F.dust(r.x, r.y, r.z, 7, 0.9, 3.4); F.mark(3, r.x, r.y + 0.05, r.z, 1.7, 0.3, col(0x9fc4ff), 0.6, 1); }
       else if (e.t === 'dash') { F.dust(r.x, r.y, r.z, 5, 0.8, 2.4); const c = col(HG.LOOK[r.loadout.body].G); F.glow(r.x, r.y + 1.7, r.z, c.clone().multiplyScalar(1.4), 0.9, 2.2, 0.18); }

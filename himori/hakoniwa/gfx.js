@@ -146,7 +146,7 @@ void surf(vec2 uv,out vec3 col,out float h,out float ro,out float me){
         .replace('#include <clearcoat_normal_fragment_maps>', '#ifdef USE_CLEARCOAT\n clearcoatNormal=normalize(mix(clearcoatNormal,normal,.6));\n#endif')
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vColor*vMat.z*uGlow+vec3(1.,.72,.45)*uFlash+uRim*9.*smoothstep(.45,0.,uBuild-vWP.y);')
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\n material.clearcoat*=vExt.y*(1.-wear)*.85;\n#endif')
-        .replace('#include <output_fragment>', 'outgoingLight+=uRim*pow(1.-saturate(dot(geometry.normal,geometry.viewDir)),3.2)*.75;\n#include <output_fragment>');
+        .replace('#include <output_fragment>', '{float fr=1.-saturate(dot(geometry.normal,geometry.viewDir)),up=dot(geometry.normal,normalize((viewMatrix*vec4(.35,1.,-.1,0.)).xyz));outgoingLight+=uRim*pow(fr,2.6)*1.05+vec3(.78,.9,1.)*pow(fr,2.)*smoothstep(.0,.8,up)*.85;}\n#include <output_fragment>');
     };
     M.customProgramCacheKey = () => 'uber' + (coat ? 1 : 0);
     if (o) Object.assign(M, o);
@@ -358,7 +358,7 @@ void main(){vec3 p=vp(vUv);if(-p.z>120.){gl_FragColor=vec4(1.);return;}vec2 e=1.
  for(int i=0;i<10;i++){float a=(float(i)+ig)*.1,g=a*13.+ig*6.283;vec3 v=vp(vUv+vec2(cos(g)*uR.y/uR.x,sin(g))*a*s)-p;float vv=dot(v,v);o+=max(0.,dot(v,n)-.03-.0012*-p.z)/(vv+.12)*max(0.,1.-vv/(R*R));}
  gl_FragColor=vec4(pow(clamp(1.-o*.17,0.,1.),1.35));}`, { tD: U(null), uP: U(new T.Matrix4()), uI: U(new T.Matrix4()), uR: U(V2()) });
       this.mBlur = fsm('uniform sampler2D t;uniform vec2 px;void main(){float s=0.;for(int y=0;y<4;y++)for(int x=0;x<4;x++)s+=texture2D(t,vUv+(vec2(float(x),float(y))-1.5)*px).r;gl_FragColor=vec4(s/16.);}', { t: U(null), px: U(V2()) });
-      this.mDown = fsm('uniform sampler2D t;uniform vec2 px;uniform float th;void main(){vec3 a=texture2D(t,vUv).rgb*4.,b=texture2D(t,vUv+px).rgb,c=texture2D(t,vUv-px).rgb,d=texture2D(t,vUv+vec2(px.x,-px.y)).rgb,e=texture2D(t,vUv-vec2(px.x,-px.y)).rgb;vec3 s=min((a+b+c+d+e)/8.,vec3(30.));if(th>0.){float l=max(s.r,max(s.g,s.b));s*=max(0.,l-th)/max(l,1e-4);}gl_FragColor=vec4(s,1.);}', { t: U(null), px: U(V2()), th: U(0) });
+      this.mDown = fsm('uniform sampler2D t;uniform vec2 px;uniform float th;void main(){vec3 a=texture2D(t,vUv).rgb*4.,b=texture2D(t,vUv+px).rgb,c=texture2D(t,vUv-px).rgb,d=texture2D(t,vUv+vec2(px.x,-px.y)).rgb,e=texture2D(t,vUv-vec2(px.x,-px.y)).rgb;vec3 s=min((a+b+c+d+e)/8.,vec3(th>0.?9.:30.));if(th>0.){float l=max(s.r,max(s.g,s.b));s*=max(0.,l-th)/max(l,1e-4);}gl_FragColor=vec4(s,1.);}', { t: U(null), px: U(V2()), th: U(0) });
       this.mUp = fsm('uniform sampler2D t;uniform vec2 px;uniform float k;void main(){vec3 s=texture2D(t,vUv+vec2(-px.x*2.,0.)).rgb+texture2D(t,vUv+vec2(px.x*2.,0.)).rgb+texture2D(t,vUv+vec2(0.,px.y*2.)).rgb+texture2D(t,vUv-vec2(0.,px.y*2.)).rgb+2.*(texture2D(t,vUv+px).rgb+texture2D(t,vUv-px).rgb+texture2D(t,vUv+vec2(px.x,-px.y)).rgb+texture2D(t,vUv+vec2(-px.x,px.y)).rgb);gl_FragColor=vec4(s/12.*k,1.);}', { t: U(null), px: U(V2()), k: U(1) }, { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendEquation: T.AddEquation, transparent: true });
       this.mComp = fsm(NOISE + `uniform sampler2D tC,tB,tA,tQ,tE,tD;uniform vec4 uW[3];uniform float uT,uAO,uExpo,uBloom,uSat,uCon,uVig,uCA,uDof,uAs,uN,uF,uFade;uniform vec4 uFo;uniform vec3 uLo,uHi;
 vec3 aces(vec3 c){c=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*c;vec3 a=c*(c+.0245786)-.000090537,b=c*(.983729*c+.432951)+.238081;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.);}
@@ -368,7 +368,7 @@ void main(){vec2 u=vUv;
  vec3 c=vec3(texture2D(tC,u-ca).r,texture2D(tC,u).g,texture2D(tC,u+ca).b);
  if(uAO>0.){float a=texture2D(tA,u).r,l=dot(c,vec3(.3,.6,.1));c*=mix(1.,a,uAO*(1.-smoothstep(.9,2.6,l)));}
  if(uDof>0.){float k=z>uFo.x?smoothstep(uFo.x+uFo.y,uFo.x+uFo.z,z):1.-smoothstep(uFo.x*.12,uFo.x*.12+uFo.w*.35,z);k*=uDof;vec3 a=texture2D(tQ,u).rgb,b=texture2D(tE,u).rgb;c=k<.5?mix(c,a,smoothstep(0.,1.,k*2.)):mix(a,b,k*2.-1.);}
- c+=texture2D(tB,u).rgb*uBloom;c*=uExpo;c=aces(c*1.35);
+ c+=texture2D(tB,u).rgb*uBloom;c*=uExpo;{float m=max(c.r,max(c.g,c.b));if(m>.85){float n=.85+.62*log(1.+(m-.85)/.62);c*=n/m;c=mix(c,vec3(n),clamp((m-3.)*.05,0.,.5));}}c=aces(c*1.35);
  c=pow(c,vec3(.4545));float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,uSat);c=mix(vec3(.46),c,uCon);c+=uLo*(1.-l)*(1.-l);c*=mix(vec3(1.),uHi,l);
  c*=1.-uVig*smoothstep(.25,1.05,length(q*vec2(1.,.92))*1.35);c+=(h21(gl_FragCoord.xy)-.5)*.006;
  gl_FragColor=vec4(clamp(c*uFade,0.,1.),1.);}`, { tC: U(null), tB: U(null), tA: U(null), tQ: U(null), tE: U(null), tD: U(null), uW: U([new T.Vector4(), new T.Vector4(), new T.Vector4()]), uT: U(0), uAO: U(1), uExpo: U(1), uBloom: U(1), uSat: U(1), uCon: U(1), uVig: U(0.4), uCA: U(0), uDof: U(0), uAs: U(1), uN: U(0.5), uF: U(400), uFade: U(1), uFo: U(new T.Vector4(20, 10, 60, 10)), uLo: U(lin(0)), uHi: U(new T.Color(1, 1, 1)) });

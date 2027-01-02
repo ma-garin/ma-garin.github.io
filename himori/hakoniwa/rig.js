@@ -57,7 +57,7 @@
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=mix(vFin.x,.9,wr);')
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vCol*vFin.z*uGlow+vec3(1.,.72,.45)*uFlash+uRim*9.*smoothstep(.45,0.,uBuild-vWP.y);')
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\n material.clearcoat*=vFin.w*(1.-wr)*bk.r*.7;\n#endif')
-        .replace('#include <output_fragment>', 'outgoingLight+=uRim*pow(1.-saturate(dot(geometry.normal,geometry.viewDir)),3.2)*.75;\n#include <output_fragment>');
+        .replace('#include <output_fragment>', '{float fr=1.-saturate(dot(geometry.normal,geometry.viewDir)),up=dot(geometry.normal,normalize((viewMatrix*vec4(.35,1.,-.1,0.)).xyz));outgoingLight+=uRim*pow(fr,2.6)*1.05+vec3(.78,.9,1.)*pow(fr,2.)*smoothstep(.0,.8,up)*.85;}\n#include <output_fragment>');
     };
     M.customProgramCacheKey = () => 'rig'; return M;
   };
