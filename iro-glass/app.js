@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const D = window.Drop, G2 = window.Slide, CPU = window.Cpu, S = window.Sound, A = window.Art, K = window.Stages, VER = window.VER || { v: '-', t: '-' }, $ = id => document.getElementById(id);
-  const cv = $('cv'), cv2 = $('cv2'), fxc = $('fx'), KEY = 'puzzle-box.';
+  const cv = $('cv'), cv2 = $('cv2'), fxc = $('fx'), ME = window.GAME_KIND === 'glass' ? 'glass' : 'bud', KEY = ME === 'bud' ? 'tsubomi.' : 'iro-glass.'; // 1つの作りから、つぼみパズルといろガラスを別々のゲームとして出す
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, touch = matchMedia('(pointer:coarse)').matches;
   const SPEED = ['ゆっくり', 'ふつう', 'はやい'], POWER = ['よわい', 'ふつう', 'つよい'], FONT = '"Hiragino Sans","Noto Sans JP",sans-serif';
   const GAME = { bud: { name: 'つぼみパズル', E: D, song: 'bud', theme: 0, a: '回す', b: '逆に回す', st: K.BUD }, glass: { name: 'いろガラス', E: G2, song: 'glass', theme: 3, a: 'つかむ', b: 'はやく', st: K.GLASS } };
@@ -9,7 +9,10 @@
   const save = (k, v) => { try { v === null ? localStorage.removeItem(KEY + k) : localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { /* 保存できない環境でも遊べる */ } };
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 
-  let kind = 'bud', g = D.create({ count: 0 }), o = null, ai = null, ses = { game: 'bud', kind: 'stage', n: 0 }, mode = 'title', fx = [], view = null, view2 = null, dpr = 1, sharp = 3;
+  try { // 2本を1つにまとめていた版（パズルばこ）の記録があれば、1度だけ引き継ぐ
+    if (localStorage.getItem(KEY + 'opt') === null && localStorage.getItem(KEY + 'prog') === null) for (const k of ['opt', 'prog', 'rec', 'game']) { const v = localStorage.getItem('puzzle-box.' + k); if (v && (k !== 'game' || JSON.parse(v).ses.game === ME)) localStorage.setItem(KEY + k, v); }
+  } catch (e) { /* 記録がなくても遊べる */ }
+  let kind = ME, g = (ME === 'bud' ? D : G2).create({ count: 0 }), o = null, ai = null, ses = { game: ME, kind: 'stage', n: 0 }, mode = 'title', fx = [], view = null, view2 = null, dpr = 1, sharp = 3;
   let rec = obj(load('rec', {})), prog = obj(load('prog', {})), opt = Object.assign({ snd: 2, pad: touch, hand: 0, big: 1, speed: 0, cpu: 0, lad: 0, ghost: 0 }, obj(load('opt', {})));
   for (const [k, lo, hi, d] of [['snd', 0, 2, 2], ['hand', 0, 1, 0], ['big', 0, 2, 1], ['speed', 0, 2, 0], ['cpu', 0, 2, 0], ['lad', 0, 2, 0], ['ghost', 0, 1, 0]]) if (!(Number.isInteger(opt[k]) && opt[k] >= lo && opt[k] <= hi)) opt[k] = d; // 壊れた値で動かなくならないように
   for (const k of ['bud', 'glass']) { const p = prog[k] = Object.assign({ stage: 0, ladder: {}, won: {} }, obj(prog[k])); if (!(Number.isInteger(p.stage) && p.stage >= 0 && p.stage <= 30)) p.stage = 0; p.ladder = obj(p.ladder); p.won = obj(p.won); rec[k] = obj(rec[k]); }
@@ -266,25 +269,15 @@
   };
   const next1 = () => start.vs(ses.game, Object.assign({}, ses), ...ses.arg);
   const again = () => ses.kind === 'stage' ? start.stage(ses.game, ses.n) : ses.kind === 'ladder' ? start.ladder(ses.game, ses.d, ses.n, ses.cont) : start[ses.kind](ses.game);
-  const NAME = { stage: 'ステージ', score: 'スコアアタック', spot: '光るつぼみ', last: '耐久', ladder: '勝ち抜き対戦', free: '1回対戦' }, label1 = s => GAME[s.ses.game].name + '・' + NAME[s.ses.kind] + (s.ses.kind === 'ladder' ? ` ${s.ses.n + 1}人目` : s.ses.kind === 'stage' ? ` ${s.ses.n + 1}` : '');
-  const intact = s => { try { const t = s.ses, Q = GAME[t.game].E, vs = t.kind === 'ladder' || t.kind === 'free'; return s.v === 1 && !s.g.over && Q.sound(s.g) && Number.isInteger(t.theme) && (vs ? Q.sound(s.o) && !s.o.over && s.ai.kind === t.game && Number.isFinite(s.ai.lv) && Array.isArray(t.w) && Array.isArray(t.arg) : !s.o) && (vs || (t.kind === 'stage' && !!GAME[t.game].st[t.n]) || ['score', 'spot', 'last'].includes(t.kind)) && (t.kind !== 'ladder' || (!!K.LADDER[t.d] && t.n >= 0 && t.n < K.LADDER[t.d].n)); } catch (e) { return false; } };
+  const NAME = { stage: 'ステージ', score: 'スコアアタック', spot: '光るつぼみ', last: '耐久', ladder: '勝ち抜き対戦', free: '1回対戦' }, label1 = s => NAME[s.ses.kind] + (s.ses.kind === 'ladder' ? ` ${s.ses.n + 1}人目` : s.ses.kind === 'stage' ? ` ${s.ses.n + 1}` : '');
+  const intact = s => { try { const t = s.ses, Q = GAME[t.game].E, vs = t.kind === 'ladder' || t.kind === 'free'; return s.v === 1 && t.game === ME && !s.g.over && Q.sound(s.g) && Number.isInteger(t.theme) && (vs ? Q.sound(s.o) && !s.o.over && s.ai.kind === t.game && Number.isFinite(s.ai.lv) && Array.isArray(t.w) && Array.isArray(t.arg) : !s.o) && (vs || (t.kind === 'stage' && !!GAME[t.game].st[t.n]) || ['score', 'spot', 'last'].includes(t.kind)) && (t.kind !== 'ladder' || (!!K.LADDER[t.d] && t.n >= 0 && t.n < K.LADDER[t.d].n)); } catch (e) { return false; } };
   function saved() { const s = load('game', null); if (s && !intact(s)) { save('game', null); return null; } return s; }
   function title() {
-    mode = 'title'; demo = null; document.body.classList.add('menu'); S.song('title'); S.danger(false); reset(); orbs = []; sparks = []; A.setTheme(2); if (fresh && navigator.onLine !== false) { location.reload(); return; } const s = saved();
-    show(`<h1><img src="card.webp" width="960" height="540" alt="パズルばこ（仮）"></h1>${s ? btn('cont', `続きから（${label1(s)}）`, 'main') : ''}<button id="gb" class="pk"><canvas width="156" height="104"></canvas><span><b>つぼみパズル</b>2つ組を落とし、同じ色を4つ並べて花を咲かせる</span></button><button id="gg" class="pk"><canvas width="156" height="104"></canvas><span><b>いろガラス</b>段や列を回し、1列を同じガラスでそろえて消す</span></button><a class="pk" id="gp" href="../panel-puzzle/"><canvas width="156" height="104"></canvas><span><b>パネルパズル</b>隣どうしを入れ替え、3枚以上そろえて消す</span></a><div class="two">${btn('set', '設定')}<a class="link" href="../himori/">ゲーム一覧へ戻る</a></div>`,
-      Object.assign({ gb: () => menu('bud'), gg: () => menu('glass'), set: () => settings(title) }, s ? { cont: () => { demo = null; begin(s.ses, s.g, s.o, s.ai && Object.assign(CPU.create(s.ses.game, s.ai.lv), { to: null })); } } : {}), null, true); icons();
+    mode = 'title'; kind = ME; demo = null; document.body.classList.add('menu'); S.song('title'); S.danger(false); reset(); orbs = []; sparks = []; A.setTheme(GAME[ME].theme); if (fresh && navigator.onLine !== false) { location.reload(); return; } const s = saved(), k = ME;
+    show(`<h1><img src="card.webp" width="960" height="540" alt="${GAME[k].name}（仮）"></h1>${s ? btn('cont', `続きから（${label1(s)}）`, 'main') : ''}${btn('m1', `ステージ（${prog[k].stage}/30）`, s ? '' : 'main')}<div class="two">${btn('m2', '勝ち抜き対戦')}${btn('m3', '1回対戦')}${k === 'bud' ? btn('m6', '光るつぼみ') + btn('m7', '耐久') : ''}${btn('m4', 'スコアアタック')}${touch ? btn('dem', 'お手本') : btn('m5', '2人で対戦')}</div><div class="three">${touch ? '' : btn('dem', 'お手本')}${btn('how', '遊び方')}${btn('rec', '記録')}${btn('set', '設定')}</div><a class="link" href="../games/">ゲーム一覧へ戻る</a>`,
+      Object.assign({ m1: () => stages(k), m2: () => ladder(k), m3: () => setup(k, 'free'), m4: () => setup(k, 'score'), dem: () => lesson(k, 0), how: () => help(title, k), rec: () => records(k), set: () => settings(title) }, k === 'bud' ? { m6: () => setup(k, 'spot'), m7: () => setup(k, 'last') } : {}, touch ? {} : { m5: () => two(k) }, s ? { cont: () => { demo = null; begin(s.ses, s.g, s.o, s.ai && Object.assign(CPU.create(k, s.ai.lv), { to: null })); } } : {}), null, true);
   }
-  function icons() { // 入口の小さな見本
-    const p = (id, f) => { const c = $(id).querySelector('canvas').getContext('2d'); f(c); }, at = (c, x, y, f) => { c.save(); c.translate(x, y); f(); c.restore(); };
-    p('gb', c => { c.fillStyle = '#0d2022'; c.fillRect(0, 0, 156, 104); [[0, 0, 'f'], [1, 1, 'b'], [2, 0, 'b'], [0, 1, 'n'], [1, 0, 'n'], [2, 1, 'f']].forEach(([x, y, t], i) => at(c, 26 + x * 52, 26 + y * 52, () => t === 'f' ? A.flower(c, i % 3, 50) : t === 'b' ? A.bud(c, i % 3, 50) : A.bead(c, i % 3, 50))); });
-    p('gg', c => [0, 1, 2, 3, 4, 5].forEach(i => at(c, 26 + (i % 3) * 52, 26 + Math.floor(i / 3) * 52, () => A.pane(c, i, 52))));
-    p('gp', c => { c.fillStyle = '#151f38'; c.fillRect(0, 0, 156, 104); const C = ['#f4493f', '#2a9df4', '#fbb21c', '#33b95b', '#8f5cf0', '#f264b4']; C.forEach((v, i) => { const x = (i % 3) * 52 + 3, y = Math.floor(i / 3) * 52 + 3; c.fillStyle = v; c.beginPath(); c.roundRect(x, y, 46, 46, 9); c.fill(); c.fillStyle = '#fff'; at(c, x + 23, y + 23, () => { if (i % 3 === 0) { c.beginPath(); c.arc(0, 0, 12, 0, 7); } else if (i % 3 === 1) { c.beginPath(); c.roundRect(-11, -11, 22, 22, 4); } else A.star(c, 4, 16, 7); c.fill(); }); }); });
-  }
-  function menu(k) {
-    kind = k; A.setTheme(GAME[k].theme); S.song('title'); const B = GAME[k], n = prog[k].stage;
-    show(`<h2>${B.name}</h2><p>${k === 'bud' ? 'つぼみを全部咲かせたらクリアです。上までつまると終わります。' : 'ガラスを全部消したらクリアです。上か右の端まで届くと終わります。'}</p>${btn('m1', `ステージ（${n}/30）`, 'main')}<div class="two">${btn('m2', '勝ち抜き対戦')}${btn('m3', '1回対戦')}${k === 'bud' ? btn('m6', '光るつぼみ') + btn('m7', '耐久') : ''}${btn('m4', 'スコアアタック')}${touch ? btn('dem', 'お手本') : btn('m5', '2人で対戦')}</div><div class="three">${touch ? '' : btn('dem', 'お手本')}${btn('how', '遊び方')}${btn('rec', '記録')}${btn('bk', '戻る')}</div>`,
-      Object.assign({ m1: () => stages(k), m2: () => ladder(k), m3: () => setup(k, 'free'), m4: () => setup(k, 'score'), dem: () => lesson(k, 0), how: () => help(() => menu(k), k), rec: () => records(k), bk: title }, k === 'bud' ? { m6: () => setup(k, 'spot'), m7: () => setup(k, 'last') } : {}, touch ? {} : { m5: () => two(k) }), title);
-  }
+  const menu = title;
   function stages(k) {
     const T = GAME[k].st, p = prog[k].stage, me = () => stages(k);
     show(`<h2>ステージ</h2><h3>速さ</h3>${k === 'bud' ? seg('d', SPEED, opt.speed) : '<p>進むほど、広く、種類が多く、速くなります。</p>'}${btn('go', p >= T.length ? '最初から遊ぶ' : `${p + 1}面「${T[p].name}」から始める`, 'main')}<div class="grid">${T.map((s, i) => `<button id="q${i}" aria-label="${i + 1}面 ${s.name}" class="${i < p ? 'done' : i === p ? 'now' : ''}" ${i > p ? 'disabled' : ''}>${i + 1}</button>`).join('')}</div>${btn('bk', '戻る')}`.replace(k === 'bud' ? '\u0000' : '<h3>速さ</h3>', ''),
@@ -304,8 +297,8 @@
   function two(k) { const a = k === 'bud' ? ['回す', '逆に回す'] : ['つかむ（押しながら）', 'はやく']; show(`<h2>2人で対戦</h2><table>${row('左の人：移動', 'W A S D')}${row('左の人：' + a[0], 'F')}${row('左の人：' + a[1], 'G')}${row('右の人：移動', '矢印')}${row('右の人：' + a[0], 'Enter')}${row('右の人：' + a[1], '右 Shift')}</table>${btn('go', '始める', 'main')}${btn('bk', '戻る')}`, { go: () => start.p2(k), bk: () => menu(k) }, () => menu(k)); }
   function records(k) { const R = rec[k]; show(`<h2>${GAME[k].name}の記録</h2><table>${row('ステージ', `${prog[k].stage}/30 面`)}${SPEED.map((d, i) => row('スコアアタック ' + d, R['score' + i] ? R['score' + i].score + '点' : '－')).join('')}${k === 'bud' ? ['spot', 'last'].map(m => SPEED.map((d, i) => row(NAME[m] + ' ' + d, R[m + i] ? best(m, R[m + i].score) : '－')).join('')).join('') : ''}${K.LADDER.map((l, i) => row('勝ち抜き ' + l.name, prog[k].won[i] ? '達成' : `${(prog[k].ladder[i] || {}).n || 0}/${l.n} 人`)).join('')}${POWER.map((d, i) => row('1回対戦 ' + d, R['free' + i] ? `${R['free' + i].win}勝 ${R['free' + i].lose}敗` : '－')).join('')}</table>${btn('bk', '戻る', 'main')}`, { bk: () => menu(k) }, () => menu(k)); }
   function settings(b) {
-    show(`<h2>設定</h2><h3>音</h3>${seg('a', ['なし', '効果音だけ', '曲と効果音'], opt.snd)}<h3>十字キーとボタン</h3>${seg('p', ['出す', '隠す'], opt.pad ? 0 : 1)}<p>隠すと盤面が大きくなり、盤面をなぞって動かします。</p><h3>つぼみパズルの、落ちる位置の目印</h3>${seg('g', ['出さない', '出す'], opt.ghost)}${opt.pad ? `<h3>ボタンの大きさ</h3>${seg('b', ['小', '標準', '大'], opt.big)}<h3>大きいボタンの位置</h3>${seg('h', ['右', '左'], opt.hand)}` : ''}${btn('bk', '戻る', 'main')}${mode === 'title' ? btn('upd', '更新を確認') : ''}<p class="ver">版 ${VER.t}（${VER.v}）</p>`,
-      Object.assign(pick('a', [0, 1, 2], i => { setOpt({ snd: i }); S.set(i); settings(b); }), pick('p', [0, 1], i => { setOpt({ pad: !i }); resize(); settings(b); }), pick('g', [0, 1], i => { setOpt({ ghost: i }); settings(b); }), opt.pad ? Object.assign(pick('b', [0, 1, 2], i => { setOpt({ big: i }); resize(); settings(b); }), pick('h', [0, 1], i => { setOpt({ hand: i }); resize(); settings(b); })) : {}, mode === 'title' ? { upd: update } : {}, { bk: b }), b);
+    show(`<h2>設定</h2><h3>音</h3>${seg('a', ['なし', '効果音だけ', '曲と効果音'], opt.snd)}<h3>十字キーとボタン</h3>${seg('p', ['出す', '隠す'], opt.pad ? 0 : 1)}<p>隠すと盤面が大きくなり、盤面をなぞって動かします。</p>${ME === 'bud' ? `<h3>落ちる位置の目印</h3>${seg('g', ['出さない', '出す'], opt.ghost)}` : ''}${opt.pad ? `<h3>ボタンの大きさ</h3>${seg('b', ['小', '標準', '大'], opt.big)}<h3>大きいボタンの位置</h3>${seg('h', ['右', '左'], opt.hand)}` : ''}${btn('bk', '戻る', 'main')}${mode === 'title' ? btn('upd', '更新を確認') : ''}<p class="ver">版 ${VER.t}（${VER.v}）</p>`,
+      Object.assign(pick('a', [0, 1, 2], i => { setOpt({ snd: i }); S.set(i); settings(b); }), pick('p', [0, 1], i => { setOpt({ pad: !i }); resize(); settings(b); }), ME === 'bud' ? pick('g', [0, 1], i => { setOpt({ ghost: i }); settings(b); }) : {}, opt.pad ? Object.assign(pick('b', [0, 1, 2], i => { setOpt({ big: i }); resize(); settings(b); }), pick('h', [0, 1], i => { setOpt({ hand: i }); resize(); settings(b); })) : {}, mode === 'title' ? { upd: update } : {}, { bk: b }), b);
   }
   function help(b, k) {
     const lean1 = opt.pad && touch ? `<li>十字キーは、絵から外れても${opt.hand === 1 ? '右下' : '左下'}のどこでも効きます</li>` : '';
@@ -436,6 +429,6 @@
   for (const n of ['gesturestart', 'gesturechange', 'dblclick', 'selectstart', 'dragstart']) document.addEventListener(n, e => { if (!(n[0] === 'g' && big())) e.preventDefault(); }, { passive: false });
   addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250));
   addEventListener('error', e => { if (e.error) crash(e.error); });
-  fx = newFx(); A.setTheme(2); resize(); hud(); title(); requestAnimationFrame(frame);
+  fx = newFx(); resize(); hud(); title(); requestAnimationFrame(frame);
   window.__pp = { fingers, lean, pl, pace, start, lesson, menu, get deaf() { return deaf; }, get sharp() { return sharp; }, get g() { return g; }, get o() { return o; }, get ai() { return ai; }, get mode() { return mode; }, get ses() { return ses; }, get demo() { return demo; }, get prog() { return prog; }, get u() { return view.u; } };
 })();
