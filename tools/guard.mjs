@@ -11,7 +11,7 @@ const G = {
   'serius/index.html': { title: 'body', top: '../himori/', note: '試作のため、記録は残りません。' },
   'tsubomi/index.html': { win: '.ov:not([hidden]) .sub', title: '.ov:not([hidden]) .home', top: '../games/', note: '遊んでいた盤面は、少し前の状態で残ります。', keys: ['tsubomi.game', 'tsubomi.prog', 'tsubomi.rec'] },
   'iro-glass/index.html': { win: '.ov:not([hidden]) .sub', title: '.ov:not([hidden]) .home', top: '../games/', note: '遊んでいた盤面は、少し前の状態で残ります。', keys: ['iro-glass.game', 'iro-glass.prog', 'iro-glass.rec'] },
-  'jstqb-al/index.html': { title: 'body', top: '../himori/#study', note: '学習の記録は残ります。', keys: ['jstqb-al.save'] },
+  'jstqb-al/index.html': { title: 'body', top: '../games/#study', note: '学習の記録は残ります。', keys: ['jstqb-al.save'] },
   'english/index.html': { title: 'body', top: '../himori/#study', note: '学習の記録は残ります。', keys: ['eigo-v1'] },
 };
 const min = (f) => rd(f).replace(/^\s*\/\/.*\n/gm, '').replace(/ \/\/ [^\n]*$/gm, '').replace(/\n\s*/g, '\n').trim(), src = min('tools/back-guard.js'), bk = min('tools/bake-guard.js'), sv = min('tools/save-guard.js'), dg = min('tools/draw-guard.js'), og = min('tools/offline-guard.js'), A = '<script>/*@back*/', Z = '/*back@*/</script>';
