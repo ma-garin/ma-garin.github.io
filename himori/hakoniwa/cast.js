@@ -4,7 +4,7 @@
   const HG = g.HG, T = HG.FIG = {"sora":[23.28,24.88,35.0,31.31,"dbcpe"],"genji":[19.84,24.62,36.8,31.69,"dbce"],"daichi":[22.03,26.25,36.33,36.0,"dbce"],"shizuku":[21.33,28.12,35.23,29.5,"dbce"],"minato":[22.97,24.75,33.98,31.56,"dbcpx"],"kuro":[26.17,30.5,26.48,28.44,"bc"],"banshou":[22.03,25.19,33.28,32.25,"dbcp"],"tenma":[24.77,26.56,30.31,28.31,"dceg"],"kaguya":[22.5,27.12,33.75,27.06,"dbce"],"shiki":[18.59,25.56,48.05,37.0,"dbcpe"],"argus":[20.19,11.74,59.59,48.56,"bcd"],"nana":[12.66,28.81,46.72,29.44,"dbce"],"riku":[23.83,26.56,33.2,29.69,"dbcp"],"gou":[23.12,26.75,35.0,40.19,"dbc"],"yuki":[21.56,26.19,34.92,28.56,"dbce"],"rin":[21.09,27.81,33.83,30.25,"bcd"],"kai":[21.09,27.25,34.3,31.88,"dbcp"],"mei":[22.03,26.31,37.34,28.56,"dbce"],"hakase":[25.55,27.12,32.97,31.94,"dc"],"boy":[24.22,28.75,34.69,25.19,"dc"],"girl":[22.34,25.12,34.06,29.06,"dc"],"girl2":[21.02,28.62,35.62,26.38,"de"],"kid":[23.12,28.44,32.27,33.94,"dc"],"clerk":[20.78,32.5,34.45,26.25,"de"],"mom":[27.19,25.25,25.16,27.06,"de"],"man":[22.27,23.81,32.66,39.31,"db"],"guard":[22.73,26.19,34.61,30.56,"bc"],"old":[21.25,23.31,35.94,32.5,"dc"],"cat":[20.19,8.27,30.07,28.54,"dc"]};
   /* 向き: 受け取った絵はすべて左向き。左に立つ人は右向きにする。右向きの絵(名前_r)があれば使い、なければ反転する */
   const TR = HG.FIGR = {"argus":[20.19,11.74,59.59,48.56,"bcd"],"banshou":[45.62,25.62,33.05,30.5,"dbcp"],"daichi":[45.94,26.25,33.28,29.44,"dbce"],"genji":[43.91,24.75,35.94,38.38,"dbce"],"gou":[44.22,27.38,31.09,31.19,"dbc"],"kaguya":[42.5,27.88,35.47,27.69,"dbce"],"kai":[45.62,27.19,33.59,30.88,"dbcp"],"mei":[46.02,26.88,34.45,27.06,"dbce"],"minato":[41.02,20.69,37.58,42.06,"dbcpx"],"nana":[46.8,29.81,33.59,27.19,"dbce"],"riku":[49.14,26.69,31.02,29.0,"dbcp"],"rin":[47.03,24.44,34.22,35.5,"bcd"],"shiki":[45.55,25.75,32.66,31.44,"dbcpe"],"shizuku":[47.66,28.06,34.22,33.56,"dbce"],"sora":[0,0,0,0,""],"tenma":[23.67,26.06,29.61,28.38,"dceg"],"yuki":[44.61,26.88,33.83,27.94,"dbce"]};
-  const V = '?v=3ee4c48f47', src = n => 'cast/' + n + '.webp' + V, got = {};
+  const V = '?v=18dab848b6', src = n => 'cast/' + n + '.webp' + V, got = {};
   /* 先に読み込んでおく */
   const pre = n => got[n] || (got[n] = new Promise(r => { const i = new Image(); i.onload = i.onerror = () => r(); i.src = src(n); }));
   /* 必殺のカットイン。数字は顔の横位置(0〜1)。縦画面でも顔が切れないように寄せる */
@@ -37,7 +37,7 @@
     const draw = (a, base, face) => {
       c2.globalCompositeOperation = 'source-over'; c2.clearRect(0, 0, CW, CH); c2.drawImage(base, 0, 0, CW, CH);
       if (face) { const [x, y, w, h] = a.F; c2.drawImage(face, (x * CW) / 100, (y * CH) / 100, (w * CW) / 100, (h * CH) / 100); }
-      const g = c2.createLinearGradient(0, 0, 0, CH); g.addColorStop(0.84, '#000'); g.addColorStop(0.99, 'transparent'); c2.globalCompositeOperation = 'destination-in'; c2.fillStyle = g; c2.fillRect(0, 0, CW, CH); b.classList.toggle('flip', a.flip);
+      const g = c2.createLinearGradient(0, 0, 0, CH); g.addColorStop(0.84, '#000'); g.addColorStop(0.99, 'transparent'); c2.globalCompositeOperation = 'destination-in'; c2.fillStyle = g; c2.fillRect(0, 0, CW, CH); const s = c2.createLinearGradient(0, 0, CW, 0); s.addColorStop(0, 'transparent'); s.addColorStop(0.07, '#000'); s.addColorStop(0.93, '#000'); s.addColorStop(1, 'transparent'); c2.fillStyle = s; c2.fillRect(0, 0, CW, CH); b.classList.toggle('flip', a.flip);
     };
     return { b, has: () => who, dim(v) { b.classList.toggle('dim', v); },
       set(w, k) {

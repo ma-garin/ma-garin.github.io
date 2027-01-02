@@ -467,6 +467,8 @@ div.win,.fcho,.modal .box:not(:has(>div.win)){background:none;border:0 solid tra
 .landscape .garage .gstage{inset:0 0 0 46%}.landscape .garage .gpanel{height:100%;right:54%;padding-top:max(8px,env(safe-area-inset-top));padding-left:max(10px,env(safe-area-inset-left))}.landscape .tabs5 .rw{min-height:46px!important}.landscape.lowh .garage .pinfo .chips{display:none}.landscape .garage.zoom .gpanel{transform:translateX(-90%)}
 .sk-btn-jump .act.jump b{bottom:8%!important}
 .sk-btn-main .fld .act.main{background:radial-gradient(circle at 50% 30%,#2a62b8,#0b1c42 72%);box-shadow:0 0 0 2px #8fc4ff,0 0 0 6px rgba(3,8,20,.6),0 0 18px rgba(70,150,255,.5);opacity:.9}.sk-btn-main .fld .act.main .ic{visibility:visible}.sk-btn-main .fld .act.main small{display:block}.sk-btn-main .fld .act.main b{position:static;font-size:13px}.fld .base{opacity:.5}
+.sk-btn-talk .fld .act.main{background:var(--btn-talk) center/100% 100% no-repeat!important;box-shadow:none!important}.sk-btn-talk .fld .act.main .ic{visibility:hidden!important}.sk-btn-talk .fld .act.main b{position:absolute;left:0;right:0;bottom:15%;font-size:11px}
+.pop{white-space:nowrap}.duo .pause{top:calc(max(8px,env(safe-area-inset-top)) + 116px)!important}.duo .swap{top:calc(max(8px,env(safe-area-inset-top)) + 114px)!important;right:56px!important;left:auto!important;opacity:.85}
 /*blue*/</style>
 </head>
 <body>
@@ -506,12 +508,12 @@ document.addEventListener('touchend',e=>{const c=e.changedTouches[0],n=e.timeSta
 <script src="shots.js?v=7e4d4a0cf09d"></script>
 <script src="arena.js?v=3f101dd4e69d"></script>
 <script src="view.js?v=3f101dd4e69d"></script>
-<script src="skin.js?v=7a513f5818b1"></script><script src="art.js?v=3f101dd4e69d"></script><script src="cast.js?v=3f101dd4e69d"></script>
+<script src="skin.js?v=7a513f5818b1"></script><script src="art.js?v=c3d1f2ea6cf5"></script><script src="cast.js?v=c3d1f2ea6cf5"></script>
 <script src="town.js?v=3f101dd4e69d"></script>
 <script src="audio.js?v=7e4d4a0cf09d"></script>
-<script src="ui.js?v=3f101dd4e69d"></script>
+<script src="ui.js?v=c3d1f2ea6cf5"></script>
 <script>(()=>{ // 更新のボタン：題の画面にはいつも、遊んでいる間は新しい版があるときだけ手帳に出す。版は ver.json（公開のたびに変わる）
-const K={"title": "#app.m-title", "menu": "", "pos": "right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top))", "get": ["./"], "keep": []},V='3f101dd4e69d',T='1/3 01:01';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
+const K={"title": "#app.m-title", "menu": "", "pos": "right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top))", "get": ["./"], "keep": []},V='c3d1f2ea6cf5',T='1/3 01:06';let nw=null,busy=false,at=0;const b=document.createElement('button');b.type='button';b.id='upd';b.hidden=true;
 const st=document.createElement('style');st.textContent='#upd{position:fixed;'+K.pos+';z-index:60;padding:7px 14px;min-height:36px;white-space:nowrap;max-width:94vw;border:1px solid rgba(255,255,255,.4);border-radius:99px;background:rgba(12,20,30,.82);color:#f4efe4;font:600 13px/1.4 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;touch-action:manipulation;cursor:pointer}#upd[hidden]{display:none}#upd.nw{background:#ffd27a;color:#2a1c04;border-color:#ffd27a}';document.head.append(st);
 const say=(t)=>{b.textContent=t},rest=()=>{b.classList.toggle('nw',!!nw);say(nw?'新しい版に更新':'更新を確認')};
 const get=async()=>{const r=await fetch('ver.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;return r.json()};
