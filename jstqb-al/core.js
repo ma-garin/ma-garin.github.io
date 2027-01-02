@@ -18,20 +18,20 @@ const tone = (f, t, d, o = {}) => { const n = ac.createOscillator(), v = ac.crea
 const noise = (t, d, v = .25, f = 1200) => { const b = ac.createBuffer(1, ac.sampleRate * d | 0, ac.sampleRate), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / a.length); const s = ac.createBufferSource(), q = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; q.type = 'bandpass'; q.frequency.value = f; g.gain.value = v; s.connect(q).connect(g).connect(master); s.start(t); };
 const SE = {
   tap: t => tone(880, t, .05, { v: .12 }), pick: t => { tone(660, t, .06, { v: .16 }); tone(990, t + .05, .08, { v: .14 }); },
-  hit: t => { noise(t, .14, .5, 900); tone(520, t, .1, { type: 'square', v: .14, to: 1040 }); tone(784, t + .09, .12, { v: .26 }); tone(1175, t + .17, .22, { v: .26 }); },
-  crit: t => { noise(t, .22, .6, 600); [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, t + i * .055, .24, { v: .24 })); },
-  miss: t => { tone(220, t, .28, { type: 'sawtooth', v: .14, to: 110 }); tone(165, t + .12, .34, { type: 'sawtooth', v: .12, to: 82 }); },
-  win: t => [523, 523, 523, 698, 880, 784, 1047].forEach((f, i) => tone(f, t + [0, .1, .2, .3, .45, .6, .75][i], i > 5 ? .7 : .18, { type: 'square', v: .13 })),
+  hit: t => { tone(784, t, .1, { v: .24 }); tone(1175, t + .08, .24, { v: .24 }); },
+  crit: t => [659, 784, 1047, 1319].forEach((f, i) => tone(f, t + i * .06, .26, { v: .22 })),
+  miss: t => { tone(262, t, .14, { v: .26 }); tone(208, t + .12, .26, { v: .26 }); },
+  win: t => [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * .11, i > 2 ? .6 : .2, { v: .24 })),
   lose: t => [392, 349, 311, 262].forEach((f, i) => tone(f, t + i * .2, .34, { v: .22 })),
   star: t => { tone(1319, t, .12, { v: .2 }); tone(1760, t + .08, .3, { v: .2 }); }, page: t => noise(t, .09, .22, 2600), step: t => tone(1047, t, .07, { v: .14 }), pop: t => tone(1320, t, .05, { v: .05, type: 'sine' }),
 };
 // 曲は和音の進行と音の並びだけを持つ
 const SONG = {
   map: { bpm: 92, ch: [[48, 55, 60, 64, 67], [45, 52, 57, 60, 64], [41, 48, 53, 57, 60], [43, 50, 55, 59, 62]], pat: [0, 2, 3, 4, 3, 2, 3, 1], mel: [76, 0, 74, 72, 0, 67, 0, 0, 72, 0, 71, 69, 0, 64, 0, 0, 69, 0, 67, 65, 0, 72, 0, 0, 71, 0, 74, 71, 0, 67, 0, 0] },
-  battle: { bpm: 132, ch: [[45, 52, 57, 60, 64], [41, 48, 53, 57, 60], [43, 50, 55, 59, 62], [40, 47, 52, 56, 59]], pat: [0, 3, 2, 3, 4, 3, 2, 3], mel: [69, 0, 72, 0, 76, 74, 72, 0, 69, 0, 65, 0, 72, 0, 69, 0, 71, 0, 74, 0, 79, 77, 74, 0, 71, 0, 68, 0, 76, 0, 0, 0], beat: 1 },
+  work: { bpm: 104, ch: [[45, 52, 57, 60, 64], [41, 48, 53, 57, 60], [48, 55, 60, 64, 67], [43, 50, 55, 59, 62]], pat: [0, 2, 3, 2, 4, 2, 3, 2], mel: [0, 0, 76, 0, 0, 0, 72, 0, 0, 0, 74, 0, 0, 0, 69, 0, 0, 0, 72, 0, 0, 0, 67, 0, 0, 0, 71, 0, 0, 0, 74, 0] },
 };
 const hz = m => 440 * 2 ** ((m - 69) / 12);
-const tick = () => { const s = SONG[mode]; if (!ac || !s || !S.set.bgm || hold || document.hidden) { nextT = 0; return; } const d = 60 / s.bpm / 2; if (nextT < ac.currentTime) nextT = ac.currentTime + .05; while (nextT < ac.currentTime + .3) { const c = s.ch[(step >> 3) % 4], i = step % 8; tone(hz(c[s.pat[i]]), nextT, d * 1.7, { v: .34, out: bg }); if (i % 4 === 0) tone(hz(c[0] - 12), nextT, d * 3.4, { v: .5, out: bg, type: 'sine' }); const m = s.mel[step % 32]; if (m && (step >> 5) % 2) tone(hz(m), nextT, d * 1.9, { v: .3, out: bg, type: s.beat ? 'square' : 'triangle' }); if (s.beat && i % 2 === 0) tone(i % 4 ? 180 : 95, nextT, .07, { v: .5, out: bg, to: 45, type: 'sine' }); nextT += d; step++; } };
+const tick = () => { const s = SONG[mode]; if (!ac || !s || !S.set.bgm || hold || document.hidden) { nextT = 0; return; } const d = 60 / s.bpm / 2; if (nextT < ac.currentTime) nextT = ac.currentTime + .05; while (nextT < ac.currentTime + .3) { const c = s.ch[(step >> 3) % 4], i = step % 8; tone(hz(c[s.pat[i]]), nextT, d * 1.7, { v: .34, out: bg }); if (i % 4 === 0) tone(hz(c[0] - 12), nextT, d * 3.4, { v: .5, out: bg, type: 'sine' }); const m = s.mel[step % 32]; if (m && (step >> 5) % 2) tone(hz(m), nextT, d * 1.9, { v: .3, out: bg, type: 'triangle' }); nextT += d; step++; } };
 const Snd = {
   boot, se(n) { if (S.set.se && boot() && SE[n]) SE[n](ac.currentTime + .005); },
   bgm(n) { if (mode === n) return; mode = n; step = 0; nextT = 0; if (!timer) timer = setInterval(tick, 90); }, hold(v) { hold = v; },
