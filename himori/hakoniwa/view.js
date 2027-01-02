@@ -204,15 +204,15 @@
       if (!s || this.overlay.childElementCount > 26) return;
       const d = document.createElement('div'); d.className = 'pop ' + cls; d.textContent = text;
       d.style.left = s.u * 100 + '%'; d.style.top = (1 - s.v) * 100 + '%'; d.style.setProperty('--dx', (Math.random() * 60 - 30).toFixed(0) + 'px');
-      this.overlay.appendChild(d); setTimeout(() => d.remove(), 900);
+      this.overlay.appendChild(d); setTimeout(() => d.remove(), cls.startsWith('call') ? 1300 : 900);
     }
 
     event(e, bt) {
       const F = this.fx, r = e.idx !== undefined ? bt.robots[e.idx] : null, G = e.idx !== undefined ? this.gears[e.idx] : null;
-      if (e.t === 'boom') F.explode(e.x, e.y, e.z, e.radius * (e.col === undefined ? 1 : 0.62), e.color || 0xfacc15);
+      if (e.t === 'boom') F.explode(e.x, e.y, e.z, e.radius * (e.col === undefined ? 1.15 : 0.72), e.color || 0xfacc15);
       else if (e.t === 'hit') {
         const big = e.dmg > 60; const by = bt.foe ? bt.foe(e.idx) : null, ic = by && by.p ? by.p.main.color : 0xffb35c; F.impact(e.x + R(-0.3, 0.3), e.y - 0.3 + R(-0.4, 0.4), e.z + R(-0.3, 0.3), ic, big);
-        G.U.uFlash.value = Math.max(G.U.uFlash.value, big ? 0.55 : 0.2); if (this.dmg) this.popup(e.dmg, e.x, e.y + 1.3, e.z, (e.idx === 0 ? 'mine' : 'foe') + (big ? ' heavy' : ''));
+        G.U.uFlash.value = Math.max(G.U.uFlash.value, big ? 0.55 : 0.2); G.blk = big ? 0.3 : 0.16; this.shake = Math.max(this.shake, e.idx === 0 ? Math.min(0.5, 0.1 + e.dmg / 260) : Math.min(0.36, e.dmg / 320)); if (this.dmg) this.popup(HG.D(e.dmg), e.x, e.y + 1.3, e.z, (e.idx === 0 ? 'mine' : 'foe') + (big ? ' heavy' : ''));
         if (big) { this.shake = Math.max(this.shake, e.idx === 0 ? 0.42 : 0.24); this.hitCa = 1; }
       } else if (e.t === 'shot') {
         G.kick(e.kind === 'flame' ? 0.12 : 0.55); const w = r.p.main, c = col(HG.deep(w.color)), m = G.muzzleAt(_a);
@@ -220,12 +220,13 @@
       } else if (e.t === 'rail') { G.kick(1.3); const m = G.muzzleAt(_a), c = col(0x22d3ee); F.glow(m.x, m.y, m.z, c.clone().multiplyScalar(4), 1.2, 2.6, 0.16); F.light(m.x, m.y, m.z, c, 5, 0.3); for (let i = 0; i < 14; i++) F.spark(m.x, m.y, m.z, c, 11, 0.5); this.shake = Math.max(this.shake, 0.3); }
       else if (e.t === 'bomb') G.toss();
       else if (e.t === 'block') { F.glow(e.x, e.y, e.z, col(0x67e8f9).clone().multiplyScalar(2), 0.4, 1.1, 0.16); for (let i = 0; i < 5; i++) F.spark(e.x, e.y, e.z, 0x67e8f9, 7, 0.3); }
-      else if (e.t === 'down') { for (let i = 0; i < 26; i++) F.spark(e.x, e.y + 1.4, e.z, 0xffc070, 12, 0.8); F.light(e.x, e.y + 2, e.z, FIRE, 2.2, 0.45); for (let i = 0; i < 5; i++) F.fire(e.x + R(-0.5, 0.5), e.y + R(0.8, 1.9), e.z + R(-0.5, 0.5), R(-2, 2), R(0.5, 3), R(-2, 2), 0.35, R(0.8, 1.3), R(0.4, 0.8)); this.shake = Math.max(this.shake, 0.55); this.hitCa = 1.4; }
+      else if (e.t === 'down') { if (!bt.over && r.hp > 0) this.popup('DOWN', e.x, e.y + 3.6, e.z, 'call dn'); for (let i = 0; i < 26; i++) F.spark(e.x, e.y + 1.4, e.z, 0xffc070, 12, 0.8); F.light(e.x, e.y + 2, e.z, FIRE, 2.2, 0.45); for (let i = 0; i < 5; i++) F.fire(e.x + R(-0.5, 0.5), e.y + R(0.8, 1.9), e.z + R(-0.5, 0.5), R(-2, 2), R(0.5, 3), R(-2, 2), 0.35, R(0.8, 1.3), R(0.4, 0.8)); this.shake = Math.max(this.shake, 0.55); this.hitCa = 1.4; }
       
       else if (e.t === 'jump') { F.dust(r.x, r.y, r.z, 7, 0.9, 3.4); F.mark(3, r.x, r.y + 0.05, r.z, 1.7, 0.3, col(0x9fc4ff), 0.6, 1); }
       else if (e.t === 'dash') { F.dust(r.x, r.y, r.z, 5, 0.8, 2.4); const c = col(HG.LOOK[r.loadout.body].G); F.glow(r.x, r.y + 1.7, r.z, c.clone().multiplyScalar(1.4), 0.9, 2.2, 0.18); }
       else if (e.t === 'swing') { const u = this.units[e.idx]; u.arcT = 0; }
-      else if (e.t === 'over') this.popup('OVERLOAD', r.x, r.y + 4.4, r.z, 'info');
+      else if (e.t === 'over') { this.popup('OVERLOAD', r.x, r.y + 5.4, r.z, 'call ov'); this.dome(r.x, r.y + 1.4, r.z, 4, 0xffd23f, 0.5); }
+      else if (e.t === 'reboot') { this.popup('REBIRTH', r.x, r.y + 3.6, r.z, 'call rb'); this.dome(r.x, r.y + 1.4, r.z, 3.2, 0x6fe6ff, 0.5); }
       else if (e.t === 'launch') { this.shake = 0.5; F.glow(0, 6.4, 0, FIRE, 1.5, 4, 0.25); for (let i = 0; i < 24; i++) F.spark(0, 6.4, 0, 0xffc060, 12, 0.7); }
       else if (e.t === 'burn') { const c = e.k === 'pit' ? 0xbfe6ff : 0xff6a1c; for (let i = 0; i < 22; i++) { F.spark(e.x, 0.4, e.z, c, 13, 0.7); if (e.k !== 'pit' && i < 10) F.fire(e.x + R(-0.7, 0.7), 0.3, e.z + R(-0.7, 0.7), 0, R(6, 12), 0, 0.4, R(0.9, 1.5), 0.5, FIRE, 0.9); } F.light(e.x, 1.5, e.z, FIRE, 5, 0.35); this.shake = Math.max(this.shake, 0.4); }
       else if (e.t === 'crack') this.jolt[e.i] = { t: 0.2, k: e.k };
@@ -265,7 +266,7 @@
         const e = bt.foe(i), tg = r.decoy ? e : e.decoy || e, ds = Math.hypot(tg.x - r.x, tg.z - r.z), win = bt.over && bt.winner === i % 2;
         G.update(dt, { vx: r.vx, vz: r.vz, vy: r.vy, face: G.face, ground: r.onGround, dash: r.dashT > 0 || (r.atk && r.atk.p === 1) ? 1 : 0, tackle: r.atk ? (r.atk.p === 0 ? -1 : r.atk.p === 1 ? 1 : 0) : 0, land: r.landT, windup: r.windup, blade: r.blade, down: r.state === 'down' || r.out || (bt.over && r.hp <= 0), reboot: r.state === 'reboot' && r.stateT > 0.9, jet: r.jetT, stun: r.stunT, aim: Math.atan2(tg.y - r.y, Math.max(2, ds)), idle: win || bt.ready > 0.35 });
         if (G.landed) { F.dust(r.x, r.y, r.z, 9, 1.05, 4); this.shake = Math.max(this.shake, 0.1); }
-        G.U.uFlash.value = Math.max(0, G.U.uFlash.value - dt * 7);
+        G.U.uFlash.value = Math.max(0, G.U.uFlash.value - dt * 7); if (G.blk > 0) { G.blk -= dt; if (Math.floor(G.blk * 24) % 2) G.U.uFlash.value = Math.max(G.U.uFlash.value, 0.6); }
         const hid = r.dashT > 0 && r.p.body.trait === 'phase'; G.root.visible = !hid; if (hid) { const c = col(HG.LOOK[r.loadout.body].G); for (let k = 0; k < 3; k++) F.p.emit(1, r.x + R(-0.5, 0.5), r.y + R(0.3, 2.6), r.z + R(-0.5, 0.5), 0, 0.4, 0, 0.35, 0.05, 0.01, SPK.copy(c).multiplyScalar(2.4), 1, { st: 0.2, drag: 0 }); }
         let bd = intro < 1 ? r.y + clamp((intro - 0.12) * 1.9, 0, 1) * 4.2 : 1e4; if (this.rebuildI === i && this.rebuild < 1) { this.rebuild += dt * 1.4; bd = r.y + this.rebuild * 4.2; }
         G.U.uBuild.value = bd; if (bd < 9e3 && bd > r.y + 0.1 && Math.random() < dt * 60) F.spark(r.x + R(-0.8, 0.8), bd, r.z + R(-0.8, 0.8), TEAM[i], 3, 0.5);
@@ -359,7 +360,7 @@
       let yaw = this.demo ? this.t * 0.13 : this.yaw + this.off, pit = this.demo ? 0.2 : (tall ? 0.68 : 0.52) + 0.1 * clamp(1 - sep / 11, 0, 1); this.inputYaw = yaw;
       const tv = Math.tan((c.fov * PI) / 360), th = tv * asp, cy = Math.cos(pit), sy = Math.sin(pit), fx = Math.sin(yaw), fz = Math.cos(yaw);
       const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, my = (a.y + b.y) * 0.25 + 1.1;
-      let d = this.demo ? 11 : tall ? 12.5 : 11.5;
+      let d = this.demo ? 11 : tall ? 17 : 30; /* 高めの俯瞰。機体は画面の高さの約1/10 */
       /* 2機が画面に入る距離。mg=端の余白(1で端ぴったり) */
       const need = (x0, y0, z0, mg, top) => { let q = 0; for (const r of [a, b]) for (const h of [0, top]) { const px = r.x - x0, py = r.y + h - y0, pz = r.z - z0, X = -px * fz + pz * fx, F = px * fx * cy - py * sy + pz * fz * cy, Y = px * fx * sy + py * cy + pz * fz * sy; q = Math.max(q, (Math.abs(X) + 1.2) / (th * mg) - F, (Y > 0 ? Y / (tv * ((tall ? 0.8 : 0.72) + (mg > 0.9 ? 0.14 : 0) + this.shift)) : -Y / (tv * Math.max(0.2, (tall ? 1 - 2 * (this.pad || 0) - 0.06 : 0.86) + (mg > 0.9 ? 0.05 : 0) - this.shift))) - F); } return q; };
       d = Math.max(d, need(mx, my, mz, 0.86, 3.3));
