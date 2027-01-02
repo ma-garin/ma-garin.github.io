@@ -1,5 +1,5 @@
 // 通信があれば新しいものを、なければ手元のものを出す。公開し直すときは、この版と index.html の ?v= を同じ数だけ上げる（新旧のファイルが混ざるのを防ぐ）
-const V = '19', C = 'jstqb-al-' + V, AU = 'jstqb-al-au', F = ['./', 'style.css', 'core.js', 'exams.js', 'boot.js', 'home.js', 'movie.js', 'picture.js', 'player.js', 'book.js', 'more.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
+const V = '20', C = 'jstqb-al-' + V, AU = 'jstqb-al-au', F = ['./', 'style.css', 'core.js', 'exams.js', 'boot.js', 'home.js', 'movie.js', 'picture.js', 'player.js', 'book.js', 'more.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   ...'zk5 zk7 zk9 in5 in7 in8'.split(' ').map(n => `fonts/${n}.woff2`)];
 const own = k => k.startsWith('jstqb-al-') && k !== C && k !== AU;
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(F.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
