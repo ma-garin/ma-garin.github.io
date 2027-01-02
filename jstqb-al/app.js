@@ -19,7 +19,7 @@ function go(fn, rep) { if (rep || swapping) stack[stack.length - 1] = fn; else {
 // 履歴には画面の深さを記録し、履歴とずれても外へ出ないようにする
 const push = () => { try { history.pushState({ d: stack.length }, ''); } catch {} }, depth = () => history.state?.d || 1; try { history.replaceState({ d: 1 }, ''); } catch {}
 let going = 0; // 続けて押されても1画面ずつ戻る
-const HOME = (() => { try { const u = new URL(document.referrer); return u.origin === location.origin && u.pathname === location.pathname && !u.search ? './' : '../himori/#study'; } catch { return '../himori/#study'; } })(); // 開いた元の一覧へ戻る
+const HOME = (() => { try { const u = new URL(document.referrer); return u.origin === location.origin && u.pathname === location.pathname && !u.search ? './' : '../games/#study'; } catch { return '../games/#study'; } })(); // 開いた元の一覧へ戻る
 function back() { if (stack.length < 2) { location.href = HOME; return; } if (stack.length < 2 || Date.now() - going < 500) return; going = Date.now(); if (depth() > 1) return history.back(); going = 0; if (cur?.leave && !cur.sure) return cur.leave(); stack.pop(); show(stack[stack.length - 1]); }
 addEventListener('popstate', () => { going = 0; if (over.firstChild) { closeSheet(); push(); return; } if (cur?.leave && !cur.sure) { push(); cur.leave(); return; } const d = depth(); if (d < stack.length) { stack.length = d; show(stack[d - 1]); } });
 const leave = () => { if (cur) cur.sure = true; back(); };
@@ -54,7 +54,7 @@ const LQ = {}; D.q.forEach(q => (LQ[q.lo] ||= []).push(q));
 const power = lo => memo[lo] ??= (() => { const L = LQ[lo].map(q => S().q[q.id]).filter(Boolean); return L.length ? L.reduce((a, r) => a + prob(r), 0) / L.length * Math.min(1, L.length / 3) : 0; })();
 const known = q => S().q[q.id]?.l ? 1 : 0;
 const LOK = Object.fromEntries(Object.entries(LQ).map(([l, L]) => [l, L[0].k])), LOX = x => Object.keys(LQ).filter(l => xOf(l) === x);
-const slot = (x, f, P = EX[x].parts) => P.reduce((t, p) => t + p.mix.reduce((a, m, i) => a + Object.entries(m || {}).reduce((b, [k, n]) => { const L = LOX(x).filter(l => chOf(l) === i + 1 && LOK[l] === +k); return b + (L.length ? n * EX[x].pt[k] * L.reduce((s, l) => s + f(l), 0) / L.length : 0); }, 0), 0), 0);
+const slot = (x, f, P = EX[x].parts) => P.reduce((t, p) => t + p.mix.reduce((a, m, i) => a + Object.entries(m || {}).reduce((b, [k, n]) => { const L = LOX(x).filter(l => chOf(l) === i + 1 && LQ[l].some(q => q.k === +k)); return b + (L.length ? n * EX[x].pt[k] * L.reduce((s, l) => s + f(l), 0) / L.length : 0); }, 0), 0), 0);
 const part = (x, p) => Math.floor(slot(x, power, [p]) + 1e-6), reach = x => EX[x].parts.every(p => part(x, p) >= p.pass);
 const score = x => Math.floor(slot(x, power) + 1e-6);
 const stars = n => h('span', { class: 'st', 'aria-label': `星${n}つ` }, '★'.repeat(n), h('s', {}, '★'.repeat(3 - n)));
@@ -84,7 +84,7 @@ function trend(x, w = 320, H = 96, n = 21) { const E = EX[x], L = S().log || {},
 const hmm = s => s < 3600 ? `${Math.round(s / 60)}分` : `${Math.floor(s / 3600)}時間${Math.round(s % 3600 / 60)}分`, streak = () => { const D2 = new Set(Object.keys(S().log || {}).filter(k => S().log[k].n)); let n = 0, t = Date.now(); if (!D2.has(dkey(t))) t -= DAY; while (D2.has(dkey(t))) { n++; t -= DAY; } return n; };
 const weak = (x, n) => LOX(x).filter(l => LQ[l].some(q => S().q[q.id])).sort((a, b) => (power(a) - 1) * EX[x].pt[LOK[a]] - (power(b) - 1) * EX[x].pt[LOK[b]]).slice(0, n);
 // 復習の順番：1分あたりに取り戻せる得点が大きい問題から。項目ごとの配点は本試験の構成から決まる（K4の1項目は6点分、K2は1点分など）
-const worth = (() => { const m = {}; return l => m[l] ??= EX[xOf(l)].parts.reduce((t, p) => { const k = LOK[l], n = (p.mix[chOf(l) - 1] || {})[k] || 0; return t + (n ? n * EX[xOf(l)].pt[k] / LOX(xOf(l)).filter(z => chOf(z) === chOf(l) && LOK[z] === k).length : 0); }, 0); })();
+const worth = (() => { const m = {}; return l => m[l] ??= EX[xOf(l)].parts.reduce((t, p) => t + Object.entries(p.mix[chOf(l) - 1] || {}).reduce((a, [k, n]) => a + (LQ[l].some(q => q.k === +k) ? n * EX[xOf(l)].pt[k] / LOX(xOf(l)).filter(z => chOf(z) === chOf(l) && LQ[z].some(q => q.k === +k)).length : 0), 0), 0); })();
 const gain = q => worth(q.lo) / LQ[q.lo].length * (.97 - prob(S().q[q.id])) / pace(q), pickRv = (x, n) => { const c = {}, L = D.q.filter(q => q.x === x && due(q)).map(q => [q, gain(q)]).sort((a, b) => b[1] - a[1]).map(v => v[0]), A = L.filter(q => (c[q.lo] = (c[q.lo] || 0) + 1) < 4); return [...A, ...L.filter(q => !A.includes(q))].slice(0, n); };
 // 1日に使える時間に収まる分だけを「今日の分」にし、残りは「余裕があれば」へ回す
 const minsOf = x => S().mins?.[x] || 20, daysTo = x => S().date?.[x] ? Math.ceil((new Date(S().date[x] + 'T00:00') - new Date(dkey() + 'T00:00')) / DAY) : null;
