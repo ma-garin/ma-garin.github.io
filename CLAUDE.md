@@ -6,7 +6,7 @@
 node tools/guard.mjs        # 各ゲームの index.html に、下の部品を書きこむ
 node yoribi3d/src/build.mjs # ヨリビ3Dを直したとき
 node panel-puzzle/build.mjs # パネルパズルを直したとき、または guard.mjs が書きこんだとき
-node puzzle-box/build.mjs   # パズルばこを直したとき、または guard.mjs が書きこんだとき
+node puzzle-box/build.mjs   # つぼみパズル・いろガラスを直したとき（元は puzzle-box/src の1つ）、または guard.mjs が書きこんだとき
 node tools/guard.mjs check  # 全部に入っていれば 0 で終わる
 ```
 
