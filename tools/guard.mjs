@@ -7,6 +7,7 @@ const RPG = { win: '.layer', title: '.layer.title' };
 const G = {
   'yoribi3d/src/shell.html': { ...RPG, keys: [] }, 'himori/torou/index.html': { ...RPG, bake: 'torou.shape', keys: ['torou.save'] }, 'himori/kujira/index.html': { ...RPG, bake: 'himori.shape', keys: ['himori.save'] },
   'himori/hakoniwa/index.html': { win: '#ui .modal,#ui .btn.back', title: '#app.m-title', live: '#app.m-battle,#app.m-field', app: '#app', top: '../', keys: ['hakoniwa-gear-v1', 'hakoniwa-gear-v1-2', 'hakoniwa-gear-v1-3'], sw: true },
+  'yoribi-colosseum/index.html': { ...RPG, top: '../games/', note: 'この勝負は、途中からは始められません。', keys: ['yoribi-colosseum.save'] },
   'panel-puzzle/index.html': { title: 'body', top: '../himori/', note: '遊んでいた盤面は、少し前の状態で残ります。', keys: ['panel-puzzle.game', 'panel-puzzle.prog', 'panel-puzzle.rec'] },
   'serius/index.html': { title: 'body', top: '../himori/', note: '試作のため、記録は残りません。' },
   'tsubomi/index.html': { win: '.ov:not([hidden]) .sub', title: '.ov:not([hidden]) .home', top: '../games/', note: '遊んでいた盤面は、少し前の状態で残ります。', keys: ['tsubomi.game', 'tsubomi.prog', 'tsubomi.rec'] },

@@ -1,0 +1,21 @@
+/* ヨリビコロシアム：2対2の札と指示 */
+.duo .btopb{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;padding:calc(10px + var(--sa)) calc(10px + var(--sr)) 0 calc(10px + var(--sl))}
+.duoc{display:grid;gap:5px;align-content:start;max-width:300px;width:100%}.duoc.c1{justify-self:end}.duoc .bx{display:grid;gap:5px}
+.duoc .balls{position:static;display:flex;gap:5px;height:13px}.duoc.c1 .balls{justify-content:flex-end}
+.duo .hpb{position:static!important;width:auto!important;padding:4px 9px 5px!important;border-radius:12px;--d:-30px;box-shadow:0 3px 0 rgba(20,24,44,.5)}
+.duo .c0 .hpb{border-color:#2f4f96}.duo .c1 .hpb{border-color:#a2321f;--d:30px}
+.duo .hpb.lit{background:#fff0c4;border-color:var(--kin);box-shadow:0 0 0 2px var(--kin),0 3px 10px rgba(0,0,0,.4)}
+.duo .hpb .r1 b{flex:1;font-size:15px}.duo .hpb .r2{gap:6px}.duo .hpb .lv{font-size:12px;color:var(--usu)}.duo .hpb .num{font-size:12px;white-space:nowrap;min-width:54px;text-align:right}.duo .hpb .bar{height:9px}
+.duo .bcam{top:calc(160px + var(--sa))}.duo .bcam.bspd{top:calc(202px + var(--sa))}
+.duo .bbot{min-height:0;width:min(760px,100%)}.duo .bmsg{min-height:76px;padding:11px 18px;font-size:17px;line-height:1.55}.duo.choose .bmsg{min-height:0;padding:6px 18px;font-size:16px}
+.duo .c4{grid-template-columns:1fr 1fr}.duo .c4.c3{grid-template-columns:1.2fr 1fr 1fr}.duo .c4 .it.off{filter:grayscale(.8) brightness(.8)}
+.duo .mvb{min-height:72px}.duo .rch{font-size:12px}.duo .rch.foes{color:#a2321f}.duo .rch.all{color:#fff;background:#a2321f;border-radius:5px;padding:0 6px}.duo .mvn .m3 em{color:#d0402a}
+.aim{display:grid;grid-template-columns:1fr 1fr;gap:8px}.aimb,.aim .back{min-height:58px;background:var(--kami);border:3px solid #a2321f;border-radius:12px;padding:5px 10px}.aimb.ally{border-color:#3c8a4a}.aimb.on,.aim .back.on{background:#fff0c4}.aimb.on::before,.aim .back.on::before{display:none}.aim .back{grid-area:auto;border-color:#bfb08a;background:#e9dfc8;justify-content:center;text-align:center}
+.aimc{display:grid;grid-template-columns:1fr auto;gap:3px 8px;align-items:center;width:100%}.aimc b{font-weight:400;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:1/-1}.aimc .bar{height:8px;display:block}.aimc em{font-size:12px;color:var(--usu)}.aimc em.up{color:#d0402a}.aimc em.dn{color:#4a5f92}
+.aimc.pk{grid-template-columns:44px 1fr auto}.aimc.pk canvas{width:44px;height:44px;grid-row:1/3}.aimc.pk b{grid-column:2/-1}
+.logo.colo h1{font-size:clamp(50px,13vw,112px);letter-spacing:.06em;line-height:1.05;display:grid;justify-items:center}.logo.colo h1 em{font-size:.72em;margin:0;letter-spacing:.04em}.logo.colo p{display:inline-block;margin:12px auto 0;padding:3px 16px;border-radius:99px;background:rgba(20,24,44,.72);color:#fff;text-shadow:none}.logo.colo .rec{background:rgba(160,50,30,.85)}.logo.colo{display:grid;justify-items:center}
+.result{flex-direction:column;align-items:center;justify-content:space-between;padding:calc(90px + var(--sa)) 18px calc(34px + var(--sb))}.logo.res p{display:inline-block;padding:3px 18px;border-radius:99px;background:rgba(20,24,44,.72);color:#fff;text-shadow:none}.logo.res.lose h1{filter:saturate(.3) brightness(.85)}
+@media(min-width:900px){.duo .bcam{top:calc(16px + var(--sa));right:50%;transform:translateX(50%)}.duo .bcam.bspd{top:calc(58px + var(--sa))}}
+@media(max-height:500px){.duoc .bx{grid-template-columns:1fr 1fr}.duoc{max-width:none}.duo .hpb .num{min-width:0;font-size:11px}.duo .bcam{top:calc(78px + var(--sa));right:calc(12px + var(--sr));transform:none}.duo .bcam.bspd{top:calc(118px + var(--sa))}.duo .bmsg{min-height:50px}.duo .mvb{min-height:54px}.duo .mvn .m3{display:none}.duo .mv{grid-template-columns:1fr 170px;grid-template-areas:'g i' 'g b'}.duo .aim{grid-template-columns:repeat(4,1fr)}.duo .c4{grid-template-columns:1fr 1fr}.result{padding-top:20px}.logo.colo h1{font-size:44px}}
+.duo .bmsg.talkm::after{content:'ふれると次へ ▼';position:absolute;right:16px;bottom:8px;font-size:12px;color:var(--shu);animation:fin .6s .8s both}.duo .bmsg{position:relative}.duo .bmsg.talkm{padding-bottom:30px}
+.duo.end .bcam,.duo.end .btopb{display:none}
