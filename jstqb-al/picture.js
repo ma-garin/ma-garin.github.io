@@ -154,7 +154,7 @@ function clip(S, bg, more) {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) owner?.stop(); });
 // 一覧に出す小さな図。具体例の1コマ目の部品を1つだけ、地の上に出す
-function thumb(s) { const cv = h('canvas', { class: 'th', 'aria-hidden': 'true', width: 312, height: 216 }), p = { cv, step() { if (p.v === ver) return; p.v = ver; const c = cv.getContext('2d'), q = s.prop?.[0] || { i: 'list', t: '' }; c.setTransform(2.4, 0, 0, 2.4, 0, 0); c.fillStyle = PAPER; c.fillRect(0, 0, 130, 90); face(c, 8, 8, 114, 74, 14, WHITE); text(c, name(q), 18, 13, 94, 17, { w: 800, col: q.i === 'bug' ? RED : INK }); draw(c, q, 18, 41, 94, 33, 1, q.i === 'bug'); } }; cv._p = p; io.observe(cv); p.step(); return cv; }
+function thumb(s) { const d = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 1))), cv = h('canvas', { class: 'th', 'aria-hidden': 'true', width: 104 * d, height: 72 * d }), p = { cv, step() { if (p.v === ver) return; p.v = ver; const c = cv.getContext('2d'), q = s.prop?.[0] || { i: 'list', t: '' }; c.setTransform(.8 * d, 0, 0, .8 * d, 0, 0); c.fillStyle = PAPER; c.fillRect(0, 0, 130, 90); face(c, 8, 8, 114, 74, 14, WHITE); text(c, name(q), 18, 13, 94, 17, { w: 800, col: q.i === 'bug' ? RED : INK }); draw(c, q, 18, 41, 94, 33, 1, q.i === 'bug'); } }; cv._p = p; io.observe(cv); p.step(); return cv; }
 // 前は案内役の絵を出していた。今は絵を出さず、文章だけを返す
 function coach(f, ...kids) { return h('div', {}, ...kids); }
 window.Pic = { thumb, coach, from, act, one, reel, manga, clip, stop: () => owner?.stop(), AW, AH, live, kind: frame };

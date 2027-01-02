@@ -2,7 +2,7 @@
 // 章の番号と試験の記号は、学習目的の番号（例：TA-3.1.1）から読み取る。足し方は README.md
 window.EXAMS = {
   ta: {
-    card: 'card-ta.webp?v=14', about: 'テスト技法、リスク、欠陥予防', // 一覧に出すカード
+    card: 'card-ta.webp?v=15', about: 'テスト技法、リスク、欠陥予防', // 一覧に出すカード
     hours: 20.25, // 公式シラバスに書かれた、研修の最低時間
     code: 'ALTA', name: 'テストアナリスト', ver: 'V4.0', bg: '#12396b', tone: '',
     lv: 'K', pt: { 2: 1, 3: 2, 4: 3 }, // レベルの呼び名と、レベルごとの配点
@@ -14,7 +14,7 @@ window.EXAMS = {
     game: ['技法で見つける', 'テスト技法を使って自分でテストを組み立て、隠れた不具合を見つけます。内容は毎回変わります。'],
   },
   tm: {
-    card: 'card-tm.webp?v=14', about: '計画、見積り、チームづくり',
+    card: 'card-tm.webp?v=15', about: '計画、見積り、チームづくり',
     hours: 22.75,
     code: 'ALTM', name: 'テストマネジメント', ver: 'V3.0', bg: '#0f4a4d', tone: 'tm',
     lv: 'K', pt: { 2: 1, 3: 2, 4: 3 },
