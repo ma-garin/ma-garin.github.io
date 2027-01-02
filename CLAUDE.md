@@ -32,3 +32,11 @@ node tools/guard.mjs check  # 全部に入っていれば 0 で終わる
 | 灯守と夜のくじら | 図鑑の「敵」で `T.TOMO` が見つからず、絵と説明が出ない → `TOMO` |
 | ヨリビ | 横向きのスマホで、メニューの「とじる」が画面の外に出る → `@media(max-height:430px)` で2列 |
 | ヨリビ | 勝負で倒したあと「いれかえる」を選ぶと、「倒れた」と同じ質問がくり返され、経験値も重ねて入る → `swap` に `quiet` を足し、`next` で次の相手が出てから効果と勝ち負けを調べる（`yoribi3d/src/game.js` の `swap`・`next` と同じ形） |
+
+## ゲーム一覧の場所
+
+一覧は `games/index.html`（https://ma-garin.github.io/games/）。`himori/index.html` は、そこへ移すだけのページで、一覧を書き戻さない。
+
+- カードを足す・直すとき：`games/index.html`、`games/sw.js` のファイル一覧を直し、`games/index.html` の `V`・`T` と `games/ver.json`、`games/sw.js` の版をそろえて変える
+- カードの絵とアイコンは、いまも `himori/` に置いてある
+- ゲームから一覧へ戻るリンクは `../himori/` のままでよい（自動で `games/` に移る）
