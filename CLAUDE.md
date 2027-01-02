@@ -40,3 +40,4 @@ node tools/guard.mjs check  # 全部に入っていれば 0 で終わる
 - カードを足す・直すとき：`games/index.html`、`games/sw.js` のファイル一覧を直し、`games/index.html` の `V`・`T` と `games/ver.json`、`games/sw.js` の版をそろえて変える
 - カードの絵とアイコンは、いまも `himori/` に置いてある
 - ゲームから一覧へ戻るリンクは `../himori/` のままでよい（自動で `games/` に移る）
+- 一覧の「更新を確認」は、各ゲームの `ver.json`・`ver.js`（対戦アクションは `sw.js` の `C`）を見て、新しい版を知らせる。ゲームを足すときは、`games/index.html` の `K` の `games` に1行足す
