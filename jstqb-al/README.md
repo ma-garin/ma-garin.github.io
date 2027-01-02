@@ -15,7 +15,7 @@
    - `gif`：順に変わる図、`pics`：段落の図、`manga`：具体例の絵、`mv`：動画の場面の範囲
 4. 教本と用語を `BOOK` などに足す（`book-data.js` と同じ形。なくても動く）
 5. 入口の「学習する」に出すカードの絵を置き、`exams.js` の `card` と `about` に書く（カードは自動で増える）
-6. `index.html` と `sw.js` のファイル一覧に足し、`sw.js` の版と、`index.html`・`himori/index.html` の `?v=` を1つ上げる（公開の直後に、新旧のファイルが混ざるのを防ぐ）
+6. `index.html` と `sw.js` のファイル一覧に足し、`sw.js` の版と、`index.html`・`games/index.html` の `?v=` を1つ上げる（公開の直後に、新旧のファイルが混ざるのを防ぐ）
 
 ゲーム（`spot.js` の「不具合さがし」、`hunt.js` の技法のゲーム、`labs.js` の基礎練習）は任意。ない試験では、ゲームの画面が空になる。
 
