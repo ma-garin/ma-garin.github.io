@@ -269,8 +269,71 @@ button.wc{cursor:pointer;min-height:62px;display:flex;flex-direction:column;just
 @media(max-height:500px) and (min-width:621px){.summ.tw .sgrid{grid-template-columns:190px 1fr}.tw .sleft{padding:8px}.tw .sleft .pic{--s:118px!important}.tw .sname{flex-wrap:wrap;gap:0 6px}.tw .sname b{font-size:17px}.tw .snav .btn{min-height:44px;padding:4px;font-size:14px}.wbtns{grid-template-columns:repeat(4,1fr)}.wbtns .btn{font-size:14px;padding-inline:2px}.forget .wbtns{grid-template-columns:1fr 1fr}.tw .stabs{margin-bottom:4px}.tw .sright{min-height:0;padding:8px}}
 @media(prefers-reduced-motion:reduce){.whalo{display:none}}
 .logo h1 em{display:inline-block;font-style:normal;font-size:.5em;letter-spacing:.02em;margin-left:.12em;vertical-align:.12em;color:#ffd27a}@media(orientation:portrait){.logo h1{font-size:clamp(60px,20.5vw,150px)!important;white-space:nowrap}}
+.ic.lamp[data-lantern]{background:linear-gradient(var(--c) 0 24%,#fff 24% 81%,var(--c) 81%);border:2px solid var(--c);border-radius:38% 38% 32% 32%;color:#2b3954;display:grid;place-items:center;font:bold 13px sans-serif;box-shadow:0 -2px #34334a,0 2px #34334a}
+.ic.lamp[data-lantern=take]{border-radius:5px}.ic.lamp[data-lantern=garasu]{border-radius:50%}.ic.lamp[data-lantern=hajime]{transform:skew(-12deg)}.ic.lamp[data-lantern=naga]{border-radius:12px 12px 4px 4px}
+.bagAct{float:right;margin-left:8px;background:#ffe395;color:#27354d;min-height:44px;padding:0 14px;font-size:16px;border-radius:12px}
+.hpb.litK{border-color:#a74917;box-shadow:0 0 0 2px #ffce60,0 3px 12px #ff9e37}.hpb .r1{gap:3px;align-items:center}.hpb .r1 b{min-width:0;text-overflow:ellipsis;overflow:hidden;font-size:clamp(12px,3.8vw,16px)}.typeMark{display:grid;place-items:center;border-radius:50%;width:19px;height:19px;flex:none;color:white;font:bold 12px sans-serif;text-shadow:0 1px 2px #111}
+.bcam.bmode{top:calc(103px + var(--sa));padding:6px;font-size:12px}.bcam.blamp{top:calc(148px + var(--sa));font-size:12px}
+@media(max-height:500px){.bcam.bmode{top:calc(16px + var(--sa));right:calc(100px + var(--sr))}.bcam.blamp{top:calc(63px + var(--sa));right:calc(100px + var(--sr))}}
+@media(orientation:portrait){.hpb.s0{width:min(54vw,245px);padding-inline:8px}}
 </style>
-</head>
+<style>
+/* 会話：立ち絵と、紺と金の会話枠（art/b284.png の右側が目標） */
+.lanternTalk{overflow:hidden;background:linear-gradient(0deg,#0d1828b8 0,#0d182840 34%,transparent 62%)}
+.lanternTalk .stage{position:absolute;inset:0;pointer-events:none}
+.lanternTalk>img,.lanternTalk .by{position:absolute;pointer-events:none;object-fit:contain;object-position:50% 100%;background:50% 100%/contain no-repeat}
+.lanternTalk>img{z-index:2;left:50%;bottom:var(--tb);width:var(--tw);height:var(--th);transform:translateX(-50%) translateX(var(--tx,0px));filter:drop-shadow(0 3px 10px #06102466)}
+.lanternTalk .by{z-index:1;bottom:calc(var(--tb) + var(--th)*.14);width:calc(var(--tw)*.74);height:calc(var(--th)*.74);filter:brightness(.8) saturate(.86) blur(.7px)}
+.lanternTalk.sr .by{right:calc(var(--tw)*-.2)}.lanternTalk.sh .by{left:calc(var(--tw)*-.24)}
+.lanternTalk .yrBack{position:absolute;z-index:3;pointer-events:none;bottom:calc(var(--tb) - 6px);width:calc(var(--tw)*.98);aspect-ratio:1;filter:brightness(1.06) blur(1.1px) drop-shadow(0 0 10px #06102470)}
+.lanternTalk .yrBack canvas{width:100%;height:100%;display:block}
+.lanternTalk.sr .yrBack{left:calc(var(--tw)*-.4)}.lanternTalk.sh .yrBack{right:calc(var(--tw)*-.42)}
+/* 会話のあいだは、地図と操作のボタンを引っこめる */
+body:has(.lanternTalk) :is(#mini,#btnMenu,#btnA,#btnR,#btnV,#btnView,.rbtn,#hint,#ztag){opacity:0!important;pointer-events:none!important;transition:opacity .2s}
+.lanternTalk.in>img{animation:ytIn .28s cubic-bezier(.2,.8,.3,1) both}
+@keyframes ytIn{from{opacity:0;transform:translateX(-50%) translateX(var(--tx,0px)) translateY(18px)}}
+.lanternTalk .msg{z-index:4;min-height:134px;margin:0 auto;padding:34px 30px 30px;border:0;background:none;box-shadow:none;color:#1d2946;font:700 clamp(16px,4.6vw,20px)/1.7 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif;letter-spacing:.02em}
+.lanternTalk .msg::before,.lanternTalk .msg::after{content:"";position:absolute;inset:0;z-index:-1}
+/* 角を内がわへくぼませた枠。外から 紺・金・紺・生成り・金の細い線 */
+.lanternTalk .msg::before{border:20px solid transparent;border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cg fill='none' stroke-linejoin='round'%3E%3Cpath id='p' d='M15 2h50a13 13 0 0 0 13 13v50a13 13 0 0 0-13 13H15A13 13 0 0 0 2 65V15A13 13 0 0 0 15 2z' fill='%23fdf5e4' stroke='%23131f3c' stroke-width='3.6'/%3E%3Cpath d='M16.6 4.4h46.8a14 14 0 0 0 12.2 12.2v46.8a14 14 0 0 0-12.2 12.2H16.6A14 14 0 0 0 4.4 63.400V16.600A14 14 0 0 0 16.600 4.400z' stroke='%23d9a441' stroke-width='1.700'/%3E%3Cpath d='M18 8.200h44A16 16 0 0 0 71.800 18v44A16 16 0 0 0 62 71.800H18A16 16 0 0 0 8.200 62V18A16 16 0 0 0 18 8.200z' stroke='%23dcc79c' stroke-width='.9'/%3E%3C/g%3E%3C/svg%3E") 20 fill/20px stretch;filter:drop-shadow(0 6px 14px #06102470)}
+.lanternTalk .tag{left:22px;top:-17px;min-width:116px;padding:5px 26px 6px;text-align:center;border-radius:0;background:none;box-shadow:none;color:#fff8e6;font-size:17px;line-height:1.35;letter-spacing:.14em;text-indent:.14em}
+.lanternTalk .tag::before{content:"";position:absolute;inset:0;z-index:-1;border:11px solid transparent;border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M9 1.500h26a7.500 7.500 0 0 0 7.500 7.500v26a7.500 7.500 0 0 0-7.500 7.500H9A7.500 7.500 0 0 0 1.500 35V9A7.500 7.500 0 0 0 9 1.500z' fill='%231b2c55' stroke='%230f1a35' stroke-width='2.400'/%3E%3Cpath d='M10.200 3.800h23.600a8.500 8.500 0 0 0 6.400 6.400v23.600a8.500 8.500 0 0 0-6.400 6.400H10.200a8.500 8.500 0 0 0-6.400-6.400V10.200a8.500 8.500 0 0 0 6.400-6.400z' fill='none' stroke='%23dba945' stroke-width='1.500'/%3E%3C/svg%3E") 11 fill/11px stretch}
+.lanternTalk .next{right:auto;left:50%;bottom:13px;margin-left:-9px;width:18px;height:11px;border:0;background:#dba03a;clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 1px 0 #7d5414)}
+.lanternTalk{--tw:min(100vw,620px);--th:min(calc(100vh - 190px - var(--sb)),calc(var(--tw)*1.08));--tb:calc(124px + var(--sb))}
+@media(orientation:landscape){
+ .lanternTalk{--th:calc(100vh - 14px);--tw:calc(var(--th)*1.02);--tb:0px;justify-content:flex-end}
+ .lanternTalk>img{left:0;transform:none}
+ .lanternTalk.in>img{animation-name:ytInL}@keyframes ytInL{from{opacity:0;transform:translateX(-18px)}}
+ .lanternTalk .by{width:calc(var(--tw)*.72);height:calc(var(--th)*.72);bottom:96px}.lanternTalk.sr .by,.lanternTalk.sh .by{left:auto;right:-3vw}
+ .lanternTalk .yrBack{display:none}
+ .lanternTalk .msg{width:calc(100vw - var(--tw)*.9 - 30px);min-width:46vw;max-width:640px;margin:0;min-height:112px;padding:28px 28px 26px;font-size:clamp(15px,2.1vw,19px)}
+}
+@media(prefers-reduced-motion:reduce){.lanternTalk.in>img{animation:none}}
+</style>
+<style>
+.atlasSwitch{color:white;border:1px solid #ffdf95;border-radius:18px;padding:0 12px;height:40px;font-size:14px}
+.atlasBody{touch-action:pan-x pan-y;overflow:hidden}
+.atlasBody .mapb{min-height:0;container-type:size}
+.atlasFit{display:grid;place-items:center;overflow:hidden;background:#7cc4de}
+.atlasFit .mapw{width:min(100cqw,calc(100cqh * var(--ratio)));overflow:hidden}
+.atlasFit .mt{width:8px;height:8px;border-radius:50%;padding:0;font-size:0;border:1px solid white}
+.atlasFit .mt.no{opacity:.55}.atlasBody .me{animation:none;box-shadow:0 0 0 2px #72261d;pointer-events:none}
+.atlasBody .tip{margin:0}
+@media(max-width:365px){.scr.map .shead{padding-left:6px}.scr.map .shead h2{font-size:16px}.atlasSwitch{padding:0 7px;font-size:12px}}
+
+.bagacts{display:flex;gap:8px;flex:none}.bagacts .bagAct{float:none;margin:0;flex:1;min-height:48px;font-size:17px}.bagacts .bagAct.sub{background:#efe3c8}
+.ic.lampi{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;transform:none!important;width:30px;height:30px;margin:-2px}.ic.lampi svg{width:100%;height:100%;display:block}
+.bcam.blamp{display:flex;align-items:center;gap:5px}.bcam.blamp .ic{width:22px;height:22px;margin:-2px 0 -2px -4px;font-size:10px}.bcam.blamp .ic.lampi{background:#fff8ea!important;border-radius:50%!important;padding:2px}
+.hpb .own{border-radius:4px;background:#fff;color:#7a5200;border:1px solid #c99a2a;width:auto;height:17px;line-height:15px;padding:0 3px;font-size:10px;flex:none}
+.hpb .lv{flex:none}.hpb .sx{flex:none}
+@media(max-height:500px){.bcam.bmode{top:calc(60px + var(--sa));right:calc(12px + var(--sr))}.bcam.blamp{top:calc(100px + var(--sa));right:calc(12px + var(--sr))}
+.hpb.s0{width:226px;padding:4px 10px 5px}.hpb.s0 .xn{display:none}.hpb.s1{width:236px}.hpb .r3{line-height:1.15}}
+@media(max-height:500px){.scr.bag .sbody{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;gap:8px 12px;overflow:hidden}.scr.bag .stabs{grid-column:1/3}.scr.bag .ilist{grid-column:1;grid-row:2/5;min-height:0}.scr.bag .desc{grid-column:2;grid-row:2;min-height:0;overflow-y:auto}.scr.bag .bagacts{grid-column:2;grid-row:3}.scr.bag .money{grid-column:2;grid-row:4}}
+.map .mt.fly::after{content:"";position:absolute;inset:-12px -8px}
+.mvo .hpb.s0{bottom:var(--mb,calc(320px + var(--sb)))!important}.mvo .bcam.blamp{display:none}
+.desc .ic{float:left;margin:2px 12px 2px 0;width:42px;height:42px;font-size:20px;line-height:42px}.desc .ic.lampi{background:#fff8ea!important;border-radius:50%!important;padding:4px;width:42px;height:42px;margin:2px 12px 2px 0}
+.msg .giv{position:absolute;right:18px;top:-30px;width:56px;height:56px;font-size:26px;line-height:50px;background:#fff8ea!important;color:#2b3a5c;border:3px solid var(--ai)!important;border-radius:50%!important;padding:5px;display:grid;place-items:center}
+</style></head>
 <body>
 <canvas id="gl" tabindex="0" aria-label="ゲーム画面"></canvas>
 <button id="btnMenu" class="rbtn" type="button" aria-label="メニュー" hidden><span>メニュー</span></button>
