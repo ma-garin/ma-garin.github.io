@@ -30,13 +30,20 @@
   const ALT = { p: ['e', 'c'], e: ['p'], g: ['d'], x: ['b'] }, pick = (k, E) => [k].concat(ALT[k] || []).find(q => q && (E || '').includes(q)) || '';
   /* 使う絵を決める。右に立つ人は元の絵。左に立つ人は右向きの絵。右向きにその表情がまだなければ、表情つきの元の絵を反転する */
   const art = (w, side, k) => { const R = !side && TR[w], e = pick(k, T[w][4]); return R && (!e || pick(k, R[4])) ? { n: w + '_r', F: R, flip: false } : { n: w, F: T[w], flip: !side }; };
+  /* 土台の絵と表情を1枚のキャンバスに合成してから出す(絵を重ねて置くと、描画の重い場面で出遅れて空白になることがある) */
+  const CW = 960, CH = 1200, IM = {}, load = n => IM[n] || (IM[n] = new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete IM[n]; ng(n); }; i.src = src(n); }));
   HG.bust = function (side) {
-    const b = document.createElement('div'), m = document.createElement('img'); b.className = 'fbu ' + (side ? 'r' : 'l'); m.alt = ''; b.appendChild(m); let who = null, now = '', n = (Math.random() * 60) | 0, P = {}, tok = 0, ex = '';
-    const show = k => { for (const s in P) P[s].style.visibility = s === k ? 'visible' : 'hidden'; };
-    const mood = (k, t) => { const e = pick(k, Object.keys(P).join('')); if (e && t) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); } ex = e; show(ex); };
-    const put = a => { now = a.n; m.src = src(a.n); b.classList.toggle('flip', a.flip); Object.keys(P).forEach(q => P[q].remove()); P = {}; const [x, y, ww, h, E] = a.F; (E || '').split('').forEach(s => { const i = document.createElement('img'); i.alt = ''; i.src = src(a.n + '_' + s); i.style.cssText = 'left:' + x + '%;top:' + y + '%;width:' + ww + '%;height:' + h + '%;visibility:hidden'; i.className = 'fp'; b.appendChild(i); P[s] = i; }); };
+    const b = document.createElement('div'), m = document.createElement('canvas'), c2 = m.getContext('2d'); m.width = CW; m.height = CH; b.className = 'fbu ' + (side ? 'r' : 'l'); b.appendChild(m); let who = null, now = '', tok = 0;
+    const draw = (a, base, face) => {
+      c2.globalCompositeOperation = 'source-over'; c2.clearRect(0, 0, CW, CH); c2.drawImage(base, 0, 0, CW, CH);
+      if (face) { const [x, y, w, h] = a.F; c2.drawImage(face, (x * CW) / 100, (y * CH) / 100, (w * CW) / 100, (h * CH) / 100); }
+      const g = c2.createLinearGradient(0, 0, 0, CH); g.addColorStop(0.84, '#000'); g.addColorStop(0.99, 'transparent'); c2.globalCompositeOperation = 'destination-in'; c2.fillStyle = g; c2.fillRect(0, 0, CW, CH); b.classList.toggle('flip', a.flip);
+    };
     return { b, has: () => who, dim(v) { b.classList.toggle('dim', v); },
-      set(w, k) { k = k || ''; const a = art(w, side, k), same = w === who; if (same && a.n === now) return mood(k, k !== ex); who = w; ex = ''; const c = ++tok; if (!same) { now = ''; b.classList.remove('in', 'hit'); } HG.castLoad(w); const e1 = pick(k, a.F[4]); Promise.all([a.n].concat(e1 ? a.n + '_' + e1 : []).map(pre)).then(() => { if (c !== tok) return; put(a); mood(k, same); if (!same) (m.decode ? m.decode() : Promise.resolve()).catch(() => {}).then(() => { if (c !== tok) return; void b.offsetWidth; b.classList.add('in'); }); }); this.nx = k; },
-      tick(talk) { n++; b.classList.toggle('tk', !!talk); if (ex) return; show(talk && ((n >> 2) & 1) ? 't' : !talk && n % 78 < 4 ? 'k' : ''); } };
+      set(w, k) {
+        k = k || ''; const a = art(w, side, k), e = pick(k, a.F[4]), key = a.n + (e && '_' + e), same = w === who; if (same && key === now) return; who = w; now = key; const c = ++tok; if (!same) b.classList.remove('in', 'hit'); HG.castLoad(w);
+        Promise.all([load(a.n), e ? load(a.n + '_' + e).catch(() => null) : null]).then(([p, q]) => { if (c !== tok) return; draw(a, p, q); b.dataset.art = key; if (!same) { void b.offsetWidth; b.classList.add('in'); } else if (e) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); } }).catch(() => { if (c === tok) now = ''; });
+      },
+      tick(talk) { b.classList.toggle('tk', !!talk); } };
   };
 })(window);
