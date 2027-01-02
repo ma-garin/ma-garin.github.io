@@ -56,7 +56,7 @@
   function busy(fn, need) {
     $('#tip').textContent = TIPS[(Math.random() * TIPS.length) | 0]; load.classList.add('on'); const keep = mode; mode = 'load';
     const go = () => { mode = keep; fn(); g.requestAnimationFrame(() => g.requestAnimationFrame(() => load.classList.remove('on'))); };
-    g.requestAnimationFrame(() => g.requestAnimationFrame(() => { if (!need) return go(); let d = 0; const f = () => { if (!d) { d = 1; go(); } }; HG.RIG.warm(need).then(f); setTimeout(f, 12000); }));
+    g.requestAnimationFrame(() => g.requestAnimationFrame(() => { if (!need) return go(); let d = 0; const f = () => { if (!d) { d = 1; go(); } }; Promise.all([HG.RIG.warm(need), HG.artWarm ? HG.artWarm() : 0]).then(f); setTimeout(f, 12000); }));
   }
   const arenaKey = a => Object.keys(HG.ARENAS).find(k => HG.ARENAS[k] === a);
 
@@ -83,7 +83,7 @@
   /* ---------- タイトル ---------- */
   function title() {
     fight = null; last = null; back = null;
-    const s = screen('title', 'title'), head = el('div', 'logo'); const lg = el('div', 'lg'); lg.append(el('b', '', 'ハコニワ'), el('i', '', 'ギア')); head.appendChild(lg); const ky = el('img', 'key'); ky.alt = ''; ky.src = 'cast/sora.webp?v=3109c4dadb'; s.appendChild(ky); head.appendChild(el('p', '', '5つの部位を組み替える 箱庭バトルRPG'));
+    const s = screen('title', 'title'), head = el('div', 'logo'); const lg = el('div', 'lg'); lg.append(el('b', '', 'ハコニワ'), el('i', '', 'ギア')); head.appendChild(lg); const ky = el('img', 'key'); ky.alt = ''; ky.src = 'cast/sora.webp?v=3ee4c48f47'; s.appendChild(ky); head.appendChild(el('p', '', '5つの部位を組み替える 箱庭バトルRPG'));
     const m = el('div', 'tstart'), st = el('button', 'push', isKb() ? 'PUSH ENTER' : 'TAP TO START'), sm = el('div', 'tsm'), stop = b => { b.addEventListener('click', e => e.stopPropagation()); return b; }; st.type = 'button';
     const snd = stop(btn(save.mute ? '音 OFF' : '音 ON', () => { save.mute = !save.mute; A.setMute(save.mute); persist(); snd.lastChild.textContent = save.mute ? '音 OFF' : '音 ON'; }, 'btn small', 'sound'));
     const q = document.querySelector('meta[name=build]'), ok = q && q.content === BUILD, lb = stop(landBtn()); lb.classList.add('small'); sm.append(snd, lb); m.append(st, sm, el('p', 'ver', ok ? 'Ver.' + BUILD : '古いファイルが残っています。ページを再読み込みしてください'));
@@ -563,7 +563,7 @@
     A.setMute(save.mute);
     try { view = new HG.View($('#gl'), pops); } catch (e) { $('#tip').textContent = 'このブラウザでは3D表示（WebGL2）を使えません。別のブラウザで開いてください。'; throw e; }
     $('#gl').addEventListener('webglcontextrestored', () => g.location.reload());
-    view.setQuality(HG.forceQ || save.gq); HG.debug.view = view; title(); g.requestAnimationFrame(loop); g.requestAnimationFrame(() => g.requestAnimationFrame(() => load.classList.remove('on')));
+    view.setQuality(HG.forceQ || save.gq); HG.debug.view = view; title(); if (HG.artWarm) setTimeout(HG.artWarm, 1200); g.requestAnimationFrame(loop); g.requestAnimationFrame(() => g.requestAnimationFrame(() => load.classList.remove('on')));
   }
   function boot(hot) { const f = document.fonts, w = f && f.load ? Promise.race([Promise.all([f.load('800 20px "MP"', 'ハコニワ汐見'), f.load('500 20px "MP"', 'あ'), f.load('800 20px Oxanium', 'A')]), new Promise(r => setTimeout(r, 2500))]).catch(() => 0) : Promise.resolve(); w.then(() => g.requestAnimationFrame(() => start(hot))); }
   const H = g.claude && g.claude.hot;

@@ -57,6 +57,22 @@
     seats(x, z, n, c) { const P = this.P; for (let r = 0; r < 3; r++) for (let i = 0; i < n; i++) { P.box(c || 'R', 0.62, 0.12, 0.6, x + i * 0.82, 0.5 + r * 0.42, z - r * 0.85, { b: 0.03 }); P.box(c || 'R', 0.62, 0.6, 0.1, x + i * 0.82, 0.8 + r * 0.42, z - r * 0.85 - 0.28, { b: 0.03 }); } for (let r = 0; r < 3; r++) P.box('F', n * 0.82 + 0.2, 0.42 * (r + 1), 0.85, x + (n - 1) * 0.41, 0.21 * (r + 1), z - r * 0.85, { b: 0.02 }); return this.solid(x + (n - 1) * 0.41, z - 0.85, n * 0.82 + 0.3, 2.6); }
   }
 
+  /* ---------- 素材の差し替え口 ----------
+     家具: skin に prop_部屋_名前 か prop_名前 があれば、その絵を当たり判定と同じ場所に立てる(当たり判定は変えない)
+     床と壁: room_部屋_floor、room_部屋_wall。人物: cast/名前_s.webp(前・後ろ・右の3方向) */
+  const PT = {}, ptex = (n, rep) => { const k = n + (rep || ''); if (PT[k]) return PT[k]; const t = PT[k] = new T.Texture(), i = new Image(); t.encoding = T.sRGBEncoding; t.anisotropy = 4; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; i.onload = () => { t.image = i; t.needsUpdate = true; t.ratio = i.height / i.width; (t.todo || []).forEach(f => f()); }; i.src = HG.skin(n); return t; };
+  const skinOf = (m, n) => [`prop_${m.id}_${n}`, `prop_${n}`].find(k => HG.skin(k));
+  ['shelf', 'desk', 'pc', 'holo', 'sofa', 'plant', 'crate', 'bench', 'tree', 'hedge', 'fence', 'lamp', 'house', 'machine', 'belt', 'counter', 'seats'].forEach(n => {
+    const old = Lay.prototype[n]; if (!old) return; Lay.prototype[n] = function (...a) {
+      const k = this.C && skinOf(this.m, n); if (!k) return old.apply(this, a); const P = this.P, W = this.W, s0 = this.S.length, sg = this.sign; this.P = this.W = NP; this.sign = () => {}; old.apply(this, a); this.P = P; this.W = W; delete this.sign; const s = this.S[s0] || [a[0], a[1], 1, 1], [x, z, w, d] = s, t = ptex(k), wd = (w + d) * Math.SQRT1_2 * 1.06;
+      const m = new T.Mesh(this.C.keep(new T.PlaneGeometry(1, 1).translate(0, 0.5, 0)), this.C.keep(new T.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.35, side: T.DoubleSide }))); const fit = () => { m.scale.set((w < d ? -1 : 1) * wd, wd * (t.ratio || 1) / Math.cos(0.62), 1); }; m.position.set(x + w / 2, 0, z + d / 2); m.position.x = x + (w + d) / 4; m.position.z = z + (w + d) / 4; m.rotation.y = PI / 4; m.renderOrder = 3; t.ratio ? fit() : (t.todo = t.todo || []).push(fit); this.C.group.add(m); return this;
+    };
+  });
+  { const old = Lay.prototype.room; Lay.prototype.room = function (wall, trim, h) {
+    const k = this.C && HG.skin(`room_${this.m.id}_wall`); if (!k) return old.call(this, wall, trim, h); const P = this.P, H = h || 3.3, { w, d } = this.m; this.slab();
+    const mk = (len, x, z, r) => { const t = ptex(`room_${this.m.id}_wall`, 1).clone(); const src = ptex(`room_${this.m.id}_wall`, 1), set = () => { t.image = src.image; t.repeat.set(Math.max(1, Math.round(len * (src.ratio || 1) / H)), 1); t.needsUpdate = true; }; src.ratio ? set() : (src.todo = src.todo || []).push(set); const m = new T.Mesh(this.C.keep(new T.PlaneGeometry(len, H)), this.C.keep(new T.MeshStandardMaterial({ map: t, roughness: 0.9 }))); m.position.set(x, H / 2, z); m.rotation.y = r; m.receiveShadow = true; this.C.group.add(m); };
+    mk(w, 0, -d / 2, 0); mk(d, -w / 2, 0, PI / 2); return this; }; }
+
   /* ---------- 場所 ---------- */
   const check = (a, b, s) => `vec2 q=floor(p/${(s || 1.4).toFixed(2)});dc=mix(vec3(${a}),vec3(${b}),mod(q.x+q.y,2.))*(.82+.36*fbm(p*.9,512.));`;
   const M = HG.TOWN = {
@@ -102,13 +118,14 @@
   };
   /* 対戦相手の立ち位置: [場所, x, z, 向き(0前 1奥 2右 3左)] */
   HG.SPOT = [['lab', 2.2, 0.2, 3], ['park', 7.8, 0.3, 0], ['station', -6.5, 4.8, 0], ['stadium', -9, 4.8, 0], ['stadium', 9, 4.8, 0], ['stadium', 0, -0.7, 0], ['park', -7.8, 0.3, 0], ['factory', -8, 4.8, 0], ['factory', 2.2, -6.6, 0], ['nation', -9, -0.1, 0], ['nation', -3, -0.1, 0], ['nation', 3, -0.1, 0], ['nation', 9, -0.1, 0], ['core', -8, 3.9, 0], ['core', 8, 3.9, 0], ['core', 2.3, -2, 0], ['core', -2.3, -5.2, 0]];
+  Object.keys(M).forEach(id => { M[id].id = id; });
   const solids = {}; HG.townSolid = id => { if (!solids[id]) { const k = new Lay(null, M[id]); M[id].lay(k); solids[id] = k.S; } return solids[id]; };
 
   /* ---------- 見た目を組み立てる ---------- */
   const PAL = { U: { c: 0xe9d3ae, f: 'matte' }, W: { c: 0xf0efe8, f: 'plastic' }, A: { c: 0x8fa3bd, f: 'paint' }, D: { c: 0x23283a, f: 'satin' }, T: { c: 0xf6f1e4, f: 'plastic' }, R: { c: 0xc23a2c, f: 'plastic' }, B: { c: 0x2b62b8, f: 'plastic' }, Y: { c: 0xe9ae22, f: 'plastic' }, V: { c: 0x3c8f36, f: 'matte' }, Q: { c: 0x5bb146, f: 'matte' }, O: { c: 0xd97b2a, f: 'plastic' }, N: { c: 0x6f4526, f: 'matte' }, L: { c: 0xc08a4e, f: 'matte' }, F: { c: 0x59606c, f: 'frame' }, M: { c: 0xc2c7cf, f: 'metal' }, K: { c: 0x191b20, f: 'rubber' }, G: { c: 0x5fd0ff, f: 'glow' }, H: { c: 0xff5fd0, f: 'glow' }, X: { c: 0xffe2a8, f: 'glow' } };
   Object.keys(M).forEach(id => { K0.BUILD['t_' + id] = C => {
     const m = M[id], L = new Lay(C, m), P = L.P = C.part(JSON.parse(JSON.stringify(PAL)), null, { wear: 0.12 }), [tx, tile, deco, refl] = m.floor; C.H = Math.max(m.w, m.d) / 2;
-    const f = C.mesh(new T.PlaneGeometry(m.w, m.d), HG.floorMat(C.tex(tx, 512), tile, deco, refl || 0), 0, 0, 0, 3); f.rotation.x = -PI / 2; f.receiveShadow = true; if (m.out) L.slab(); m.lay(L);
+    const f = C.mesh(new T.PlaneGeometry(m.w, m.d), HG.floorMat(C.tex(tx, 512), tile, deco, refl || 0), 0, 0, 0, 3); f.rotation.x = -PI / 2; f.receiveShadow = true; if (HG.skin(`room_${id}_floor`)) { const t = ptex(`room_${id}_floor`, 1); t.repeat.set(m.w / 6, m.d / 6); f.material = C.keep(new T.MeshStandardMaterial({ map: t, roughness: 0.9 })); f.layers.set(0); } if (m.out) L.slab(); m.lay(L);
     const day = m.base === 'DAY'; C.sky(day ? 'c=mix(vec3(.012,.022,.04),vec3(.03,.10,.14),.5+.5*r.y);' : m.base === 'DARK' ? 'c=vec3(.01,.012,.035);' : 'c=mix(vec3(.010,.016,.028),vec3(.03,.05,.075),.5+.5*r.y);'); if (!day) C.motes(30, 0xcfe4ff, 0.04, [m.w / 2, 4, m.d / 2], [0.04, 0.05, 0.02], 0.9);
     const I = K0[m.base]({}); I.fog = [m.base === 'DARK' ? 0x0a1a2c : 0x081420, 0.0006]; I.sun = [day ? 0xffc890 : I.sun[0], day ? 2.9 : m.base === 'DARK' ? 1.7 : 2.4, 9, 20, 6]; I.rim = [I.rim[0], 0.4, -12, 10, 8]; I.post = Object.assign({}, I.post, { dof: 0.12, vig: 0.5, bloom: 0.24, sat: 0.96, con: 1.12, far0: 40, far1: 120, expo: day ? 0.74 : m.base === 'DARK' ? 1.05 : 0.86 }); return I;
   }; });
