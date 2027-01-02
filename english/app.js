@@ -24,7 +24,9 @@ let tab='learn',kind='all',mode='en',cur=null,shown=false,again=[],last=null,rea
 const pad=n=>String(n).padStart(2,'0');
 const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const box=x=>P[x.id]?P[x.id][0]:NONE,note=t=>$('save').textContent=t;
-const items=()=>[...mine,...BI,...PHR,...CH,...WORDS],reindex=()=>{BY=new Map(items().map(x=>[x.id,x]))};
+const items=()=>[...mine,...BI,...PHR,...CH,...WORDS],reindex=()=>{const a=adult();WORDS=a?WA:WA.filter(x=>!NGW.has(x.w));PHR=a?PHRA:PHRA.filter(x=>!RUDE.test(x.u));BY=new Map(items().map(x=>[x.id,x]))};
+// 罵り言葉と、子どもに向かない単語。設定で「表示する」を選ぶか、もう学んだ記録がある人にだけ出す
+var WA=[],PHRA=[];const RUDE=/^(きつい|聞くだけ)$/,NGW=new Set('sex sexual breast abuse idiot jerk hell damn stupid flirt murder blackmail shoot affair pub alcohol cigarette beer wine bomb gun kill weapon drug'.split(' ')),adult=()=>S.ad!=null?S.ad==1:PHRA.some(x=>RUDE.test(x.u)&&P[x.id]);
 
 /* 保存：変わった項目だけを、文書ごとに1件ずつ順番に書く */
 const dirty=new Map(),busy=new Set();let ft=0;
@@ -90,7 +92,7 @@ $('mic').onclick=()=>{const x=cur,r=new SR(),m=$('said');hush();r.lang='en-US';r
 
 /* 仕分けと語彙診断 */
 let so=null;
-function sortStart(test){let l;if(test){l=[];for(let b=0;b<12;b++){const g=WORDS.slice(b*250,b*250+250),pick=new Set();while(pick.size<5)pick.add(g[Math.floor(Math.random()*250)]);l.push(...pick)}}else l=WORDS.filter(x=>box(x)==NONE&&!inB(x));
+function sortStart(test){let l;if(test){l=[];for(let b=0;b<12;b++){const g=WORDS.slice(b*250,b*250+250),pick=new Set();while(pick.size<5)pick.add(g[Math.floor(Math.random()*g.length)]);l.push(...pick)}}else l=WORDS.filter(x=>box(x)==NONE&&!inB(x));
  so={test,l,i:0,un:new Set(),ja:false,hist:[],res:[]};go('sort')}
 function sortDraw(){const pg=so.l.slice(so.i,so.i+12),end=!pg.length;$('sth').textContent=end?(so.test?'診断が終わりました':'仕分けが終わりました'):so.test?'語彙診断 '+(so.i/12+1)+' / '+Math.ceil(so.l.length/12):'知らない単語を押す';
  $('std').textContent=end?(so.test?'知っている単語は、3,000語のうち約'+est()+'語と推定しました。60語の自己申告による目安です。':'すべての単語を仕分けました。'):'意味がすぐ浮かばない単語だけを押してください。押さなかった単語は「知っている」として復習に出ません。';
@@ -105,7 +107,7 @@ $('su').onclick=()=>{const h=so.hist.pop();if(!h)return;revert({b:h.b.filter(([i
 
 /* 聞き流し */
 function lists(){const t=day(),L=[['start','レッスンで学んだ言葉',()=>{const r=BI.filter(x=>box(x)>=0);return r.length?r:BI.filter(x=>x.les==0)}],['today','今日の復習と新しい単語',()=>{const k=kind,m=mode;kind='all';mode='en';const q=queue();kind=k;mode=m;return q}],['learn','学習中のすべて',()=>items().filter(x=>box(x)>=0&&box(x)<5)]];
- ST.u.forEach((u,i)=>L.push(['e'+(i+1),'レッスン：'+u.t,()=>BI.filter(x=>x.f=='e'+(i+1))]));if(mine.length)L.push(['mine','自分の登録',()=>mine]);L.push(['chunk','チャンク50個の例文',()=>CH.map(c=>({...c,w:c.ex[0][0],j:c.ex[0][1],e:c.ex[1][0],x:c.ex[1][1]}))]);for(const u of['仕事でも使える','友人向け','旅行','きつい','聞くだけ'])L.push(['u-'+u,'表現：'+u,()=>PHR.filter(x=>x.u==u)]);
+ ST.u.forEach((u,i)=>L.push(['e'+(i+1),'レッスン：'+u.t,()=>BI.filter(x=>x.f=='e'+(i+1))]));if(mine.length)L.push(['mine','自分の登録',()=>mine]);L.push(['chunk','チャンク50個の例文',()=>CH.map(c=>({...c,w:c.ex[0][0],j:c.ex[0][1],e:c.ex[1][0],x:c.ex[1][1]}))]);for(const u of['仕事でも使える','友人向け','旅行',...(adult()?['きつい','聞くだけ']:[])])L.push(['u-'+u,'表現：'+u,()=>PHR.filter(x=>x.u==u)]);
  for(let s=1;s<=60;s++)L.push(['s'+s,'単語 '+((s-1)*50+1)+'〜'+s*50,()=>WORDS.filter(x=>x.s==s)]);return L}
 let lid='',ll=[],li=0;
 function lOpen(){chip('lsel',{list:'聞き流し',radio:'ラジオ'},lm,k=>{if(k==lm)return;if(run?.r)rSave();run=null;hush();lm=k;lOpen()});$('lw').hidden=lm!='list';$('rw2').hidden=lm!='radio';if(lm=='radio'){chip('rrate',{'0.85':'0.85倍','1.00':'1倍','1.15':'1.15倍'},(S.rr||1).toFixed(2),v=>{S.rr=+v;mark('settings/main',{rr:S.rr});if(run?.r)A.playbackRate=S.rr;lOpen()});radio()}else listenOpen()}
@@ -135,7 +137,7 @@ function home(){const t=day(),m=mins(D[t]),sum=tot(D[t]),C=2*Math.PI*56,r=Math.m
  retDraw();$('prog').innerHTML=`<i style="width:${kn/30}%"></i><i style="width:${le/30}%"></i>`;const rest=un+td,dd=new Date();dd.setDate(dd.getDate()+Math.ceil(rest/Math.max(1,S.max*.75)));
  $('progt').textContent=`定着 ${kn}語、学習中 ${le}語、これから ${rest}語。`+(S.est!=null?`診断では約${S.est}語を知っている見込みです（${S.estd.slice(5).replace('-','/')}）。`:'')+(rest?`今の設定なら、最後の単語に出会うのは${dd.getFullYear()}年${dd.getMonth()+1}月ごろです。`:'');
  const wk=[...Array(7)].map((_,i)=>day(i-6)),mx=Math.max(S.goal,...wk.map(d=>tot(D[d])));$('week').innerHTML=wk.map(d=>{const v=tot(D[d]),dt=new Date(d+'T00:00');return`<div><span>${v||''}</span><i style="height:${v/mx*82}%"></i><span>${d==t?'今日':'日月火水木金土'[dt.getDay()]}</span></div>`}).join('');
- yomi();document.body.dataset.wx=WX()?'all':'w';for(const[i,o]of[['wx',YX],['yk',YK],['yi',YI]]){$('set-'+i).innerHTML=Object.entries(o).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');$('set-'+i).value=document.body.dataset[i]}$('set-goal').value=S.goal;$('set-new').value=S.max}
+ yomi();document.body.dataset.wx=WX()?'all':'w';for(const[i,o]of[['wx',YX],['yk',YK],['yi',YI]]){$('set-'+i).innerHTML=Object.entries(o).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');$('set-'+i).value=document.body.dataset[i]}$('set-goal').value=S.goal;$('set-new').value=S.max;$('set-ad').value=adult()?1:0}
 /* 覚えている割合 */
 function retDraw(){const a=keep(()=>true),n=SL.map((_,i)=>i).filter(weak),big=(t,k,n)=>`<div><span>${t}</span><b>${pct(n,k)}</b><small>${n?n+'個のうち'+k+'個':'まだ記録がありません'}</small></div>`;$('ret').innerHTML=big('翌日',a[1],a[0])+big('1週間後',a[3],a[2]);
  $('rett').innerHTML=ST.u.map((u,i)=>{const r=keep(x=>x.f=='e'+(i+1));return r[0]||r[2]?`<tr><th>${esc(u.t)}</th><td>${pct(r[0],r[1])}</td><td>${pct(r[2],r[3])}</td></tr>`:''}).join('');$('rett').parentNode.hidden=!$('rett').innerHTML;
@@ -146,14 +148,14 @@ $('retw').onclick=e=>{const b=e.target.closest('button');if(b)sStart(+b.dataset.
 $('go').onclick=e=>{const k=e.target.closest('button')?.dataset.go;if(!k)return;if(k=='test')sortStart(true);else if(k=='sort')sortStart(false);else if(k=='ear'){mode=k;kind='all';go('study')}else go(k)};
 $('addt').innerHTML=[['drama',5],['drama',20],['listen',15],['other',10]].map(([k,n])=>`<button data-k="${k}" data-n="${n}">${SC[k]} +${n}分</button>`).join('')+'<button data-un="1" disabled>取り消す</button>';let lt=null;
 $('addt').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.un){if(lt)addDay(lt[0],-lt[1]);lt=null}else{const k=b.dataset.k,n=b.dataset.n*(k=='listen'?60:1);addDay(k,n);lt=[k,n]}$('addt').lastChild.disabled=!lt;home()};
-for(const i of['wx','yk','yi'])$('set-'+i).onchange=e=>{S[i]=e.target.value;mark('settings/main',{[i]:S[i]});home()};$('set-goal').onchange=e=>{S.goal=+e.target.value;mark('settings/main',{goal:S.goal});home()};$('set-new').onchange=e=>{S.max=+e.target.value;mark('settings/main',{max:S.max});home()};
+for(const i of['wx','yk','yi'])$('set-'+i).onchange=e=>{S[i]=e.target.value;mark('settings/main',{[i]:S[i]});home()};$('set-ad').onchange=e=>{S.ad=+e.target.value;mark('settings/main',{ad:S.ad});reindex();home()};$('set-goal').onchange=e=>{S.goal=+e.target.value;mark('settings/main',{goal:S.goal});home()};$('set-new').onchange=e=>{S.max=+e.target.value;mark('settings/main',{max:S.max});home()};
 
 /* 一覧 */
 let flt='all',lim=60;
 const stat=x=>{const b=box(x);return b==KNOWN?'知っている':b>=4?'定着・次回 '+P[x.id][1].slice(5).replace('-','/'):b>=0?'学習中・次回 '+P[x.id][1].slice(5).replace('-','/'):b==TODO?'覚える語':'未学習'};
 function list(){const q=$('q').value.trim().toLowerCase(),f={all:()=>1,none:x=>box(x)<0,learn:x=>box(x)>=0&&box(x)<4,known:x=>box(x)>=4,work:x=>x.u=='仕事でも使える',trip:x=>x.u=='旅行',hear:hearOnly}[flt];
  let r=(q?[...mine,...WORDS,...PHR]:items()).filter(x=>f(x)&&(!q||x.w.toLowerCase().includes(q)||x.j.includes(q)));if(q)r=r.sort((a,b)=>(b.w.toLowerCase()==q)-(a.w.toLowerCase()==q)||(b.w.toLowerCase().startsWith(q))-(a.w.toLowerCase().startsWith(q)));
- $('cnt').textContent=r.length.toLocaleString()+'件';$('more').hidden=r.length<=lim;chip('flt',FLT,flt,k=>{flt=k;lim=60;list()});
+ $('cnt').textContent=r.length.toLocaleString()+'件';$('more').hidden=r.length<=lim;chip('flt',Object.fromEntries(Object.entries(FLT).filter(([k])=>k!='hear'||adult())),flt,k=>{flt=k;lim=60;list()});
  $('all').innerHTML=r.slice(0,lim).map(x=>`<div class="item"><b lang="en">${word(x)}</b><span>${esc(x.j)}</span>${x.e?`<small><span lang="en">${en(x.e)}</span><br>${esc(x.x)}</small>`:''}<div class="row"><button data-say="${esc(x.id)}">音声</button>${box(x)==KNOWN?`<button data-back="${esc(x.id)}">覚える語に戻す</button>`:''}${tag(x)}<span class="sub">${stat(x)}</span></div></div>`).join('')}
 $('q').oninput=()=>{lim=60;list()};$('more').onclick=()=>{lim+=60;list()};
 
@@ -233,7 +235,7 @@ $('bk').onclick=async()=>{const t='EIGO1:'+JSON.stringify({P,D,S,mine:mine.map(x
 $('br').onclick=()=>{if(!ready){$('bm').textContent='記録の読み込み中です。数秒後にもう一度押してください。';return}let o;try{o=JSON.parse($('bt').value.trim().replace(/^EIGO1:/,''));if(!o||typeof o.P!='object')throw 0}catch(e){$('bm').textContent='記録として読み取れませんでした。コピーした文字を、最初から最後まで貼ってください。';return}
  let n=0;for(const id in o.P){const v=o.P[id];if(Array.isArray(v)&&typeof v[0]=='number'&&(!P[id]||(v[3]||0)>(P[id][3]||0))){put(id,v);n++}}
  for(const d in o.D||{})if(/^\d{4}-\d\d-\d\d$/.test(d)){const l=D[d]??={},g={};for(const k in o.D[d])if(typeof o.D[d][k]=='number')g[k]=l[k]=Math.max(l[k]||0,o.D[d][k]);mark('days/'+d,g)}
- for(const k of['goal','max','rate','wx','yk','yi','est','estd','rr','rd'])if(o.S?.[k]!=null&&(k.startsWith('est')||S.est==null)){S[k]=o.S[k];mark('settings/main',{[k]:S[k]})}
+ for(const k of['goal','max','rate','wx','yk','yi','est','estd','rr','rd','ad'])if(o.S?.[k]!=null&&(k.startsWith('est')||S.est==null)){S[k]=o.S[k];mark('settings/main',{[k]:S[k]})}
  for(const x of o.mine||[])if(x?.id&&x.en&&!mine.some(m=>m.id==x.id)){const{id,...v}=x;mine.push(own(x));phr(id,v);n++}reindex();$('bt').value='';home();$('bm').textContent=n+'件の記録を読み込みました。'};
 if(WEB){$('web').hidden=!('caches'in self);$('up').hidden=$('dic').hidden=false;if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
 $('dic').onclick=()=>{const q=$('en').value.trim();if(!q){$('msg').textContent='先に聞いた表現を入れてください。';return}window.open('https://ejje.weblio.jp/content/'+encodeURIComponent(q.toLowerCase().replace(/[.?!]+$/,'')),'_blank','noopener');$('msg').textContent='辞書で確かめた意味を、下の欄に入れてください。'};
@@ -329,7 +331,7 @@ function sJp(q){const x=q.x,b=$('sbody');$('snx').disabled=true;b.innerHTML=`<p 
 function sOwn(q){const[t,e,j,o]=H.l.a,b=$('sbody');$('snx').disabled=true;q.sel=null;b.innerHTML=`<p class="lb">${esc(t)}</p><div id="chat"><div class="bub them"><div><span lang="en">${en(e)}</span><small>${esc(j)}</small></div><button data-say2="${esc('p:'+e)}" aria-label="もう一度聞く">${spk}</button></div></div><div class="opt own">${o.map((z,i)=>`<button data-w="${i}"><span lang="en">${en(z[0])}</span><small>${esc(z[1])}</small></button>`).join('')}</div><div id="om"><p class="sub c">どれを選んでも正解です。ご自分に合うものを選んでください。</p></div>`;sayT('p:'+e,pace())}
 /* 読み物。単語を押すと意味が出る */
 function gloss(w){const k=key(w);let m=ST.gl?.[k];if(!m){const x=WM().get(k);m=x?.j}return m?w+'：'+m:w+'：人や場所の名前です'}
-let wm=null;const WM=()=>{if(!wm){wm=new Map();for(const x of WORDS)wm.set(x.w.toLowerCase(),x)}return wm};
+let wm=null;const WM=()=>{if(!wm){wm=new Map();for(const x of WA)wm.set(x.w.toLowerCase(),x)}return wm};
 function sRead(q){const r=H.l.b,b=$('sbody'),h=H;$('snx').disabled=true;b.innerHTML=`<p class="lb">短い文章を読んでみましょう</p><div class="rdb"><h3>${esc(r.t)}</h3>${r.l.map((x,i)=>`<div class="rl" data-i="${i}"><span lang="en" class="tap">${en(x[0])}</span><small hidden>${esc(x[1])}</small></div>`).join('')}</div><p class="sub">わからない単語は、押すと意味が出ます。</p><div class="sb" style="grid-template-columns:1fr 1fr"><button id="ra">${spk}全部聞く</button><button id="rj" aria-pressed="false">日本語を見る</button></div><div id="nq"></div>`;
  $('ra').onclick=()=>playAll(r.l.map(x=>'b:'+x[0]),i=>document.querySelectorAll('.rl').forEach((e,k)=>e.classList.toggle('on',k==i)));
  $('rj').onclick=()=>{const on=$('rj').getAttribute('aria-pressed')!='true';$('rj').setAttribute('aria-pressed',on);$('rj').textContent=on?'日本語を隠す':'日本語を見る';document.querySelectorAll('.rl small').forEach(e=>e.hidden=!on)};
@@ -392,7 +394,7 @@ const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.res
 hot?.snapshot?.(()=>({v:Object.fromEntries(F.map(k=>[k,$(k).value])),edit,again,kind,mode,tab:tab=='sort'?'home':tab=='lesson'?'course':tab=='start'?'learn':tab}));
 function boot(s){if(s?.v){for(const k of F)$(k).value=s.v[k]||'';edit=s.edit;again=s.again||[];kind=s.kind||kind;mode=s.mode||mode}go(s?.tab||'learn')}
 const get=f=>fetch(f).then(r=>{if(!r.ok)throw 0;return r.json()});
-const data=Promise.all([get('words.json'),get('phrases.json'),get('audio/index.json').catch(()=>({})),get('chunks.json'),get('grammar.json'),get('audio/sentences.json').catch(()=>({})),get('kana.json').catch(()=>({w:{},s:{}})),get('start.json'),get('audio/radio.json').catch(()=>({}))]).then(([w,p,a,k,gr,se,ka,st,rj])=>{ST=st;RI=rj;SL=st.u.flatMap((u,i)=>u.l.map(l=>({...l,u:i})));{let les=0;st.u.forEach((u,i)=>{let k=0;for(const l of u.l){for(const[kd,a]of[['w',l.w],['s',l.s]])for(const x of a)BI.push({id:'b:'+x[0].toLowerCase(),t:'b',kd,w:x[0],j:x[1],ic:kd=='w'?x[2]:l.ic,n:kd=='w'?x[3]:x[2],les,f:'e'+(i+1),k:k++});les++}})}KW=ka.w;KS=ka.s;CH=k.map((x,i)=>({...x,t:'k',f:'k1',k:i,o:i}));GR=gr;SENT=se;WORDS=w.map((r,i)=>({id:'w:'+r[0],t:'w',w:r[0],j:r[1],e:r[2],x:r[3],o:i,s:Math.floor(i/50)+1,f:'s'+pad(Math.floor(i/50)+1),k:i%50}));PHR=p.map((x,i)=>({...x,t:'c',f:'p'+(Math.floor(i/50)+1),k:i%50}));AU=a;reindex()});
+const data=Promise.all([get('words.json'),get('phrases.json'),get('audio/index.json').catch(()=>({})),get('chunks.json'),get('grammar.json'),get('audio/sentences.json').catch(()=>({})),get('kana.json').catch(()=>({w:{},s:{}})),get('start.json'),get('audio/radio.json').catch(()=>({}))]).then(([w,p,a,k,gr,se,ka,st,rj])=>{ST=st;RI=rj;SL=st.u.flatMap((u,i)=>u.l.map(l=>({...l,u:i})));{let les=0;st.u.forEach((u,i)=>{let k=0;for(const l of u.l){for(const[kd,a]of[['w',l.w],['s',l.s]])for(const x of a)BI.push({id:'b:'+x[0].toLowerCase(),t:'b',kd,w:x[0],j:x[1],ic:kd=='w'?x[2]:l.ic,n:kd=='w'?x[3]:x[2],les,f:'e'+(i+1),k:k++});les++}})}KW=ka.w;KS=ka.s;CH=k.map((x,i)=>({...x,t:'k',f:'k1',k:i,o:i}));GR=gr;SENT=se;WORDS=WA=w.map((r,i)=>({id:'w:'+r[0],t:'w',w:r[0],j:r[1],e:r[2],x:r[3],o:i,s:Math.floor(i/50)+1,f:'s'+pad(Math.floor(i/50)+1),k:i%50}));PHR=PHRA=p.map((x,i)=>({...x,t:'c',f:'p'+(Math.floor(i/50)+1),k:i%50}));AU=a;reindex()});
 const merge=(m)=>{for(const id in m||{})if(Array.isArray(m[id])&&(!P[id]||(m[id][3]||0)>(P[id][3]||0)))P[id]=m[id]};
 const soft=()=>{if(tab=='learn'||tab=='home'||tab=='course'||(tab=='study'&&!shown&&!last)||tab=='add')render()};
 const local=()=>{if(ready)return;try{const o=JSON.parse(localStorage.getItem('eigo-v1')||'{}');merge(o.P);D={...o.D,...D};S={...S,...o.S};mine=(o.mine||[]).map(x=>x.raw?own({...x.raw,id:x.id}):x)}catch(e){}reindex();ready=true;note('記録はこのブラウザだけに保存されます。');soft()};
@@ -404,7 +406,7 @@ data.then(()=>{hot?.ready?hot.ready(boot):boot(hot?.data);
   const on=(c,f)=>d.collection(c).onSnapshot(s=>{f(s);if(!s.metadata?.fromCache||ready)got(c)},bad);
   on('cards',s=>s.docs.forEach(x=>merge(x.data().m)));
   on('days',s=>s.docs.forEach(x=>{const r=x.data(),l=D[x.id]||{};D[x.id]={...r,...l};for(const k in r)if(typeof r[k]=='number')D[x.id][k]=dirty.has('days/'+x.id)||busy.has('days/'+x.id)?Math.max(r[k],l[k]||0):r[k]}));
-  on('settings',s=>s.docs.forEach(x=>{if(!dirty.has('settings/main')&&!busy.has('settings/main'))S={...S,...x.data()}}));
+  on('settings',s=>{s.docs.forEach(x=>{if(!dirty.has('settings/main')&&!busy.has('settings/main'))S={...S,...x.data()}});reindex()});
   on('phrases',s=>{mine=s.docs.map(x=>own({...x.data(),id:x.id})).sort((a,b)=>b.created-a.created);reindex()});
  })}).catch(()=>{$('save').textContent='単語データを読み込めませんでした。通信を確認して、開き直してください。';go('home')});
 }
