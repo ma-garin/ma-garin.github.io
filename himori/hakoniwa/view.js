@@ -47,15 +47,18 @@
     smoke(x, y, z, s, a, c, o) { a *= 0.55; this.p.emit(2, x, y, z, R(-0.6, 0.6), R(0.6, 1.8), R(-0.6, 0.6), R(1, 1.9), s * 0.45, s, c || GREY, a, Object.assign({ drag: 0.8, rv: R(-0.6, 0.6) }, o)); }
     fire(x, y, z, vx, vy, vz, s0, s1, life, c, a, o) { this.p.emit(3, x, y, z, vx, vy, vz, life, s0, s1, c || FIRE, a || 1, Object.assign({ drag: 3.4, rv: R(-1.5, 1.5) }, o)); }
     mark(ty, x, y, z, s, life, c, a, grow) { this.marks.push({ ty, x, y, z, s, life, t: 0, c, a, grow: grow || 0, rot: R(0, 6.28) }); if (this.marks.length > 60) this.marks.shift(); }
-    dust(x, y, z, n, s, v) { for (let i = 0; i < n; i++) { const a = R(0, 6.28); this.p.emit(2, x + Math.cos(a) * 0.4, y + 0.25, z + Math.sin(a) * 0.4, Math.cos(a) * v, R(0.2, 0.9), Math.sin(a) * v, R(0.5, 0.95), s * 0.4, s, DUST, 0.34, { drag: 3.5, rv: R(-1, 1) }); } }
+    dust(x, y, z, n, s, v) { if (this.v.art && this.v.art.puff(x, y, z, s, n)) return; for (let i = 0; i < n; i++) { const a = R(0, 6.28); this.p.emit(2, x + Math.cos(a) * 0.4, y + 0.25, z + Math.sin(a) * 0.4, Math.cos(a) * v, R(0.2, 0.9), Math.sin(a) * v, R(0.5, 0.95), s * 0.4, s, DUST, 0.34, { drag: 3.5, rv: R(-1, 1) }); } }
     explode(x, y, z, r, h) {
-      const c = hot(h, 0.14), gnd = y < 1.4;
+      const c = hot(h, 0.14), gnd = y < 1.4, pic = this.v.art && this.v.art.explode(x, y, z, r, h);
+      if (!pic) {
       this.p.emit(4, x, y + 0.5, z, 0, 0, 0, 0.2, r * 0.9, r * 2.6, SPK2.copy(c).multiplyScalar(2), 1.3); this.p.emit(6, x, y + 0.5, z, 0, 0, 0, 0.34, r * 0.4, r * 1.9, SPK2, 1.3); this.p.emit(6, x, y + 0.5, z, 0, 0, 0, 0.5, r * 0.2, r * 2.5, SPK2, 0.6, { delay: 0.07 });
       this.light(x, y + 0.8, z, c.clone().lerp(WHITE, 0.1), 1.7 + r * 0.5, 0.5);
       this.glow(x, y + 0.3, z, WHITE.clone().multiplyScalar(0.5).add(c), r * 0.5, r * 0.95, 0.08);
       this.glow(x, y + 0.3, z, c.clone().multiplyScalar(0.34), r * 1.2, r * 2.3, 0.45, 0.7);
       for (let i = 0; i < 13; i++) { const a = R(0, 6.28), u = R(-0.1, 1), q = Math.sqrt(1 - Math.min(1, u * u)), v = r * R(1.2, 3.6); this.fire(x + Math.cos(a) * r * 0.16, y + 0.2 + u * r * 0.16, z + Math.sin(a) * r * 0.16, Math.cos(a) * q * v, u * v * 0.9 + 0.8, Math.sin(a) * q * v, r * R(0.2, 0.32), r * R(0.5, 0.82), R(0.6, 1.2), c, 1, { delay: R(0, 0.07) }); }
       for (let i = 0; i < 4; i++) { const a = R(0, 6.28); this.p.emit(2, x + Math.cos(a) * r * 0.3, y + R(0.2, 0.8), z + Math.sin(a) * r * 0.3, Math.cos(a) * r * 0.9, R(1, 2.6), Math.sin(a) * r * 0.9, R(1, 1.9), r * 0.3, r * R(0.6, 0.85), SOOT, 0.26, { drag: 1.8, delay: R(0.05, 0.2), rv: R(-0.5, 0.5) }); }
+      }
+      if (pic) this.light(x, y + 0.8, z, c.clone().lerp(WHITE, 0.1), 1.5 + r * 0.45, 0.45);
       for (let i = 0; i < 24; i++) this.spark(x, y + 0.2, z, c, r * R(3, 7.5), R(0.4, 0.95));
       for (let i = 0; i < 7; i++) { const a = R(0, 6.28); this.p.emit(5, x, y + 0.3, z, Math.cos(a) * r * R(1, 3.4), R(4, 11), Math.sin(a) * r * R(1, 3.4), R(0.7, 1.2), R(0.06, 0.15), 0.05, SOOT, 1, { grav: 24, rv: R(-9, 9) }); }
       if (gnd) { const fy = Math.max(0, y - 0.5); this.mark(3, x, 0.05 + (fy > 0.7 ? fy : 0), z, r * 1.9, 0.42, c.clone().multiplyScalar(1.4), 1, 1); this.mark(0, x, 0.03, z, r * 0.95, 11, new T.Color(Math.random(), 0, 0), 0.9); }
@@ -64,7 +67,7 @@
     }
     impact(x, y, z, h, big) {
       /* 星形の閃光・広がる輪・放射状の火花 */
-      const c = col(h), k = big ? 1.7 : 1; this.glow(x, y, z, SPK2.copy(c).multiplyScalar(2.4), 0.5 * k, 1.2 * k, 0.14); this.p.emit(4, x, y, z, 0, 0, 0, 0.17, 1.0 * k, 2.3 * k, SPK2, 1.2, { rot: R(-0.5, 0.5) }); this.p.emit(6, x, y, z, 0, 0, 0, big ? 0.3 : 0.2, 0.3, 1.7 * k, SPK2, 1.1);
+      const c = col(h), k = big ? 1.7 : 1, pic = this.v.art && this.v.art.impact(x, y, z, h, big); if (!pic) this.glow(x, y, z, SPK2.copy(c).multiplyScalar(2.4), 0.5 * k, 1.2 * k, 0.14); if (!pic) this.p.emit(4, x, y, z, 0, 0, 0, 0.17, 1.0 * k, 2.3 * k, SPK2, 1.2, { rot: R(-0.5, 0.5) }); this.p.emit(6, x, y, z, 0, 0, 0, big ? 0.3 : 0.2, 0.3, 1.7 * k, SPK2, 1.1);
       for (let i = 0; i < (big ? 18 : 7); i++) { const a = R(0, 6.28), b = R(-0.5, 1.2), v = R(8, 16) * k; this.p.emit(1, x, y, z, Math.cos(a) * Math.cos(b) * v, Math.sin(b) * v, Math.sin(a) * Math.cos(b) * v, R(0.16, 0.32), 0.09 * k, 0.02, SPK.copy(i % 3 ? c : WHITE).multiplyScalar(4), 1, { drag: 4, st: 0.07 }); }
       if (big) for (let i = 0; i < 5; i++) this.fire(x + R(-0.3, 0.3), y + R(-0.3, 0.3), z + R(-0.3, 0.3), R(-3, 3), R(0, 3), R(-3, 3), 0.4, 1.1, 0.35, c, 0.9);
     }
@@ -97,7 +100,7 @@
       const sun = this.sun = new T.DirectionalLight(0xffffff, 1); sun.castShadow = true; sun.shadow.normalBias = 0.035; sun.shadow.bias = -0.0003;
       this.rimL = new T.DirectionalLight(0xffffff, 1);
       this.scene.add(sun, sun.target, this.rimL);
-      this.fx = new FX(this);
+      this.fx = new FX(this); this.art = HG.Art ? new HG.Art(this) : null;
       this.pm = HG.uber(false);
       this.t = 0; this.yaw = PI; this.shake = 0; this.gears = []; this.objs = new Map(); this.decoys = [null, null]; this.units = []; this.domes = [];
       this.auto = true; this.setQuality('auto'); this.spin = 0.5; this.spinV = 0.25; this.G = {};
@@ -132,10 +135,11 @@
       this.scene.fog = new T.FogExp2(n.fog[0], n.fog[1]); this.gfx.useRefl = !!n.refl;
       this.fx.p.U.uSun.value.set(n.smoke).multiplyScalar(0.55); this.fx.p.U.uAmb.value.set(n.amb).multiplyScalar(0.8);
     }
-    resize() { this.gfx.size(); this.cam.aspect = this.gfx.w / this.gfx.h; const tall = this.cam.aspect < 1; const b = this.show >= 0 || this.demo ? 0 : this.pad || 0; this.shift = this.demo ? (tall ? 0 : 0.05) : this.show >= 0 ? 0 : tall ? 0.09 * (1 - b) - b : 0.17; this.reg = 1 - b; if (this.mode === 'battle') this.cam.fov = tall ? (360 / PI) * Math.atan(Math.tan(25.5 * PI / 180) / (1 - b)) : 45; this.cam.updateProjectionMatrix(); const E = this.cam.projectionMatrix.elements; if (this.mode === 'garage') { if (tall) E[9] -= 0.6; else E[8] -= 0.5; } else if (this.mode === 'battle') E[9] += this.shift; else if (this.mode === 'stage' && this.up) E[9] -= 0.5; this.cam.projectionMatrixInverse.copy(this.cam.projectionMatrix).invert(); HG.shared.uPx.value = 0.5 * this.gfx.H * this.cam.projectionMatrix.elements[5]; }
+    resize() { this.gfx.size(); this.cam.aspect = this.gfx.w / this.gfx.h; const tall = this.cam.aspect < 1; const b = this.show >= 0 || this.demo ? 0 : this.pad || 0; this.shift = this.demo ? (tall ? 0 : 0.05) : this.show >= 0 ? 0 : tall ? 0.09 * (1 - b) - b : 0.17; this.reg = 1 - b; if (this.mode === 'battle') this.cam.fov = tall ? (360 / PI) * Math.atan(Math.tan(25.5 * PI / 180) / (1 - b)) : 45; this.cam.updateProjectionMatrix(); const E = this.cam.projectionMatrix.elements; if (this.mode === 'garage') { if (tall) E[9] -= 0.46; else E[8] -= 0.42; } else if (this.mode === 'battle') E[9] += this.shift; else if (this.mode === 'stage' && this.up) E[9] -= 0.5; this.cam.projectionMatrixInverse.copy(this.cam.projectionMatrix).invert(); HG.shared.uPx.value = 0.5 * this.gfx.H * this.cam.projectionMatrix.elements[5]; }
     project(x, y, z) { const v = _v.set(x, y, z).project(this.cam); if (v.z > 1 || v.z < -1) return null; return { u: (v.x + 1) / 2, v: (v.y + 1) / 2, d: _v.set(x, y, z).distanceTo(this.cam.position) }; }
 
     drop() {
+      if (this.art) this.art.end();
       this.gears.forEach(x => x && x.dispose()); this.gears = [];
       this.decoys.forEach(x => x && x.dispose()); this.decoys = [null, null];
       this.units.forEach(u => u.all.forEach(m => { this.scene.remove(m); if (m.material) m.material.dispose(); })); this.units = [];
@@ -157,7 +161,7 @@
       x.update(dt, { vx: 0, vz: 0, vy: 0, face: 0, ground: true, idle: true, aim: 0 });
       this.build = Math.min(4.6, this.build + dt * 7.5); x.U.uBuild.value = this.build >= 4.5 ? 1e4 : this.build; x.U.uRim.value.setRGB(0.1, 0.45, 1).multiplyScalar(this.build < 4.5 ? 1 : 0.35);
       this.resize();
-      const a = this.cam.aspect, W = { body: [1.95, 0.86], main: [1.75, 0.78], sub: [1.75, 0.78], back: [2.0, 0.82], legs: [1.1, 0.8] }[slot] || [1.6, 1], tall = a < 1, base = tall ? Math.max(23.5, 10 / a) : Math.max(10.4, 9 / (a * 0.5) * 0.9);
+      const a = this.cam.aspect, W = { body: [1.95, 0.86], main: [1.75, 0.78], sub: [1.75, 0.78], back: [2.0, 0.82], legs: [1.1, 0.8] }[slot] || [1.6, 1], tall = a < 1, base = tall ? Math.max(18.5, 8.6 / a) : Math.max(9.2, 8 / (a * 0.56) * 0.9);
       if (tall) { W[0] = 1.55 + (W[0] - 1.55) * 0.3; W[1] = 1 - (1 - W[1]) * 0.35; } this.pz = lerp(this.pz || base, base * W[1], Math.min(1, dt * 4)); this.py = lerp(this.py || 1.6, W[0], Math.min(1, dt * 4));
       const c = this.cam; if (c.fov !== 26) { c.fov = 26; c.updateProjectionMatrix(); }
       c.position.set(Math.sin(this.t * 0.17) * 0.5, this.py + 0.9 + Math.sin(this.t * 0.23) * 0.1, this.pz); c.lookAt(0, this.py - 0.02, 0); c.updateMatrixWorld();
@@ -186,6 +190,7 @@
       this.drop(); this.mode = 'battle'; this.useArena(key, bt.arena); this.arena.obs.forEach(q => q.forEach(o => { o.visible = true; o.position.set(0, 0, 0); })); this.jolt = {};
       this.readyMax = Math.max(0.01, bt.ready); this.ko = null; this.shake = 0; this.adapt0();
       bt.robots.forEach((r, i) => { this.gears[i] = this.makeGear(r, i); this.units[i] = this.makeUnits(i); });
+      if (this.art) this.art.begin(bt);
       const a = HG.camPos(bt.robots[0]), b = HG.camPos(bt.foe(0)); this.yaw = Math.atan2(b.x - a.x, b.z - a.z);
       this.resize(); this.frame(bt, 0, true); this.warm(key);
     }
@@ -213,14 +218,14 @@
       else if (e.t === 'hit') {
         const big = e.dmg > 60; const by = bt.foe ? bt.foe(e.idx) : null, ic = by && by.p ? by.p.main.color : 0xffb35c; F.impact(e.x + R(-0.3, 0.3), e.y - 0.3 + R(-0.4, 0.4), e.z + R(-0.3, 0.3), ic, big);
         G.U.uFlash.value = Math.max(G.U.uFlash.value, big ? 0.55 : 0.2); G.blk = big ? 0.3 : 0.16; this.shake = Math.max(this.shake, e.idx === 0 ? Math.min(0.5, 0.1 + e.dmg / 260) : Math.min(0.36, e.dmg / 320)); if (this.dmg) this.popup(HG.D(e.dmg), e.x, e.y + 1.3, e.z, (e.idx === 0 ? 'mine' : 'foe') + (big ? ' heavy' : ''));
-        if (big) { this.shake = Math.max(this.shake, e.idx === 0 ? 0.42 : 0.24); this.hitCa = 1; }
+        if (big) { this.shake = Math.max(this.shake, e.idx === 0 ? 0.42 : 0.24); this.hitCa = 1; if (this.art) this.art.lines('fx_focusline', 0.3, 0.55); }
       } else if (e.t === 'shot') {
-        G.kick(e.kind === 'flame' ? 0.12 : 0.55); const w = r.p.main, c = col(HG.deep(w.color)), m = G.muzzleAt(_a);
+        G.kick(e.kind === 'flame' ? 0.12 : 0.55); const w = r.p.main, c = col(HG.deep(w.color)), m = G.muzzleAt(_a); if (this.art) this.art.fired(e.idx, m.x, m.y, m.z);
         if (e.quiet) { /* 連射中は控えめに */ } else if (e.kind !== 'flame') { const big = w.cd > 0.9 ? 1.5 : 1, fx = Math.sin(r.face), fz = Math.cos(r.face); F.glow(m.x, m.y, m.z, SPK2.copy(c).multiplyScalar(2.2), 0.6 * big, 1.5 * big, 0.1); F.p.emit(4, m.x + fx * 0.3, m.y, m.z + fz * 0.3, 0, 0, 0, 0.11, 0.9 * big, 2.0 * big, SPK2, 1.1); F.p.emit(6, m.x + fx * 0.5, m.y, m.z + fz * 0.5, fx * 3, 0, fz * 3, 0.16, 0.2, 0.7 * big, SPK2, 0.9); for (let i = 0; i < 5; i++) F.p.emit(1, m.x, m.y, m.z, fx * R(6, 13) + R(-3, 3), R(-1, 3), fz * R(6, 13) + R(-3, 3), 0.25, 0.07, 0.02, SPK.copy(c).multiplyScalar(4), 1, { st: 0.06, drag: 2 }); for (let i = 0; i < 2; i++) F.smoke(m.x, m.y, m.z, 0.7, 0.3, undefined, { drag: 2 }); F.light(m.x, m.y, m.z, c, 2.4, 0.12); }
       } else if (e.t === 'rail') { G.kick(1.3); const m = G.muzzleAt(_a), c = col(0x22d3ee); F.glow(m.x, m.y, m.z, c.clone().multiplyScalar(4), 1.2, 2.6, 0.16); F.light(m.x, m.y, m.z, c, 5, 0.3); for (let i = 0; i < 14; i++) F.spark(m.x, m.y, m.z, c, 11, 0.5); this.shake = Math.max(this.shake, 0.3); }
       else if (e.t === 'bomb') G.toss();
       else if (e.t === 'block') { F.glow(e.x, e.y, e.z, col(0x67e8f9).clone().multiplyScalar(2), 0.4, 1.1, 0.16); for (let i = 0; i < 5; i++) F.spark(e.x, e.y, e.z, 0x67e8f9, 7, 0.3); }
-      else if (e.t === 'down') { if (!bt.over && r.hp > 0) this.popup('DOWN', e.x, e.y + 3.6, e.z, 'call dn'); for (let i = 0; i < 26; i++) F.spark(e.x, e.y + 1.4, e.z, 0xffc070, 12, 0.8); F.light(e.x, e.y + 2, e.z, FIRE, 2.2, 0.45); for (let i = 0; i < 5; i++) F.fire(e.x + R(-0.5, 0.5), e.y + R(0.8, 1.9), e.z + R(-0.5, 0.5), R(-2, 2), R(0.5, 3), R(-2, 2), 0.35, R(0.8, 1.3), R(0.4, 0.8)); this.shake = Math.max(this.shake, 0.55); this.hitCa = 1.4; }
+      else if (e.t === 'down') { if (this.art) this.art.lines('fx_focusline', 0.42, 0.8); if (!bt.over && r.hp > 0) this.popup('DOWN', e.x, e.y + 3.6, e.z, 'call dn'); for (let i = 0; i < 26; i++) F.spark(e.x, e.y + 1.4, e.z, 0xffc070, 12, 0.8); F.light(e.x, e.y + 2, e.z, FIRE, 2.2, 0.45); for (let i = 0; i < 5; i++) F.fire(e.x + R(-0.5, 0.5), e.y + R(0.8, 1.9), e.z + R(-0.5, 0.5), R(-2, 2), R(0.5, 3), R(-2, 2), 0.35, R(0.8, 1.3), R(0.4, 0.8)); this.shake = Math.max(this.shake, 0.55); this.hitCa = 1.4; }
       
       else if (e.t === 'jump') { F.dust(r.x, r.y, r.z, 7, 0.9, 3.4); F.mark(3, r.x, r.y + 0.05, r.z, 1.7, 0.3, col(0x9fc4ff), 0.6, 1); }
       else if (e.t === 'dash') { F.dust(r.x, r.y, r.z, 5, 0.8, 2.4); const c = col(HG.LOOK[r.loadout.body].G); F.glow(r.x, r.y + 1.7, r.z, c.clone().multiplyScalar(1.4), 0.9, 2.2, 0.18); }
@@ -236,7 +241,7 @@
         for (let i = 0; i < 12; i++) F.p.emit(2, e.x + R(-0.5, 0.5) * e.w, R(0.3, e.h), e.z + R(-0.5, 0.5) * e.d, R(-3, 3), R(0.5, 2.5), R(-3, 3), R(0.8, 1.4), 0.8, 2, DUST, 0.45, { drag: 2, rv: R(-1, 1) });
         for (let i = 0; i < 18; i++) F.spark(e.x, e.h * 0.6, e.z, 0xffc070, 11, 0.7); F.mark(0, e.x, 0.03, e.z, Math.max(e.w, e.d) * 0.8, 40, new T.Color(Math.random(), 0, 0), 0.9); this.shake = Math.max(this.shake, 0.55);
       }
-      else if (e.t === 'land') { F.dust(r.x, r.y, r.z, 14, 1.3, 5); F.mark(3, r.x, r.y + 0.06, r.z, 3, 0.35, col(TEAM[e.idx]), 1, 1); this.popup('上面：' + ['頭', '胴', '背中', '右腕', '左腕', '脚'][e.n - 1], r.x, r.y + 3, r.z, 'info'); this.shake = Math.max(this.shake, 0.25); }
+      else if (e.t === 'land') { F.dust(r.x, r.y, r.z, 14, 1.3, 5); F.mark(3, r.x, r.y + 0.06, r.z, 3, 0.35, col(TEAM[e.idx]), 1, 1); this.popup('上面：' + ['頭', 'ボディ', 'ポッド', 'ガン', 'ボム', 'レッグ'][e.n - 1], r.x, r.y + 3, r.z, 'info'); this.shake = Math.max(this.shake, 0.25); }
       else if (e.t === 'formed') F.glow(r.x, r.y + 1.6, r.z, col(TEAM[e.idx]).clone().multiplyScalar(1.6), 1, 3, 0.25);
       else if (e.t === 'atk') F.glow(r.x, r.y + 1.7, r.z, col(0xff5a2a), 0.8, 2, 0.18);
       else if (e.t === 'tackle') { F.impact(e.x, e.y, e.z, 0xffc060, true); F.p.emit(6, e.x, e.y, e.z, 0, 0, 0, 0.3, 0.8, 4.2, col(0xffb050), 1.6); F.light(e.x, e.y, e.z, FIRE, 6, 0.3); this.shake = Math.max(this.shake, 0.6); this.hitCa = 1.5; const q = this.project(e.x, e.y, e.z); if (q) this.gfx.wave(q.u, q.v, clamp(4 / q.d, 0.08, 0.35), 1.2); }
@@ -265,6 +270,7 @@
         G.root.position.set(r.x, r.y, r.z); G.root.rotation.y = G.face; G.root.scale.setScalar(G.size || 1);
         const e = bt.foe(i), tg = r.decoy ? e : e.decoy || e, ds = Math.hypot(tg.x - r.x, tg.z - r.z), win = bt.over && bt.winner === i % 2;
         G.update(dt, { vx: r.vx, vz: r.vz, vy: r.vy, face: G.face, ground: r.onGround, dash: r.dashT > 0 || (r.atk && r.atk.p === 1) ? 1 : 0, tackle: r.atk ? (r.atk.p === 0 ? -1 : r.atk.p === 1 ? 1 : 0) : 0, land: r.landT, windup: r.windup, blade: r.blade, down: r.state === 'down' || r.out || (bt.over && r.hp <= 0), reboot: r.state === 'reboot' && r.stateT > 0.9, jet: r.jetT, stun: r.stunT, aim: Math.atan2(tg.y - r.y, Math.max(2, ds)), idle: win || bt.ready > 0.35 });
+        if (i === 0 && r.dashT > 0 && !(G.wasD > 0) && this.art) this.art.lines('fx_speedline', 0.26, 0.4); G.wasD = r.dashT;
         if (G.landed) { F.dust(r.x, r.y, r.z, 9, 1.05, 4); this.shake = Math.max(this.shake, 0.1); }
         G.U.uFlash.value = Math.max(0, G.U.uFlash.value - dt * 7); if (G.blk > 0) { G.blk -= dt; if (Math.floor(G.blk * 24) % 2) G.U.uFlash.value = Math.max(G.U.uFlash.value, 0.6); }
         const hid = r.dashT > 0 && r.p.body.trait === 'phase'; G.root.visible = !hid; if (hid) { const c = col(HG.LOOK[r.loadout.body].G); for (let k = 0; k < 3; k++) F.p.emit(1, r.x + R(-0.5, 0.5), r.y + R(0.3, 2.6), r.z + R(-0.5, 0.5), 0, 0.4, 0, 0.35, 0.05, 0.01, SPK.copy(c).multiplyScalar(2.4), 1, { st: 0.2, drag: 0 }); }
@@ -277,6 +283,7 @@
         const rb = r.state === 'reboot'; G.root.visible = !(rb && Math.floor(t * 16) % 3 === 0 && r.stateT < 1.1);
         if (r.out && !G.gone && r.outT > 1.1 && !bt.over) { G.gone = 1; F.explode(r.x, r.y + 1, r.z, 2.6, 0xff9a3c); }
         const gone = G.gone || (this.show >= 0 && this.show !== i); if (gone || (this.ko && this.show < 0 && i !== this.ko.who && Math.hypot(r.x - this.cam.position.x, r.y + 1.5 - this.cam.position.y, r.z - this.cam.position.z) < 6)) G.root.visible = false; if (i < 2) { const q = i ? bt.foe(0) : r; cut[i].set(q.x, q.y + 1.5, q.z, gone ? 0 : 1); }
+        if (this.art) { this.art.robot(i, r, tg, G, dt, bt.over); if (gone && this.art.bots[i]) this.art.bots[i].root.visible = false; }
         const fy = bt.floorAt(r.x, r.z, r.y); if (!G.gone) S.add(4, r.x, fy + 0.03, r.z, 1.35, 0, WHITE, 0.55 * clamp(1 - (r.y - fy) * 0.12, 0.25, 1)); if (intro >= 1 && !bt.over && !r.out) S.add(1, r.x, fy + 0.05, r.z, 1.75, G.face, col(TEAM[i]), 0.9);
         const low = r.hp / r.maxHp; if (!gone && low < 0.35 && Math.random() < dt * (low < 0.15 ? 11 : 5)) { F.smoke(r.x + R(-0.4, 0.4), r.y + 2, r.z + R(-0.4, 0.4), 1.1, 0.4, SOOT); if (Math.random() < 0.4) for (let k = 0; k < 4; k++) F.spark(r.x, r.y + 1.8, r.z, 0xffd070, 5, 0.4); }
         if (r.repairT > 0 && Math.random() < dt * 26) F.p.emit(4, r.x + R(-0.9, 0.9), r.y + R(0.3, 1.6), r.z + R(-0.9, 0.9), 0, 2.4, 0, 0.7, 0.3, 0.1, col(0x5cff9a), 1.4, { rot: 0 });
@@ -307,6 +314,7 @@
         if (!s.off) { const near = Math.hypot(s.x - bt.robots[s.owner].x, s.z - bt.robots[s.owner].z) < 3.4; if (near && s.kind !== 'bomb' && s.kind !== 'missile') { const m = this.gears[s.owner].muzzleAt(_a); s.off = [m.x - s.x, m.y - s.y, m.z - s.z]; if (Math.hypot(...s.off) > 3.2) s.off = [0, 0, 0]; } else s.off = [0, 0, 0]; }
         const k = Math.exp(-s.age * 11), x = s.x + s.off[0] * k, y = s.y + s.off[1] * k, z = s.z + s.off[2] * k;
         if (s.owner === 1 && s.grav && !this.demo) { const q = (s.vy + Math.sqrt(Math.max(0, s.vy * s.vy + 2 * s.grav * s.y))) / s.grav, l = bt.arena.half; S.add(2, clamp(s.x + s.vx * q, -l, l), 0.06, clamp(s.z + s.vz * q, -l, l), s.btype === 'mini' ? 2 : s.bomb ? Math.min(3.6, s.bomb.radius) : s.boom || 0.8, 0, col(0xff3a20), 1); }
+        if (this.art && this.art.shot(s, x, y, z, ux, uy, uz, s.owner % 2)) { if (s.r > 0.25 || s.kind === 'bomb') S.add(4, x, bt.floorAt(x, z, y) + 0.03, z, 0.8 + (s.r || 0.3), 0, WHITE, 0.35); return; }
         if (s.kind === 'bomb') { const w = s.bomb || bt.robots[s.owner].p.sub, gc = col(HG.deep(w.color || hc)), m = track(s.id, () => HG.bombArt(this.pm, w)); m.position.set(x, y, z); if (m.userData.face) { m.lookAt(x + ux, y + uy, z + uz); m.rotateZ(t * 6); } else m.rotation.set(t * 8, t * 5, 0); m.scale.setScalar(1.25); if (Math.random() < dt * 50) F.p.emit(0, x, y, z, 0, 0, 0, 0.35, 0.42, 0.05, SPK2.copy(gc).multiplyScalar(1.4), 0.9); B.add(x - ux * 2, y - uy * 2, z - uz * 2, x, y, z, 0.4, gc, 0.7); if (s.owner % 2 && !this.demo) B.add(x - ux, y - uy, z - uz, x, y, z, 1.1, FOE, 0.25); }
         else if (s.kind === 'missile') { const m = track(s.id, () => mk('missile', 0xfca5a5)); m.position.set(x, y, z); m.lookAt(x + ux, y + uy, z + uz); B.add(x - ux * 1.5, y - uy * 1.5, z - uz * 1.5, x - ux * 0.5, y - uy * 0.5, z - uz * 0.5, 0.2, FIRE, 1.4); if (Math.random() < dt * 55) F.smoke(x - ux * 0.7, y - uy * 0.7, z - uz * 0.7, 0.75, 0.42); }
         else if (s.kind === 'arm') {
@@ -333,7 +341,7 @@
           const m = track(z.id, () => { const q = new T.Group(), A = (G, C) => { const o = new T.Mesh(G, HG.fx.burst(C)); o.renderOrder = 15; q.add(o); return o; }; const zl = HG.lite(zc, 0.4); A(GEO.sph, zc); A(GEO.sph, zl); if (tall) { A(GEO.tube, zc); A(GEO.tube, zl); } return q; });
           m.position.set(z.x, y0, z.z); const M = m.children; M[0].scale.set(rr, tall ? rr * 0.55 : Math.min(z.h, rr), rr); M[0].rotation.y = t * 1.6; M[1].scale.setScalar(rr * 0.62 * (1 - Math.min(0.55, el))); M[1].position.y = 0.3; M[1].rotation.set(t * 2, -t * 3, 0);
           if (tall) { M[2].scale.set(rr * 0.9, z.h * gr, rr * 0.9); M[3].scale.set(rr * 0.5, z.h * gr * 1.06, rr * 0.5); M[2].rotation.y = t * 4; M[3].rotation.y = -t * 6; }
-          M.forEach((o, n) => { o.material.uniforms.a.value = fa * (n === 1 ? 0.8 * Math.max(0, 1 - el * 2.6) : n === 3 ? 0.6 : 0.95 - 0.3 * Math.min(1, el)); o.visible = n !== 1 || el < 0.38; });
+          M.forEach((o, n) => { o.material.uniforms.a.value = (this.art && this.art.boom ? 0.4 : 1) * fa * (n === 1 ? 0.8 * Math.max(0, 1 - el * 2.6) : n === 3 ? 0.6 : 0.95 - 0.3 * Math.min(1, el)); o.visible = n !== 1 || el < 0.38; });
           S.add(2, z.x, y0 + 0.05, z.z, z.radius, t * 0.5, col(hc), fa); S.add(1, z.x, y0 + 0.06, z.z, z.radius * 1.04, -t, col(zc), fa * 0.9);
           if (Math.random() < dt * 30) { const a = R(0, 6.28); F.spark(z.x + Math.cos(a) * rr * 0.8, y0 + 0.4, z.z + Math.sin(a) * rr * 0.8, col(zc), 9, 0.5); }
           if (tall && Math.random() < dt * 40) { const a = R(0, 6.28); F.glow(z.x + Math.cos(a) * rr, y0 + R(0, z.h), z.z + Math.sin(a) * rr, col(zc), 0.6, 0.1, 0.4); }
@@ -360,7 +368,7 @@
       let yaw = this.demo ? this.t * 0.13 : this.yaw + this.off, pit = this.demo ? 0.2 : (tall ? 0.68 : 0.52) + 0.1 * clamp(1 - sep / 11, 0, 1); this.inputYaw = yaw;
       const tv = Math.tan((c.fov * PI) / 360), th = tv * asp, cy = Math.cos(pit), sy = Math.sin(pit), fx = Math.sin(yaw), fz = Math.cos(yaw);
       const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, my = (a.y + b.y) * 0.25 + 1.1;
-      let d = this.demo ? 11 : tall ? 17 : 30; /* 高めの俯瞰。機体は画面の高さの約1/10 */
+      let d = this.demo ? 11 : tall ? 17 : 26; /* 高めの俯瞰。機体は画面の高さの約1/10 */
       /* 2機が画面に入る距離。mg=端の余白(1で端ぴったり) */
       const need = (x0, y0, z0, mg, top) => { let q = 0; for (const r of [a, b]) for (const h of [0, top]) { const px = r.x - x0, py = r.y + h - y0, pz = r.z - z0, X = -px * fz + pz * fx, F = px * fx * cy - py * sy + pz * fz * cy, Y = px * fx * sy + py * cy + pz * fz * sy; q = Math.max(q, (Math.abs(X) + 1.2) / (th * mg) - F, (Y > 0 ? Y / (tv * ((tall ? 0.8 : 0.72) + (mg > 0.9 ? 0.14 : 0) + this.shift)) : -Y / (tv * Math.max(0.2, (tall ? 1 - 2 * (this.pad || 0) - 0.06 : 0.86) + (mg > 0.9 ? 0.05 : 0) - this.shift))) - F); } return q; };
       d = Math.max(d, need(mx, my, mz, 0.86, 3.3));
@@ -388,7 +396,7 @@
       this.fx.b.begin(); this.fx.f.begin();
       this.calm = bt.ready <= 0 && !bt.robots[0].cube; this.sync(bt, dt); this.frame(bt, dt, false);
       this.arena.update(dt, this.t, [bt.robots[0], bt.foe(0)], this);
-      this.fx.update(dt); this.fx.b.end(); this.fx.f.end();
+      this.fx.update(dt); this.fx.b.end(); this.fx.f.end(); if (this.art) this.art.tick(dt);
       this.finish(real || dt, this.focus);
     }
   }
